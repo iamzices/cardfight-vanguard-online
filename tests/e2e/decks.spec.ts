@@ -1,0 +1,156 @@
+/** Finding cards and building with them, through the real screens. */
+import { readdirSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import { starterDeck } from '#cards/decks/index.ts';
+import { cardNamed } from '#cards/pool.ts';
+
+/** How many cards have these words in their text. */
+function saying(words: string): number {
+  const folder = new URL('../../src/cards/data/', import.meta.url);
+  const cards = readdirSync(folder).flatMap(
+    (file) => JSON.parse(readFileSync(new URL(file, folder), 'utf8')) as { text: string[] }[],
+  );
+  return cards.filter(({ text }) => text.join().includes(words)).length;
+}
+
+test('no letter gets lost in the search, however quickly it is typed on a slow computer', async ({
+  page,
+}) => {
+  await page.goto('/cards');
+  const field = page.getByRole('searchbox');
+  await field.click();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const typed = 'counter-charge';
+  // The keys do not wait for the page, as they would if they were pressed one after the other.
+  for (const text of typed) {
+    void cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', text, key: text, unmodifiedText: text });
+    void cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: text });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+  await expect(field).toHaveValue(typed);
+  await expect(page.getByText(`${saying('Counter-Charge')} cards`)).toBeVisible();
+});
+
+test('in a full deck one card takes the place of another, and one step takes it back', async ({ page }) => {
+  const before = starterDeck('overlord')!.main;
+  await page.goto('/build/overlord');
+  const deck = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('vanguard.decks') ?? '').state.decks[0].main);
+  await expect(page.getByText('50/50')).toBeVisible();
+  await page.getByRole('button', { name: /^Add Wyvern Strike, Tejas/ }).click();
+  await page.getByRole('button', { name: 'Replace one Berserk Dragon' }).click();
+  await expect(page.getByText('50/50')).toBeVisible();
+  const { 'DZ-SS14/008': berserk, 'DZ-SS14/009': tejas, ...others } = await deck();
+  expect([berserk, tejas]).toEqual([3, 1]);
+  expect({ ...others, 'DZ-SS14/008': 4 }).toEqual(before);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(deck).toEqual(before);
+});
+
+test('arrow keys go on through the cards to choose from, even in front of a deck that is hidden', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 500, height: 800 });
+  await page.goto('/build/overlord');
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+  // The first press only leads there. Below the second card the hidden ones would be nearer.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  const names = new Set<string | null>();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('ArrowDown');
+    names.add(await page.locator(':focus').getAttribute('aria-label'));
+  }
+  expect(names.size).toBe(6);
+});
+
+test('a ready-made deck becomes a copy with the first change, which loses nothing else', async ({ page }) => {
+  const { name } = starterDeck('overlord')!;
+  await page.goto('/deck/overlord');
+  await page.getByRole('link', { name: 'Edit' }).click();
+  const title = page.getByRole('textbox', { name: 'Name of the deck' });
+  await expect(title).toHaveValue(name);
+  const search = page.getByRole('searchbox', { name: 'Search cards' });
+  await search.fill('dragon');
+  await expect(page).toHaveURL(/\/build\/overlord$/);
+  await page.getByRole('button', { name: 'Take out one Berserk Dragon' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved to your decks' })).toHaveCount(1);
+  await expect(title).toHaveValue(`${name} 2`);
+  await expect(page).toHaveURL(/\/build\/my-/);
+  await expect(search).toHaveValue('dragon');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('50/50')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/deck\/overlord$/);
+});
+
+test('all decks go into one file, and come back from it on another device', async ({ page, browser }) => {
+  // Two decks of one's own, made from ready-made ones.
+  for (const id of ['overlord', 'bruce']) {
+    await page.goto(`/deck/${id}`);
+    await page.getByRole('link', { name: 'Edit' }).click();
+    await page.getByRole('textbox', { name: 'Name of the deck' }).fill(`My ${id}`);
+  }
+  await page.goto('/decks');
+  const own = page.getByRole('region', { name: 'Your decks' }).getByRole('listitem');
+  await expect(own).toContainText(['My bruce', 'My overlord']);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('Vanguard decks.txt');
+  const file = { name: 'decks.txt', mimeType: 'text/plain', buffer: await readFile(await download.path()) };
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await other.goto(new URL('/decks', page.url()).href);
+  await expect(other.getByRole('button', { name: 'Export' })).toHaveCount(0);
+  await other.getByRole('button', { name: 'Import' }).click();
+  await expect(other.getByRole('textbox', { name: 'Deck links' })).toBeFocused();
+  await other.locator('input[type=file]').setInputFiles(file);
+  await other.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
+  const theirs = other.getByRole('region', { name: 'Your decks' }).getByRole('listitem');
+  await expect(theirs).toContainText(['My bruce', 'My overlord']);
+  await other.getByRole('button', { name: 'Undo' }).click();
+  await expect(theirs).toHaveCount(0);
+  await context.close();
+});
+
+test('a deck that breaks a rule says which, and is put right in the builder', async ({ page }) => {
+  await page.goto('/build/luard');
+  await page.getByRole('textbox', { name: 'Name of the deck' }).fill('My Luard');
+  await expect(page).toHaveURL(/\/build\/my-/);
+  const id = page.url().split('/').at(-1)!;
+  // As if the official restricted list had changed since the deck was built.
+  await page.evaluate((banned) => {
+    const kept = JSON.parse(localStorage.getItem('vanguard.decks')!);
+    const { main } = kept.state.decks[0];
+    main[Object.keys(main).find((card) => main[card] === 4)!] = 3;
+    main[banned] = 1;
+    localStorage.setItem('vanguard.decks', JSON.stringify(kept));
+  }, cardNamed('Hymn Brimming With Mercy')!.id);
+  await page.goto(`/versus/${id}`);
+  await expect(page.getByText('My Luard breaks a rule')).toBeVisible();
+  await expect(page.getByRole('listitem')).toHaveText(['Hymn Brimming With Mercy is banned.']);
+  await page.getByRole('link', { name: 'Fix' }).click();
+  await page.getByRole('button', { name: 'Auto-fill' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Broken rules fixed' })).toHaveCount(1);
+  await page.getByRole('link', { name: 'Play', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+});
+
+test('filling a place of the ride deck leaves the filters as they were', async ({ page }) => {
+  await page.goto('/build/overlord');
+  const search = page.getByRole('searchbox', { name: 'Search cards' });
+  const count = page.getByText(/^\d+ cards$/);
+  const all = await count.innerText();
+  await page.getByRole('button', { name: /^Dragon Knight, Nehalem, grade 2/ }).click();
+  await expect(page.getByRole('button', { name: /Ride deck · Grade 2/ })).toBeVisible();
+  await expect(count).not.toHaveText(all);
+  await search.fill('dragon');
+  await search.fill('');
+  await page.getByRole('button', { name: /Ride deck · Grade 2/ }).click();
+  await expect(count).toHaveText(all);
+});

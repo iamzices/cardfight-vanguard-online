@@ -1,0 +1,21 @@
+.screen {
+  padding-top: var(--bar-height);
+}
+.search {
+  max-width: 860px;
+  padding: var(--s-4) var(--gutter) var(--s-5);
+}
+.card {
+  composes: picture from './tiles.module.css';
+  display: block;
+  aspect-ratio: var(--card);
+  border-radius: var(--card-corner);
+}
+.blank {
+  composes: frame from '../ui/frame.module.css';
+  display: grid;
+  place-items: center;
+  aspect-ratio: var(--card);
+  color: var(--ink-2);
+  font-size: var(--n-xl);
+}

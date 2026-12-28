@@ -1,0 +1,12 @@
+.toggles {
+  position: relative;
+  display: flex;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.toggle {
+  min-width: 44px;
+  padding: 0 var(--s-3);
+}

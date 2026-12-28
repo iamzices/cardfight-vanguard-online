@@ -1,0 +1,14 @@
+.button {
+  flex: none;
+}
+.count {
+  display: block;
+  min-width: 20px;
+  padding: 1px 6px 1px 5px;
+  background: var(--pick-face);
+  color: var(--on-pick);
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}

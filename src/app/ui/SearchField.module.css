@@ -1,0 +1,12 @@
+.icon {
+  flex: none;
+  margin-left: var(--s-4);
+  color: var(--ink-2);
+  font-size: var(--n-l);
+}
+.input {
+  padding: 0 var(--s-3);
+}
+.input::-webkit-search-cancel-button {
+  display: none;
+}

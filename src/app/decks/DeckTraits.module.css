@@ -1,0 +1,30 @@
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+}
+.traits > div {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.traits dt {
+  color: var(--ink-3);
+}
+.traits dd {
+  font: italic 400 var(--n-s) / 1.2 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.steps {
+  display: flex;
+  gap: var(--s-1);
+}
+.steps span {
+  width: 14px;
+  height: 14px;
+  background: var(--paper-3);
+  clip-path: polygon(35% 0, 100% 0, 65% 100%, 0 100%);
+}
+.steps .lit {
+  background: var(--digit);
+}

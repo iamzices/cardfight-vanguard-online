@@ -1,0 +1,12 @@
+.order {
+  flex: none;
+  min-width: 0;
+  font-size: 0.86em;
+  animation: land calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}

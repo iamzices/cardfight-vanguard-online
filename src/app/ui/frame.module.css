@@ -1,0 +1,115 @@
+/*
+ * The cut corners of the card's frame. `frame` turns any box into a plate: an edge of `--edge` around a face of
+ * `--face`, with two opposite corners cut off by `--cut`. Use it with `composes`.
+ *
+ * Every module that composes it gets a copy of these rules. The layer makes them give way to the rules of all
+ * those modules, whichever copy happens to be loaded last.
+ */
+@layer frame {
+  .frame {
+    --cut: var(--cut-m);
+    --rim: 1.5px;
+    --edge: var(--steel-edge);
+    --face: var(--steel-face);
+    position: relative;
+    isolation: isolate;
+  }
+  .frame::before,
+  .frame::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    clip-path: polygon(
+      var(--cut) 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%,
+      0 var(--cut)
+    );
+  }
+  .frame::before {
+    inset: 0;
+    background: var(--edge);
+  }
+  .frame::after {
+    inset: var(--rim);
+    background: var(--face);
+  }
+  /*
+   * The keyboard's frame is as large as the corners. It also takes the place of a hidden control inside of the plate.
+   */
+  .frame:is(:focus-visible, :has(> :is([type='radio'], [type='checkbox']):focus-visible)) {
+    /* biome-ignore-start lint/complexity/noImportantStyles: as in base.css, where the frame comes from */
+    border-image: var(--focus-here, var(--focus)) !important;
+    border-image-width: calc(2 * var(--cut)) !important;
+    border-image-outset: calc(0.5 * var(--cut)) !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: until here */
+  }
+
+  /*
+   * A plate that can be pressed. When the mouse comes, its rim shines, light of the plate's own colour (`--lit`) comes
+   * up from below, and a streak runs across the steel once. Chosen, switched on or in use (`data-on`), it is gold, and
+   * its lower corner is filled in (`--sign`), so that nobody has to tell it by its colour alone.
+   */
+  .key {
+    composes: frame;
+    --lit: var(--steel-lit);
+    --sign: none;
+    cursor: pointer;
+  }
+  .key:is([aria-pressed='true'], [aria-current], [data-on], :has(> :checked)) {
+    --edge: var(--pick-edge);
+    --face: var(--pick-face);
+    --lit: var(--pick-lit);
+    --sign: linear-gradient(
+      315deg,
+      var(--on-pick) calc(var(--cut) * 0.707 + 5px),
+      transparent calc(var(--cut) * 0.707 + 5.8px)
+    );
+  }
+  .key::before {
+    background:
+      linear-gradient(180deg, #ffffff, rgb(255 255 255 / 0.4)) 0 0 / 100% 0 no-repeat,
+      var(--edge);
+  }
+  .key::after {
+    background:
+      linear-gradient(112deg, transparent 41%, rgb(255 255 255 / 0.3) 50%, transparent 59%) 100% 0 / 360% 100%
+      no-repeat,
+      linear-gradient(0deg, color-mix(in srgb, var(--lit) 52%, transparent), transparent) 0 100% / 100% 0
+      no-repeat,
+      var(--sign),
+      var(--face);
+  }
+  @media (hover: hover) {
+    .key:hover:not(:disabled)::before {
+      background-size:
+        100% 100%,
+        auto;
+    }
+    .key:hover:not(:disabled)::after {
+      background-position:
+        0 0,
+        0 100%,
+        0 0,
+        0 0;
+      background-size:
+        360% 100%,
+        100% 72%,
+        auto,
+        auto;
+      transition:
+        background-position 560ms ease-out,
+        background-size var(--fast) ease-out;
+    }
+  }
+
+  /* A larger plate that holds content. */
+  .panel {
+    composes: frame;
+    --cut: var(--cut-xl);
+    --edge: var(--panel-edge);
+    --face: var(--panel-face);
+  }
+}

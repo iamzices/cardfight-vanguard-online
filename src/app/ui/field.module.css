@@ -1,0 +1,29 @@
+/* The recess that anything is typed into. An `input` has no pseudo-elements, so it sits inside a box with these. */
+.box {
+  composes: frame from './frame.module.css';
+  --cut: var(--cut-s);
+  --face: linear-gradient(180deg, var(--void), var(--paper));
+  display: flex;
+  align-items: center;
+}
+.box:focus-within {
+  --edge: var(--pick-edge);
+}
+.input {
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--s-4);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--t-m);
+  /* The box around it lights up instead. */
+  --focus-here: none;
+}
+/* The name above it. */
+.label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: var(--t-s);
+}

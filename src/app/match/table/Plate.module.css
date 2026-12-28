@@ -1,0 +1,40 @@
+/* Over the printed rules, which nobody can read at this size: art, name and printed power stay visible. */
+.place {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  font-size: 21cqw;
+  transform: translate(-50%, -50%) translateY(41cqw) rotate(calc(var(--turned, 0) * -1deg));
+  transition: transform 220ms var(--ease-out);
+  /* A card that comes down from the middle is still large when it gets its number. */
+  animation: var(--appearing) 120ms 150ms backwards;
+}
+.left {
+  left: 0;
+  font-size: 19cqw;
+  transform: translate(2cqw, -50%) translateY(41cqw);
+}
+/* No wider than the strip its neighbour leaves free. */
+.left .jump {
+  min-width: 0;
+  padding-inline: 0.3em 0.34em;
+}
+.total {
+  font-size: 27cqw;
+}
+.jump {
+  animation: jump 260ms var(--ease-spring);
+}
+.critical {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.05em;
+  color: var(--critical);
+  animation: jump 260ms var(--ease-spring);
+}
+@keyframes jump {
+  from {
+    transform: scale(1.3);
+  }
+}

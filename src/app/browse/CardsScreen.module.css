@@ -1,0 +1,55 @@
+.screen {
+  isolation: isolate;
+  padding-top: var(--bar-height);
+}
+.light {
+  composes: light from './lists.module.css';
+}
+.filters {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  padding: var(--s-3) var(--gutter) var(--s-4);
+}
+/*
+ * Lit from the left like the rows of decks, and reaching up behind the navigation. Without a nation it is plain steel.
+ */
+.filters::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--bar-height)) 0 0;
+  background:
+    radial-gradient(60% 130% at 0 0, color-mix(in oklab, var(--accent) 30%, transparent), transparent 70%),
+    color-mix(in oklab, var(--paper) 40%, var(--void));
+  mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+}
+.filters:not([data-nation]) {
+  --accent: var(--line);
+}
+.results {
+  padding: 0 var(--gutter) var(--s-7);
+}
+.card {
+  display: block;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.picture {
+  display: block;
+  aspect-ratio: var(--card);
+  border-radius: var(--card-corner);
+  transition: transform var(--fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .card:hover .picture {
+    transform: translateY(-2%);
+  }
+  .card:hover {
+    color: var(--ink);
+  }
+}
+.name {
+  composes: caption from './lists.module.css';
+  margin-top: var(--s-2);
+}

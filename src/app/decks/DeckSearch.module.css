@@ -1,0 +1,17 @@
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.search > :last-child {
+  flex: 1 1 240px;
+}
+@media (max-width: 720px) {
+  .search > fieldset {
+    flex: 1 1 100%;
+    order: 1;
+  }
+  .search > fieldset > button {
+    flex: 1;
+  }
+}

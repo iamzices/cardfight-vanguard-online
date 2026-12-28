@@ -1,0 +1,7 @@
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--pick);
+  font-size: 19px;
+}

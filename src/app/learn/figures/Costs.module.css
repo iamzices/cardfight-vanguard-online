@@ -1,0 +1,62 @@
+.costs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--s-4);
+}
+.purse {
+  composes: panel from '../../ui/frame.module.css';
+  display: grid;
+  align-content: start;
+  gap: var(--s-2);
+  padding: var(--s-4);
+}
+.contents {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 128px;
+  margin-bottom: var(--s-2);
+}
+.card {
+  flex: none;
+  width: 76px;
+  aspect-ratio: var(--card);
+  animation: change var(--normal) var(--ease-out);
+}
+.card + .card {
+  margin-left: -26px;
+}
+/* Damage lies on its side, one card over the next. */
+.lying {
+  width: 58px;
+  transform: rotate(90deg);
+}
+.lying + .lying {
+  margin-left: -16px;
+}
+@keyframes change {
+  from {
+    opacity: 0.2;
+  }
+}
+.energy {
+  min-width: 1.2em;
+  margin-right: var(--s-3);
+  color: var(--digit);
+  font-size: 4rem;
+  line-height: 1;
+}
+.pips {
+  display: grid;
+  grid-template-columns: repeat(5, 18px);
+  gap: 5px;
+}
+.pips span {
+  height: 18px;
+  background: var(--paper-3);
+  clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%);
+  transition: background var(--normal);
+}
+.pips .full {
+  background: var(--digit);
+}

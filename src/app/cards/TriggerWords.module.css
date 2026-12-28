@@ -1,0 +1,11 @@
+.words {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6em;
+  font-size: var(--t-m);
+  line-height: 1.5;
+}
+.words > svg {
+  margin-top: 0.12em;
+  font-size: 1.25em;
+}

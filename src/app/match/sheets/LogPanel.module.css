@@ -1,0 +1,71 @@
+.log {
+  composes: panel from '../../ui/frame.module.css';
+  position: absolute;
+  z-index: 1350;
+  color: var(--ink);
+  filter: var(--lift);
+  --from: 0 -14px;
+  animation: var(--arriving) 200ms var(--ease-out);
+}
+[data-leaving] .log {
+  animation: var(--departing) 160ms ease-in forwards;
+}
+.close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
+.lines {
+  height: 100%;
+  padding: 14px 46px 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  font-size: 14px;
+  line-height: 1.35;
+  list-style: none;
+}
+/*
+ * Whose doing it was shows in the light at the edge: a line for you, a broken one for the opponent, who may well play
+ * the same nation.
+ */
+.lines li {
+  padding: 3px 0 3px 11px;
+  background: linear-gradient(var(--glow) var(--dash, 100%), transparent 0) 0 0 / 2px 7px repeat-y;
+}
+.lines .foe {
+  --dash: 4px;
+}
+.lines button {
+  text-align: left;
+}
+/* Two lines at most. The rest is on the card, one tap away. */
+.rules {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (hover: hover) {
+  .lines button:hover {
+    color: var(--pick);
+  }
+}
+.turn {
+  margin-top: 14px;
+  color: var(--glow);
+  font: italic 400 18px / 1.2 var(--font-display);
+}
+.trigger,
+.end {
+  color: var(--pick);
+  font-weight: 650;
+}

@@ -1,0 +1,49 @@
+.kind {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: var(--s-2) 0;
+}
+.block {
+  width: 36px;
+  height: 36px;
+}
+.name {
+  display: block;
+  /* In the middle of a plate that leans. */
+  margin-right: 5px;
+  font-size: clamp(0.875rem, 4vw, 1rem);
+}
+.name::first-letter {
+  text-transform: uppercase;
+}
+.stage {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  align-items: start;
+  gap: var(--s-4) clamp(var(--s-3), 4vw, var(--s-6));
+  padding: var(--s-5) var(--s-4) var(--s-4);
+}
+.reveal {
+  position: relative;
+  animation: turn var(--slow) var(--ease-spring);
+}
+@keyframes turn {
+  from {
+    transform: rotateY(90deg) scale(1.1);
+  }
+}
+.units {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(var(--s-1), 1.5vw, 14px);
+  list-style: none;
+}
+.counts {
+  position: relative;
+  grid-column: 2;
+  display: flex;
+  gap: var(--s-2);
+  font-size: var(--n-m);
+}

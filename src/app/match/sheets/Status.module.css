@@ -1,0 +1,64 @@
+.status {
+  composes: panel from '../../ui/frame.module.css';
+  --cut: var(--cut-m);
+  position: absolute;
+  top: calc(58px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 1450;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 20px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  filter: var(--lift);
+  transform: translateX(-50%);
+}
+/* Over notes, sheets and the result. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1800;
+  display: grid;
+  place-items: center;
+  padding: var(--s-3);
+  background: var(--shade);
+}
+.broken {
+  composes: panel from '../../ui/frame.module.css';
+  display: grid;
+  gap: var(--s-4);
+  max-width: 440px;
+  padding: var(--s-5);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.45;
+  filter: var(--lift);
+}
+/* As in a dialog, the main one is on the right. */
+.ways {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  gap: var(--s-2);
+}
+@media (max-width: 560px) {
+  .ways > * {
+    flex: 1;
+  }
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--ink);
+  transform: rotate(45deg);
+  animation: blink 1.2s ease-in-out infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}

@@ -1,0 +1,32 @@
+.cue {
+  composes: panel from '../../ui/frame.module.css';
+  --cut: var(--cut-m);
+  --edge: var(--accent-edge);
+  position: absolute;
+  z-index: 1260;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: 10px 10px var(--s-4);
+  overflow: hidden;
+  color: var(--ink);
+  filter: var(--lift);
+  pointer-events: none;
+  --from: -28px 0;
+  animation: var(--arriving) 240ms var(--ease-out);
+}
+[data-leaving] .cue {
+  animation: var(--departing) 200ms ease-in forwards;
+}
+.low {
+  --from: 0 36px;
+}
+.text {
+  padding-inline: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.low .text {
+  font-size: 13.5px;
+  line-height: 1.42;
+}

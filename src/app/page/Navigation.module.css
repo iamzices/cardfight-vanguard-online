@@ -1,0 +1,85 @@
+/* Its parts stand in the bar of the page, on both sides of the title. */
+.nav {
+  display: contents;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 3rem;
+}
+.places {
+  display: flex;
+  order: 2;
+  gap: var(--s-1);
+  margin-left: auto;
+}
+.place {
+  --give: 0.92;
+  --side: var(--s-4);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 var(--side);
+  color: var(--ink);
+  font: italic 400 var(--n-l) / 1 var(--font-display);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+/* A slanted bar under the place one is in, and a pale one under the place one points at. It draws itself. */
+.place::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--side) 4px calc(var(--side) - 4px);
+  height: 3px;
+  background: rgb(255 255 255 / 0.45);
+  transform: skewX(-24deg) scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--normal) var(--ease-out);
+}
+@media (hover: hover) {
+  .place:hover::after {
+    transform: skewX(-24deg);
+  }
+}
+.place[aria-current] {
+  color: var(--pick);
+}
+.place[aria-current]::after {
+  background: var(--pick);
+  transform: skewX(-24deg);
+}
+.icon {
+  font-size: var(--t-l);
+}
+.settings {
+  order: 2;
+  padding: 0 10px;
+}
+/* A wheel turns by one tooth instead. */
+.settings::after {
+  display: none;
+}
+.settings > .icon {
+  transition: rotate var(--normal) var(--ease-out);
+}
+@media (hover: hover) {
+  .settings:hover > .icon {
+    rotate: 45deg;
+  }
+}
+/* Closer together, for the title beside them. */
+@media (max-width: 900px) {
+  .place {
+    --side: var(--s-2);
+  }
+}
+@media (max-width: 720px) {
+  .nav {
+    display: none;
+  }
+}

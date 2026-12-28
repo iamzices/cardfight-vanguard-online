@@ -1,0 +1,62 @@
+.pair {
+  display: contents;
+}
+/* Above the shade, but below the cards that stand on it. */
+.ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 455;
+  pointer-events: none;
+}
+.beckon {
+  height: 100%;
+  animation: beckon 1.4s ease-in-out infinite;
+}
+.goal,
+.area {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 840;
+  display: grid;
+  place-items: center;
+}
+.goal {
+  container-type: inline-size;
+  border-radius: 50%;
+  touch-action: none;
+}
+/* Round, as the circle is. */
+.goal:focus-visible {
+  --focus-here: none;
+  outline: 3px solid var(--pick);
+  outline-offset: 2px;
+}
+.area {
+  z-index: 456;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 26%, transparent), transparent);
+  pointer-events: none;
+}
+.over {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pick) 40%, transparent), transparent);
+}
+/* Neighbouring circles leave a number no more room than their own width. */
+.note {
+  font-size: min(24px, 19cqw);
+  transform: translateY(var(--shift, 0));
+  transition: transform var(--fast) var(--ease-out);
+}
+.bare {
+  min-width: 0;
+  padding-inline: 0.4em;
+}
+.big {
+  transform: translateY(var(--shift, 0)) scale(1.2);
+}
+@keyframes beckon {
+  50% {
+    opacity: 0.5;
+    transform: scale(1.03);
+  }
+}

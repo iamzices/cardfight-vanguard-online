@@ -1,0 +1,22 @@
+.room {
+  composes: label from '../ui/field.module.css';
+}
+/* As large as the panel allows, whatever its letters. */
+.code {
+  color: var(--digit);
+  font-size: min(21cqw, 5rem);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 0.3em color-mix(in oklab, currentColor 40%, transparent);
+  user-select: all;
+}
+.join {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--s-2);
+}
+.share {
+  display: grid;
+  gap: var(--s-2);
+}

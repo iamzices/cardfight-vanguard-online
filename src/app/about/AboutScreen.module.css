@@ -1,0 +1,148 @@
+/* What lies behind the page stays where it is while the page scrolls. */
+.light {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+}
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(var(--s-5), 5vw, 96px);
+  min-height: var(--page-height);
+  padding: calc(var(--bar-height) + var(--s-3)) var(--gutter) var(--s-5);
+}
+
+.circle {
+  position: relative;
+  grid-area: 1 / 2;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: min(100%, 68vh);
+  aspect-ratio: 1;
+  /* Not a part of the card's own transform: WebKit then draws a card with depth in the corner of the page. */
+  perspective: 1400px;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  opacity: 0.7;
+  animation: var(--kindle);
+}
+.card {
+  position: relative;
+  width: 56%;
+  aspect-ratio: var(--card);
+  transform: rotateY(calc(var(--lean-x, 0) * 8deg)) rotateX(calc(var(--lean-y, 0) * -5deg));
+  transform-style: preserve-3d;
+}
+/* It lies face down, and turns over as it rises. */
+.standing {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: stand 600ms cubic-bezier(0.35, 0.1, 0.2, 1) backwards;
+}
+.standing > * {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-corner);
+  box-shadow: var(--shadow-high);
+  backface-visibility: hidden;
+}
+.standing > :not(.front) {
+  transform: rotateY(180deg);
+}
+@keyframes stand {
+  from {
+    transform: rotateY(-180deg) scale(0.8);
+  }
+}
+
+.words {
+  position: relative;
+  display: grid;
+  gap: var(--s-4);
+  font-size: var(--n-s);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.words > * {
+  animation: var(--appear);
+  animation-delay: 160ms;
+}
+.words > .name {
+  --from: -32px 0;
+  font-size: var(--t-xxl);
+  line-height: 1.12;
+  animation: var(--arrive);
+}
+
+.features {
+  display: grid;
+  gap: var(--s-1);
+}
+.features li {
+  position: relative;
+  margin-left: 1.15em;
+  /* Not `none`, which would make some screen readers forget that it is a list. */
+  list-style-type: '';
+}
+.features li::before {
+  content: '';
+  position: absolute;
+  top: 0.75em;
+  left: -1.15em;
+  width: 6px;
+  height: 6px;
+  background: var(--glow);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.contact {
+  display: flex;
+  margin-top: var(--s-2);
+}
+
+/* Upright screens: the card stands above the words. */
+@media (max-aspect-ratio: 1 / 1) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    row-gap: var(--s-5);
+    padding-top: calc(var(--bar-height) + var(--s-4));
+  }
+  .circle {
+    grid-area: auto;
+    width: min(78%, 34vh);
+  }
+  .words {
+    justify-self: center;
+    width: min(100%, 560px);
+  }
+}
+@media (max-width: 720px) {
+  .words {
+    font-size: var(--t-m);
+  }
+}
+/* A low window, as on many laptops: closer together, so that nothing has to scroll. */
+@media (max-height: 760px) and (min-aspect-ratio: 1 / 1) {
+  .words {
+    gap: var(--s-3);
+  }
+  .words > .name {
+    font-size: var(--t-xl);
+  }
+}
+/* A phone held sideways. */
+@media (max-height: 560px) and (min-aspect-ratio: 1 / 1) {
+  .top {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    padding-block: calc(var(--bar-height) + var(--s-4)) var(--s-3);
+  }
+  .contact {
+    margin-top: var(--s-2);
+  }
+}

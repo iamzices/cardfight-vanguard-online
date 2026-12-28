@@ -1,0 +1,20 @@
+.page {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--page-height);
+  padding: var(--bar-height) var(--gutter) var(--s-6);
+}
+.message {
+  composes: panel from '../ui/frame.module.css';
+  display: grid;
+  gap: var(--s-3);
+  width: min(100%, 520px);
+  padding: var(--s-5) var(--s-6) var(--s-6);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}

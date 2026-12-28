@@ -1,0 +1,137 @@
+/*
+ * Written for the dialog that is leaving. One that has just been closed is an ordinary element in some browsers, and
+ * has to stay in front of everything by itself, the whole match included.
+ */
+.dialog {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  width: min(540px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: var(--ink);
+  filter: drop-shadow(0 22px 40px rgb(0 0 0 / 0.7));
+  opacity: 0;
+  transform: scale(0.97);
+  transition-behavior: allow-discrete;
+  transition-duration: 150ms;
+  transition-property: opacity, transform, display, overlay;
+  transition-timing-function: ease-in;
+  pointer-events: none;
+}
+.wide {
+  width: min(1000px, calc(100vw - 32px));
+}
+.dialog::backdrop {
+  background: var(--shade);
+  opacity: 0;
+  transition-behavior: allow-discrete;
+  transition-duration: 150ms;
+  transition-property: opacity, display, overlay;
+}
+.dialog[open],
+.dialog[open]::backdrop {
+  opacity: 1;
+  transform: none;
+  transition-duration: 280ms;
+  transition-timing-function: var(--ease-out);
+  pointer-events: auto;
+}
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: translateY(20px) scale(0.97);
+  }
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+.panel {
+  composes: panel from './frame.module.css';
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5);
+}
+.title {
+  flex: 1;
+  font-size: var(--t-l);
+}
+.content {
+  display: grid;
+  align-content: start;
+  gap: var(--s-4);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-1) var(--s-5) var(--s-5);
+}
+.content:empty {
+  display: none;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-5) var(--s-5);
+}
+
+@media (max-width: 560px) {
+  .dialog,
+  .wide {
+    width: 100%;
+    max-height: calc(100dvh - 28px);
+    margin: auto 0 0;
+    opacity: 1;
+    transform: translateY(100%);
+    transition-duration: 200ms;
+  }
+  .dialog[open] {
+    transition-duration: 340ms;
+  }
+  @starting-style {
+    .dialog[open] {
+      opacity: 1;
+      transform: translateY(100%);
+    }
+  }
+  .panel {
+    max-height: calc(100dvh - 28px);
+  }
+  /* The sheet is held by its head, which has something to hold on to. */
+  .header {
+    position: relative;
+    padding: var(--s-3) var(--s-1) var(--s-1) var(--s-4);
+    touch-action: none;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 44px;
+    height: 4px;
+    background: var(--ink-3);
+    transform: translateX(-50%) skewX(-24deg);
+  }
+  .content {
+    padding: var(--s-1) var(--s-4) var(--s-4);
+  }
+  .actions {
+    padding: var(--s-3) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom));
+  }
+  .actions > * {
+    flex: 1;
+  }
+}

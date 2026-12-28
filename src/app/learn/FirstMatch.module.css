@@ -1,0 +1,52 @@
+.first {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(var(--s-3), 4vw, var(--s-7));
+  padding: calc(var(--bar-height) + var(--s-5)) var(--gutter) var(--s-6);
+  overflow: hidden;
+}
+/* Each rival stands in the light of their own nation, parted at the slant of the lettering. */
+.yours,
+.theirs {
+  position: absolute;
+  inset: 0;
+}
+.yours {
+  right: 46%;
+}
+.theirs {
+  left: 46%;
+  clip-path: polygon(8% 0, 100% 0, 100% 100%, 0 100%);
+}
+.rival {
+  width: clamp(92px, 16vw, 190px);
+  aspect-ratio: var(--card);
+  border-radius: var(--card-corner);
+  box-shadow: var(--shadow-low);
+  animation: var(--arrive);
+}
+/* They come from both sides, and the button lights up between them. */
+.rival:first-of-type {
+  --from: -72px 0;
+  transform: rotate(-5deg);
+}
+.rival:last-of-type {
+  --from: 72px 0;
+  transform: rotate(5deg);
+}
+.start {
+  animation: var(--kindle);
+  animation-delay: 160ms;
+}
+@media (max-width: 720px) {
+  .first {
+    padding-block: calc(var(--bar-height) + var(--s-3)) var(--s-5);
+  }
+  .start {
+    flex: none;
+    padding-inline: var(--s-4);
+    font-size: var(--t-l);
+  }
+}

@@ -1,0 +1,93 @@
+.filters {
+  display: grid;
+  gap: var(--s-3);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+}
+.line {
+  composes: key from '../ui/frame.module.css';
+  --cut: var(--cut-s);
+}
+.line[data-on] {
+  color: var(--on-pick);
+}
+.select {
+  appearance: none;
+  height: 44px;
+  max-width: 100%;
+  padding: 0 34px 0 var(--s-3);
+  border: 0;
+  background: none;
+  font: italic 400 var(--t-m) / 1 var(--font-display);
+  letter-spacing: 0.025em;
+  cursor: pointer;
+}
+.select option,
+.select optgroup {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-style: normal;
+}
+.arrow {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  font-size: var(--t-s);
+  transform: translateY(-50%) rotate(90deg);
+  pointer-events: none;
+}
+/* Always there, whether or not there is something to clear. The button reaches beyond it on both sides. */
+.result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  color: var(--ink-3);
+  font-size: var(--t-s);
+}
+.result b {
+  color: var(--ink);
+}
+.result button {
+  margin: -12px -1.1em -12px 0;
+  color: var(--ink);
+}
+
+.narrow {
+  grid-template-columns: 1fr auto;
+  gap: var(--s-2);
+}
+.narrow .result {
+  grid-column: 1 / -1;
+}
+.narrow .controls {
+  display: grid;
+  justify-items: stretch;
+  gap: var(--s-4);
+}
+.narrow fieldset {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.narrow legend {
+  position: static;
+  width: auto;
+  height: auto;
+  margin-bottom: 6px;
+  padding: 0;
+  clip-path: none;
+  color: var(--ink-2);
+  font-size: var(--t-s);
+}
+.narrow fieldset > button {
+  flex: 1 0 auto;
+}
+.narrow .select {
+  width: 100%;
+  height: 48px;
+}

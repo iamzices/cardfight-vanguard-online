@@ -1,0 +1,151 @@
+.plate,
+.bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 850;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 19px;
+}
+.plate {
+  composes: panel from '../../ui/frame.module.css';
+  --cut: var(--cut-m);
+  position: absolute;
+  padding: 3px 14px 3px 3px;
+}
+.bar {
+  gap: var(--s-2);
+  /* The cards in hand begin 112 px from the left, so the words end before them. */
+  padding: 0 calc(100% - 108px) 0 6px;
+  font-size: 17px;
+  /* Longer names get smaller letters, down to this. */
+  --smallest: 0.8em;
+  background: linear-gradient(180deg, var(--paper), var(--void));
+  box-shadow: 0 1px 0 var(--line);
+}
+/* The card that stands for the player, cut to its face. */
+.picture {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  height: 100%;
+  aspect-ratio: 1;
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%, 0 9px);
+}
+.picture > :first-child {
+  position: absolute;
+  top: -8%;
+  left: -30%;
+  width: 160%;
+  height: auto;
+  aspect-ratio: var(--card);
+}
+.bar .picture {
+  height: 34px;
+}
+/* The opponent takes their time: the three dots everybody knows from messages, cut like all others here. */
+.thinking {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: rgb(0 0 0 / 0.65);
+}
+.thinking i {
+  width: 5px;
+  height: 5px;
+  background: var(--ink);
+  transform: rotate(45deg);
+  animation: think 1.2s ease-in-out infinite;
+}
+.thinking i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.thinking i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+@keyframes think {
+  0%,
+  60%,
+  100% {
+    opacity: 0.45;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px) rotate(45deg);
+  }
+}
+/* On the lower corner of the picture; the whole of it can be tapped. */
+.lasting {
+  position: absolute;
+  bottom: 4px;
+  left: 20px;
+}
+.lasting::after {
+  content: '';
+  position: absolute;
+  inset: -20px -4px -4px -20px;
+}
+/* The other corner of the picture, where there is no room beside the name. */
+.order {
+  position: absolute;
+  bottom: 3px;
+  left: 16px;
+  font-size: 14px;
+}
+/* Whose turn it is: the whole plate lights up. */
+.active {
+  --edge: var(--accent-edge);
+}
+.plate.active {
+  filter: drop-shadow(0 0 8px var(--glow));
+}
+.bar.active {
+  box-shadow: 0 2px 0 var(--glow);
+}
+.hand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-1);
+  margin-left: auto;
+}
+.hand svg {
+  flex: none;
+  color: var(--ink-2);
+}
+.bar .hand {
+  position: absolute;
+  gap: 1px;
+  line-height: 1;
+}
+.small {
+  gap: 0;
+  padding: 2px;
+}
+.small .order {
+  bottom: -4px;
+  left: 24px;
+}
+/* The upper corner; the number of cards has the lower one. */
+.small .lasting {
+  top: -4px;
+  bottom: auto;
+  left: 30px;
+}
+.small .lasting::after {
+  inset: -4px -4px -20px -34px;
+}
+.small .hand {
+  position: absolute;
+  right: -14px;
+  bottom: -4px;
+  padding: 0 var(--s-1);
+  background: var(--void);
+  font-size: 14px;
+}

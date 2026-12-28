@@ -1,0 +1,71 @@
+.shout {
+  position: absolute;
+  z-index: 1240;
+  color: #ffffff;
+  font: italic 400 clamp(22px, 4.4vh, 38px) / 1.05 var(--font-display);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+/* A dark band lies across the table behind them, so that they can be read on whatever is there. */
+.wide {
+  right: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.12em 0 0.18em;
+  background: linear-gradient(90deg, transparent, rgb(4 6 10 / 0.86) 22% 78%, transparent);
+  font-size: clamp(38px, 9.6vh, 88px);
+  transform: translateY(-50%);
+  animation: open calc(var(--hold) * var(--pace, 1)) var(--ease-out) both;
+}
+.words {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+  text-shadow:
+    0 0.05em 0 var(--void),
+    0 0 0.1em var(--void),
+    0 0 0.1em var(--void),
+    0 0 0.55em var(--glow);
+  animation: shout calc(var(--hold) * var(--pace, 1)) var(--ease-out) both;
+}
+.words svg {
+  filter: drop-shadow(0 0.04em 0 var(--void)) drop-shadow(0 0 0.3em var(--glow));
+}
+@keyframes shout {
+  0% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+  14% {
+    opacity: 1;
+    transform: none;
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+@keyframes open {
+  0% {
+    opacity: 0;
+    clip-path: inset(50% 0);
+  }
+  12% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  88% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(50% 0);
+  }
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Cardfight!! Vanguard Online | Free simulator</title>
+    <meta name="description" content="Cardfight!! Vanguard Online is a free, open-source online simulator for the trading card game Cardfight!! Vanguard by Bushiroad. Play against the computer or friends." />
+    <meta name="theme-color" content="#04060a" />
+    <!-- Keeps the page from flashing white before the styles are there. -->
+    <meta name="color-scheme" content="dark" />
+    <!-- Names, numbers and buttons are set in it, so it should be there from the first moment. -->
+    <link rel="preload" href="/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:title" content="Cardfight!! Vanguard Online" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="%VITE_SITE_URL%/social.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <!-- The logo stands here until the first page replaces it, instead of darkness while that is being loaded. -->
+    <div id="root"><img src="/src/app/world/logo.webp" width="600" height="258" alt="Cardfight!! Vanguard Online" fetchpriority="high" /></div>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>

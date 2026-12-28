@@ -1,0 +1,56 @@
+.reader {
+  composes: panel from '../ui/frame.module.css';
+  --cut: var(--cut-m);
+  position: fixed;
+  z-index: 20;
+  top: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  /* Wide enough for the three numbers of a card to fit beside each other. */
+  width: max(var(--panel) - 24px, 440px);
+  max-height: calc(100dvh - 70px);
+  overflow: hidden;
+  padding: var(--s-3);
+  font-size: var(--t-s);
+  line-height: 1.45;
+  filter: var(--lift);
+  pointer-events: none;
+  animation: var(--appearing) 120ms ease-out;
+}
+/* The mouse is over the pool, so the card lies over the deck, and the other way round. */
+.pool {
+  right: 12px;
+}
+.deck {
+  right: calc(var(--panel) + 12px);
+}
+/* The picture gives way as far as the text needs the room: the card itself is under the mouse. */
+.head {
+  flex: 0 1 224px;
+  display: flex;
+  gap: var(--s-4);
+}
+.picture {
+  flex: none;
+  height: 100%;
+  aspect-ratio: var(--card);
+}
+.facts {
+  flex: 1;
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: var(--s-2);
+}
+.name {
+  font-size: var(--n-m);
+}
+.text {
+  flex: none;
+}
+@media (max-height: 800px) {
+  .reader {
+    font-size: var(--t-xs);
+  }
+}

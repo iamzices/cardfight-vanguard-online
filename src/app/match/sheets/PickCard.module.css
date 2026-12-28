@@ -1,0 +1,67 @@
+.pick {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--card);
+  border-radius: var(--card-corner);
+  transition: transform var(--fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .pick:hover {
+    transform: translateY(-3px);
+  }
+}
+.chosen {
+  box-shadow:
+    0 0 0 3px var(--pick),
+    0 0 18px 4px color-mix(in srgb, var(--pick) 70%, transparent);
+  transform: translateY(-3px);
+}
+.faded {
+  cursor: zoom-in;
+}
+/* Allowed, but of little use; as on the table. */
+.weak::after,
+.faded::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--shade);
+}
+.sign {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--pick-face);
+  color: var(--on-pick);
+  font-size: 18px;
+  box-shadow: 0 0 0 1.5px var(--void);
+}
+.drop {
+  background: var(--danger-face);
+  color: var(--ink);
+}
+.plate {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  z-index: 1;
+  font-size: 19px;
+  transform: translateX(-50%);
+}
+.zone {
+  font-size: 14px;
+}
+/* The back shows as a corner turned over, small enough to leave the name readable. */
+.turned {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(100% 74%, 100% 100%, 62% 100%);
+}

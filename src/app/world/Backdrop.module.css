@@ -1,0 +1,129 @@
+.backdrop {
+  --light: var(--accent);
+  --light-high: var(--accent-high);
+  /* Where the light comes from. */
+  --source: 78% 108%;
+  /* Fine lines in the dark, for every nation its own. */
+  --thread: rgb(255 255 255 / 0.03);
+  --lines: repeating-linear-gradient(118deg, var(--thread) 0 1px, transparent 1px 90px);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    var(--lines),
+    radial-gradient(
+      90% 70% at var(--source),
+      color-mix(in oklab, var(--light) 60%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 60% at 96% -8%,
+      color-mix(in oklab, var(--light-high) 24%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(200deg, #10151f 0, var(--void) 60%);
+}
+.neutral {
+  --light: #33506f;
+  --light-high: #6f93b8;
+}
+.strip {
+  --source: 88% 120%;
+  background:
+    var(--lines),
+    radial-gradient(
+      70% 190% at var(--source),
+      color-mix(in oklab, var(--light) 62%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(180deg, #0d121b 0, var(--void) 100%);
+}
+.ground {
+  --source: 50% 130%;
+  background:
+    var(--lines),
+    radial-gradient(
+      80% 120% at var(--source),
+      color-mix(in oklab, var(--light) 78%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(0deg, color-mix(in oklab, var(--light) 16%, var(--void)) 0, var(--void) 100%);
+}
+
+/* Sparks that fly up at the slant of the lettering. */
+.backdrop[data-nation='dragon-empire'] {
+  --lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='340'%3E%3Cpath d='M14 300l52-98M88 330l9-17M104 150l64-120M150 262l24-45M196 318l12-23M30 92l31-58M12 176l7-13M182 178l10-19M74 20l6-11' stroke='%23fff' stroke-opacity='.06' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+/* Bars, thick and thin. */
+.backdrop[data-nation='dark-states'] {
+  --lines: repeating-linear-gradient(
+    90deg,
+    var(--thread) 0 1px,
+    transparent 1px 34px,
+    rgb(255 255 255 / 0.016) 34px 46px,
+    transparent 46px 80px
+  );
+}
+/* A grid. */
+.backdrop[data-nation='brandt-gate'] {
+  --lines:
+    repeating-linear-gradient(0deg, var(--thread) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(90deg, var(--thread) 0 1px, transparent 1px 48px);
+}
+/* Rays from where the light comes from. */
+.backdrop[data-nation='keter-sanctuary'] {
+  --lines: repeating-conic-gradient(
+    from 3deg at var(--source),
+    transparent 0 5deg,
+    var(--thread) 5.6deg 6.9deg,
+    transparent 7.5deg
+  );
+}
+/* Lines like those of hills on a map. */
+.backdrop[data-nation='stoicheia'] {
+  --lines: repeating-radial-gradient(
+    60% 74% at 14% 104%,
+    transparent 0 40px,
+    var(--thread) 41px 42px,
+    transparent 43px
+  );
+}
+/* Staves of five lines, in a wide arc. */
+.backdrop[data-nation='lyrical-monasterio'] {
+  --lines: repeating-radial-gradient(
+    circle at 30% 330%,
+    var(--thread) 0 1px,
+    transparent 1.5px 14px,
+    var(--thread) 14.5px 15.5px,
+    transparent 16px 28.5px,
+    var(--thread) 29px 30px,
+    transparent 30.5px 43px,
+    var(--thread) 43.5px 44.5px,
+    transparent 45px 57.5px,
+    var(--thread) 58px 59px,
+    transparent 59.5px 190px
+  );
+}
+
+.backdrop .glyph {
+  position: absolute;
+  top: -9%;
+  right: -15%;
+  width: auto;
+  height: 122%;
+  aspect-ratio: 1;
+  color: var(--light-high);
+  opacity: 0.13;
+}
+.backdrop.strip .glyph {
+  top: -90%;
+  right: -4%;
+  height: 300%;
+}
+@media (max-width: 720px) {
+  .backdrop:not(.strip) .glyph {
+    top: 2%;
+    right: -42%;
+    height: 74%;
+  }
+}

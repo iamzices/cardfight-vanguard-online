@@ -1,0 +1,99 @@
+.detail {
+  display: grid;
+  /* As large as the window allows with the head of the dialog above the card and the arrows below it. */
+  grid-template-columns: minmax(0, min(400px, (100dvh - 192px) * var(--card))) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-6);
+}
+.side {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.card {
+  aspect-ratio: var(--card);
+  border-radius: var(--card-corner);
+  box-shadow: 0 0 34px color-mix(in oklab, var(--glow) 26%, transparent);
+}
+.steps {
+  display: flex;
+  justify-content: center;
+  gap: var(--s-3);
+}
+.facts {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--s-4);
+}
+.text {
+  max-width: 62ch;
+  line-height: 1.6;
+}
+.term {
+  padding: var(--s-3) var(--s-4);
+  border-left: 3px solid var(--pick);
+  background: var(--paper-2);
+}
+.decks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--s-2) var(--s-5);
+  list-style: none;
+}
+.deck {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 48px;
+  color: var(--ink);
+  font: italic 400 var(--t-m) / 1.2 var(--font-display);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .deck:hover {
+    color: var(--glow);
+  }
+}
+.cover {
+  width: 34px;
+}
+.number {
+  color: var(--ink-3);
+  font-size: var(--t-s);
+}
+
+@media (max-height: 560px) {
+  .detail {
+    gap: var(--s-4);
+  }
+}
+/* A low screen has the text beside the whole card, however narrow it is. */
+@media (max-width: 760px) and (min-height: 561px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+  .side {
+    position: relative;
+    justify-items: center;
+  }
+  .card {
+    width: min(78vw, 340px);
+  }
+  /* The arrows stand beside the card, not on it. */
+  .side:has(.steps) .card {
+    width: min(100% - 2 * (48px + var(--s-2)), 340px);
+  }
+  .steps {
+    position: absolute;
+    inset: 50% 0 auto;
+    justify-content: space-between;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .steps > * {
+    pointer-events: auto;
+  }
+}

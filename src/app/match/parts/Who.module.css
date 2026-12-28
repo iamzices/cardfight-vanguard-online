@@ -1,0 +1,33 @@
+.who {
+  display: grid;
+  flex: 1;
+  container-type: inline-size;
+  min-width: 0;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.name,
+.states {
+  overflow: hidden;
+  /* Slanted letters lean over the edge of their box. */
+  padding-right: 0.2em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name {
+  flex: 0 1 auto;
+  font: italic 400 1em / 1.2 var(--font-display);
+  font-size: clamp(var(--smallest, 1em), 100cqw / var(--ems), 1em);
+  letter-spacing: 0.02em;
+}
+.states {
+  color: var(--pick);
+  font-size: clamp(9.5px, 15.5cqw, 13px);
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-shadow: 0 0 9px color-mix(in srgb, var(--pick) 70%, transparent);
+}

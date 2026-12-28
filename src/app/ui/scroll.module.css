@@ -1,0 +1,30 @@
+/*
+ * A text in a box that may be too small for it. As long as there is more to read, it fades out at the lower edge. Use it
+ * with `composes`.
+ */
+.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+@supports (animation-timeline: scroll()) {
+  .scroll {
+    mask-image: linear-gradient(#000 calc(100% - var(--more)), transparent);
+    animation: read linear;
+    animation-timeline: scroll(self);
+  }
+}
+@property --more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes read {
+  0%,
+  92% {
+    --more: 44px;
+  }
+  100% {
+    --more: 0px;
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+<title>No nation</title>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#dfe5ea"/><stop offset=".5" stop-color="#8d97a1"/><stop offset="1" stop-color="#4c545d"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop stop-color="#8d97a1"/><stop offset=".5" stop-color="#4c545d"/><stop offset="1" stop-color="#8d97a1"/></linearGradient>
+<radialGradient id="c" cy=".45" r=".6"><stop stop-color="#4d535c"/><stop offset="1" stop-color="#1d2126"/></radialGradient>
+<g fill="#0d0608" stroke="#0d0608" stroke-width="2.6" stroke-linejoin="round"><path d="M15.5 22L20.3 7.2L26 10.6L31 13.5L24.5 20zM56.5 22L51.7 7.2L46 10.6L41 13.5L47.5 20zM36 5L38.3 11.8L41 13.8L47.5 14.2L50.5 19.8L58.3 23L56.3 32L59.5 33.3L67.6 36L59.5 38.7L56.3 40L58.3 49L50.5 52.2L47.5 57.8L41 58.2L38.3 60.2L36 67L33.7 60.2L31 58.2L24.5 57.8L21.5 52.2L13.7 49L15.7 40L12.5 38.7L4.4 36L12.5 33.3L15.7 32L13.7 23L21.5 19.8L24.5 14.2L31 13.8L33.7 11.8z"/></g>
+<path fill="url(#a)" stroke="#f4f7fa" stroke-width=".7" d="M15.5 22L20.3 7.2L26 10.6L31 13.5L24.5 20zM56.5 22L51.7 7.2L46 10.6L41 13.5L47.5 20z"/>
+<path fill="url(#b)" d="M36 5L38.3 11.8L41 13.8L47.5 14.2L50.5 19.8L58.3 23L56.3 32L59.5 33.3L67.6 36L59.5 38.7L56.3 40L58.3 49L50.5 52.2L47.5 57.8L41 58.2L38.3 60.2L36 67L33.7 60.2L31 58.2L24.5 57.8L21.5 52.2L13.7 49L15.7 40L12.5 38.7L4.4 36L12.5 33.3L15.7 32L13.7 23L21.5 19.8L24.5 14.2L31 13.8L33.7 11.8z"/>
+<path fill="url(#c)" d="M36 14L41 17L46 17.6L48.8 22L55.3 25L53.8 33L55.5 36L53.8 39L55.3 47L48.8 50L46 54.4L41 55L36 58L31 55L26 54.4L23.2 50L16.7 47L18.2 39L16.5 36L18.2 33L16.7 25L23.2 22L26 17.6L31 17z"/>
+<path fill="none" stroke="#f4f7fa" stroke-width="1.1" opacity=".75" d="M50.5 19.8L47.5 14.2L41 13.8M50.5 52.2L47.5 57.8L41 58.2M21.5 19.8L24.5 14.2L31 13.8M21.5 52.2L24.5 57.8L31 58.2"/>
+<path fill="none" stroke="#f4f7fa" stroke-width="2" stroke-linejoin="miter" d="M50.5 19.8L58.3 23L56.3 32M56.3 40L58.3 49L50.5 52.2M21.5 19.8L13.7 23L15.7 32M15.7 40L13.7 49L21.5 52.2"/>
+<g fill="#0d0608"></g>
+<path fill="#fff" d="M67.6 36L59.5 39L57 36L59.5 33zM4.4 36L12.5 39L15 36L12.5 33zM36 5L38.5 12L36 15L33.5 12z"/><path fill="#f4f7fa" d="M36 67L33.5 60L36 57L38.5 60z"/>
+</svg>

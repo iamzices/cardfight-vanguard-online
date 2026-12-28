@@ -1,0 +1,117 @@
+/* A line of light shoots across, opens into a blade with slanted ends, and closes again. */
+.banner {
+  --tall: clamp(76px, 14vh, 128px);
+  --side: -1;
+  --beat: calc(700ms * var(--pace, 1));
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1250;
+  display: grid;
+  place-items: center;
+  height: var(--tall);
+  margin-top: calc(var(--tall) / -2);
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, var(--accent-high) 0 3px, transparent 3px calc(100% - 3px), var(--accent-high) 0),
+    var(--accent-face);
+  color: var(--on-accent);
+  pointer-events: none;
+  animation: cut var(--beat) cubic-bezier(0.1, 0.9, 0.2, 1) both;
+}
+.mine {
+  --side: 1;
+}
+@keyframes cut {
+  0% {
+    clip-path: polygon(50% 49%, 50% 49%, 50% 51%, 50% 51%);
+  }
+  16% {
+    clip-path: polygon(0 48.5%, 100% 48.5%, 100% 51.5%, 0 51.5%);
+  }
+  34% {
+    clip-path: polygon(2.5% 0, 100% 0, 97.5% 100%, 0 100%);
+  }
+  80% {
+    clip-path: polygon(2.5% 0, 100% 0, 97.5% 100%, 0 100%);
+    opacity: 1;
+  }
+  100% {
+    clip-path: polygon(0 48.5%, 100% 48.5%, 100% 51.5%, 0 51.5%);
+    opacity: 0;
+  }
+}
+/* Large and faint, it drifts more slowly than the words. */
+.emblem {
+  position: absolute;
+  top: 50%;
+  left: 14%;
+  width: calc(var(--tall) * 1.9);
+  opacity: 0.3;
+  mix-blend-mode: luminosity;
+  animation: drift var(--beat) linear both;
+}
+@keyframes drift {
+  from {
+    transform: translate(calc(var(--side) * -60px), -50%);
+  }
+  to {
+    transform: translate(calc(var(--side) * 60px), -50%);
+  }
+}
+/* Only a strip of its picture, at the height of its face. */
+.vanguard {
+  position: absolute;
+  top: 0;
+  right: 9%;
+  width: calc(var(--tall) * 2.1);
+  height: 100%;
+  overflow: hidden;
+  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+  animation: enter calc(420ms * var(--pace, 1)) calc(70ms * var(--pace, 1)) var(--ease-out) backwards;
+}
+.vanguard > div {
+  height: auto;
+  aspect-ratio: var(--card);
+  border-radius: 0;
+  transform: translateY(-14%);
+}
+.words {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  font: italic 400 clamp(38px, 8.4vh, 82px) / 1 var(--font-display);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 80%, transparent);
+  animation: enter calc(420ms * var(--pace, 1)) calc(70ms * var(--pace, 1)) var(--ease-out) backwards;
+}
+.turn {
+  font-size: 0.6em;
+}
+.turn small {
+  font-size: 0.6em;
+  font-style: normal;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--side) * 110px)) skewX(calc(var(--side) * -14deg));
+  }
+}
+@media (max-aspect-ratio: 1 / 1) {
+  .banner {
+    --tall: 84px;
+  }
+  .words {
+    font-size: 40px;
+  }
+  .emblem {
+    left: -8%;
+  }
+  .vanguard {
+    right: -4%;
+    width: calc(var(--tall) * 1.3);
+  }
+}

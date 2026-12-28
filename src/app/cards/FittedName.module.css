@@ -1,0 +1,19 @@
+.box {
+  display: block;
+  container-type: inline-size;
+  width: 100%;
+}
+.plate {
+  font-size: clamp(0.8125rem, 100cqw / var(--ems), var(--largest));
+}
+.m {
+  --largest: 1.625rem;
+}
+.l {
+  --largest: 2.75rem;
+}
+@media (max-width: 720px), (max-height: 560px) {
+  .l {
+    --largest: 1.75rem;
+  }
+}

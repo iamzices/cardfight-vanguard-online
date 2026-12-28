@@ -1,0 +1,124 @@
+.note {
+  composes: panel from '../../ui/frame.module.css';
+  --cut: var(--cut-m);
+  --edge: var(--accent-edge);
+  position: absolute;
+  top: env(safe-area-inset-top);
+  z-index: 1340;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.35;
+  filter: var(--lift);
+  pointer-events: none;
+  --from: 0 -100%;
+  animation: var(--arriving) var(--normal) var(--ease-out) backwards;
+}
+.leaving {
+  animation: var(--departing) var(--fast) ease-in forwards;
+}
+.title {
+  color: var(--glow);
+  font-size: 19px;
+}
+.upright {
+  display: grid;
+  gap: 1px;
+  padding: 7px 14px 10px;
+}
+.wide {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: max-content;
+  padding: 6px 22px;
+  font-size: 16px;
+  line-height: 1.3;
+  /* Its own middle over that of the table, also while it moves. */
+  translate: -50%;
+}
+.wide .title {
+  flex: none;
+  font-size: 22px;
+}
+.low {
+  gap: 14px;
+  padding: var(--s-1) var(--s-4);
+  font-size: 14px;
+}
+.low .title {
+  font-size: 19px;
+}
+
+/* Something to read first: everything but its subject lies in the shade. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1600;
+  overflow: hidden;
+}
+.dim {
+  background: var(--shade);
+}
+.anywhere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.subject {
+  position: absolute;
+  /* Beneath a sheet, which may cover part of it. */
+  z-index: 845;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 3px var(--pick),
+    0 0 26px 6px color-mix(in srgb, var(--pick) 60%, transparent);
+  pointer-events: none;
+}
+.layer > .subject {
+  box-shadow:
+    0 0 0 3px var(--pick),
+    0 0 26px 6px color-mix(in srgb, var(--pick) 60%, transparent),
+    0 0 0 200vmax var(--shade);
+}
+.ok {
+  pointer-events: auto;
+}
+.upright.withButton {
+  grid-template-columns: 1fr auto;
+  column-gap: 14px;
+  padding-right: var(--s-2);
+}
+.upright .ok {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: start;
+}
+
+/* What is to be touched next is ringed, and light goes out from it. */
+.beacon {
+  position: absolute;
+  z-index: 1310;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--ink);
+  pointer-events: none;
+}
+.beacon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 20px 6px var(--pick);
+  animation: beckon 1.5s var(--ease-out) infinite;
+}
+.round {
+  border-radius: 50%;
+}
+
+@keyframes beckon {
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}

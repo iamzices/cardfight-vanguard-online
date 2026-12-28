@@ -1,0 +1,37 @@
+/* The outline stands over on the left, so that the letters themselves are flush with what is above and below them. */
+.logo {
+  position: relative;
+  display: inline-block;
+  height: 1em;
+  margin-left: -0.04em;
+  transform-origin: 0 0;
+}
+.logo > img {
+  width: auto;
+  height: 100%;
+  max-width: none;
+}
+.gleam {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask: url('./logo.webp') 0 0 / 100% 100%;
+}
+.gleam::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 0.95) 50%, transparent 80%);
+  transform: translateX(-120%);
+  animation: gleam 8s 700ms ease-in-out infinite;
+}
+@keyframes gleam {
+  0% {
+    transform: translateX(-120%);
+  }
+  11%,
+  100% {
+    transform: translateX(290%);
+  }
+}

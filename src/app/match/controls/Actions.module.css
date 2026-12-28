@@ -1,0 +1,134 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.small {
+  flex: none;
+  width: 48px;
+}
+.actions:not(.slim) {
+  container-type: inline-size;
+}
+@media (hover: hover) {
+  .touch {
+    display: none;
+  }
+}
+/* Beside the table the column can be narrow, and the largest button has to say everything. */
+.main {
+  flex: 1 1 100%;
+  padding: 3px 0.8em;
+  line-height: 1.05;
+  text-wrap: balance;
+  white-space: normal;
+}
+.actions:not(.slim) .main {
+  --room: 100cqw;
+  --largest: min(1.75rem, 3rem / var(--lines), var(--room) * 0.11);
+  font-size: clamp(1rem, var(--room) / (var(--letters) * 0.46 + 2), var(--largest));
+}
+/* What it says is new, so it arrives. */
+.main {
+  --from: 0 8px;
+  animation: var(--arriving) 180ms var(--ease-out);
+}
+/* Losing the match. Dark, so that it stands out whatever the colour of the nation, with an edge that throbs. */
+.actions .fatal {
+  --edge: var(--danger-edge);
+  --face: linear-gradient(180deg, #30100d 0, #150504 52%, #230a08 100%);
+  color: #ffffff;
+}
+.fatal::before {
+  animation: throb 1.2s ease-in-out infinite alternate;
+}
+@keyframes throb {
+  from {
+    opacity: 0.4;
+  }
+}
+/* Good advice. */
+.advised {
+  animation: nod 420ms var(--ease-out) 2;
+}
+@keyframes nod {
+  40% {
+    transform: scale(1.07);
+  }
+}
+/* Something to switch on or off has a box to tick, so that nobody takes it for the next thing to do. */
+.actions .switch {
+  --edge: inherit;
+  --face: inherit;
+  color: var(--ink);
+}
+.box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.2em;
+  height: 1.2em;
+  border: 2px solid var(--ink-3);
+  font-size: 0.86em;
+}
+.switch[aria-pressed='true'] .box {
+  border-color: var(--pick);
+  background: var(--pick-face);
+  color: var(--on-pick);
+}
+/* On a low screen every line counts, so small buttons share the one of the main button. */
+@media (max-height: 480px) {
+  .actions:not(.slim) .small + .main {
+    --room: calc(100cqw - 56px);
+    flex-basis: 0;
+  }
+  .actions:not(.slim) .small + .small + .main {
+    --room: calc(100cqw - 112px);
+  }
+}
+/* A long cost takes a second line, and breaks where one part of it ends. */
+.part {
+  white-space: nowrap;
+}
+.other {
+  flex: 1 1 auto;
+  padding-inline: 0.9em;
+}
+.slim {
+  flex-wrap: nowrap;
+}
+.slim .main {
+  flex: 1 1 auto;
+  min-width: 120px;
+  padding-inline: 1em;
+  font-size: clamp(1rem, 62vw / (var(--letters) * 0.46 + 2), min(1.25rem, 2.3rem / var(--lines)));
+}
+.slim .other {
+  flex: none;
+}
+.note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.2em;
+}
+.note svg {
+  flex: none;
+  font-size: 0.86em;
+}
+.named {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+.named .note {
+  max-width: 100%;
+  font-size: max(13px, 0.6em);
+  line-height: 1.25;
+}
+.named .note > span {
+  overflow: hidden;
+  /* Slanted letters lean over the edge of their box. */
+  padding-right: 0.15em;
+  text-overflow: ellipsis;
+}

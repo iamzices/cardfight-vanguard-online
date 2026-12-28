@@ -1,0 +1,175 @@
+.label {
+  display: inline-block;
+  margin-right: 0.16em;
+  padding: 0.05em 0.34em 0.07em;
+  border-radius: 0.16em;
+  color: #ffffff;
+  font-size: 0.86em;
+  font-stretch: 78%;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.AUTO {
+  background: #0a804b;
+}
+.ACT {
+  background: #3b37ad;
+}
+.CONT {
+  background: #d02b36;
+}
+.turn {
+  background: #b01a88;
+  font-weight: 700;
+}
+/* A round badge with a slanted plate behind it. */
+.strides {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 0.16em;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.gb {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  border: 0.12em solid #c4161c;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #8d0f14;
+  font-size: 0.68em;
+  font-stretch: 78%;
+}
+.plate {
+  margin-left: -0.3em;
+  padding: 0.16em 0.5em 0.16em 0.56em;
+  background: linear-gradient(#e8323a, #a50d13);
+  color: #ffffff;
+  font-size: 0.8em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.3em) 100%, 0 100%);
+}
+/* Ticked off until the next turn. */
+[data-used] .turn {
+  background: var(--paper-3);
+  color: var(--ink-3);
+}
+[data-used] .turn::after {
+  content: ' ✓';
+}
+
+.cost {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  width: 0.84em;
+  height: 1.44em;
+  margin: 0 0.12em 0 0.06em;
+  color: #ffffff;
+  vertical-align: middle;
+}
+.cost,
+.cost::before {
+  background: #b9c2cd;
+  clip-path: polygon(50% 0, 100% 9%, 100% 91%, 50% 100%, 0 91%, 0 9%);
+}
+.cost::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  background: #000000;
+}
+.cost span {
+  position: relative;
+  font-size: 0.47em;
+  font-stretch: 84%;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  transform: rotate(-90deg);
+}
+
+.circle {
+  display: inline-block;
+  width: 1.42em;
+  height: 1.42em;
+  vertical-align: middle;
+}
+.circle text {
+  fill: #ffe9a3;
+  font: 700 11.5px / 1 var(--font);
+  text-anchor: middle;
+}
+
+.resource {
+  --deep: #14246f;
+  --main: #1f6fd0;
+  --light: #38b4e8;
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0.08em;
+  line-height: 1;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.Soul {
+  --deep: #a5120f;
+  --main: #d13a14;
+  --light: #f08a1c;
+}
+.Energy {
+  --deep: #0c6237;
+  --main: #189456;
+  --light: #35b578;
+}
+.resource svg {
+  z-index: 1;
+  width: 1.26em;
+  height: 1.26em;
+}
+.resource svg > :first-child {
+  fill: #ffffff;
+  stroke: var(--deep);
+  stroke-width: 2.6px;
+}
+.resource text {
+  fill: var(--light);
+  font: 800 15px / 1 var(--font);
+  text-anchor: middle;
+}
+.verb {
+  margin-left: -0.22em;
+  padding: 0.2em 0.62em 0.2em 0.36em;
+  background: linear-gradient(var(--main), var(--deep));
+  color: #ffffff;
+  font-size: 0.66em;
+  font-stretch: 84%;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, calc(100% - 0.5em) 0, 100% 50%, calc(100% - 0.5em) 100%, 0 100%);
+}
+.Charge .verb {
+  background: #ffffff;
+  color: var(--deep);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.42em) 50%, 100% 100%, 0 100%);
+}
+.count {
+  display: grid;
+  place-items: center;
+  width: 1.12em;
+  height: 1.12em;
+  margin-left: 0.14em;
+  border-radius: 50%;
+  background: var(--main);
+  color: #ffffff;
+  font-size: 0.94em;
+  font-weight: 750;
+}

@@ -1,0 +1,25 @@
+.grid {
+  position: relative;
+}
+.group {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.cell {
+  position: absolute;
+  list-style: none;
+}
+.shelf {
+  composes: shelf from './lists.module.css';
+  position: absolute;
+  inset-inline: -10px;
+}
+/* Right above its cards, in the space the grid keeps for it. */
+.title {
+  position: absolute;
+  bottom: 100%;
+  padding-bottom: var(--s-3);
+  color: var(--ink-2);
+  font-size: var(--n-m);
+  line-height: 1;
+}

@@ -1,0 +1,101 @@
+/** When [AUTO] abilities go off, where a text names two ways, a zone or whoever is behind it. */
+import { describe, expect, test } from 'vitest';
+import { cardDb } from '#cards';
+import { auto, when } from '#engine/abilities.ts';
+import { card } from '../../support/card.ts';
+import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
+
+const BLANKS = [G0, G0, G1, G2];
+/** The card that asks its player something, if one does. */
+const asker = (t: Scenario): string | null =>
+  'source' in t.asking && t.asking.source ? t.asking.source.def : null;
+
+describe('"when this unit is placed on (RC) or …"', () => {
+  const riding = (id: string): Scenario => {
+    const hand = [id, G0, G3, 'D-BT04/060'];
+    const me = { V: BLANKS[cardDb.def(id).grade]!, soul: 8, damage: 4, energy: 9, drop: 5, hand };
+    return scenario({ phase: 'ride', turn: 6, me }).ride(id);
+  };
+
+  test.each([
+    'DZ-BT14/004',
+    'DZ-BT14/022',
+    'DZ-BT05/077',
+    'DZ-BT11/028',
+    'DZ-BT03/113',
+    'DZ-BT14/015',
+    'DZ-BT14/020',
+    'D-PR/412',
+  ])('%s has nothing to say when it is ridden', (id) => {
+    expect(asker(riding(id))).toBe(null);
+  });
+
+  test('Dark Deceptive Diving, which names the vanguard circle as well, does', () => {
+    expect(asker(riding('D-BT04/114'))).toBe('D-BT04/114');
+  });
+
+  test.each([
+    ['DZ-BT11/028', '"placed on (RC) or (GC) from order zone"', { soul: 2 }],
+    [
+      'DZ-LBT01/046',
+      '"placed on (RC) or put on (GC) during the battle phase"',
+      { V: 'DZ-BT08/016', energy: 3 },
+    ],
+  ])('%s, %s, is about both circles: a call from hand in the main phase is not meant', (id, _, me) => {
+    const t = scenario({ me: { V: G3, hand: [id], ...me } }).call(id, 'FL');
+    expect([asker(t), t.me.at('FL')]).toEqual([null, id]);
+  });
+});
+
+describe('"by your card\'s ability"', () => {
+  /** Piercing Bullet of Dust Storm, Maynard retires a unit of mine on the opponent's turn. */
+  const retired = (me: SideSetup, target: 'FL' | 'FR'): Scenario => {
+    const opp = { V: G3, hand: ['D-BT03/057'], damage: 4 };
+    return scenario({ active: 'opp', opp, me: { V: G3, soul: 4, FR: G1, ...me } })
+      .call('D-BT03/057', 'FL')
+      .yes()
+      .pick(target);
+  };
+
+  test('is not what the opponent does to a unit of mine', () => {
+    // "When your other grade 1 or less rear-guard is retired by your card's ability, [COST][Soul-Blast 2], and draw a card."
+    const roderick = retired({ FL: 'D-BT10/034' }, 'FR');
+    expect([roderick.me.at('FR'), asker(roderick)]).toEqual([null, null]);
+    // "When this unit is retired from (RC) by your card's ability, choose one of your units, and it gets [Power] +10000"
+    const signpost = retired({ V: 'D-BT05/053', FL: 'D-BT08/090' }, 'FL');
+    expect([signpost.me.at('FL'), asker(signpost)]).toEqual([null, null]);
+  });
+
+  // "When your opponent's rear-guard … is retired by your card's ability"
+  test.each(['DZ-BT15/068', 'D-BT07/003'])('is not what the opponent pays with, for %s', (id) => {
+    // Sylvan Horned Beast, Agleo: "[COST][Retire this unit], choose two of your units, and they get [Power] +5000"
+    const opp = { V: G3, FL: 'D-BT01/051', FR: G1 };
+    const t = scenario({ active: 'opp', opp, me: { V: G3, damage: 1, FR: id } }).act('FL');
+    expect([t.opp.at('FL'), asker(t)]).toEqual([null, null]);
+  });
+});
+
+// "When a set order you played from hand is put into order zone", "when your … is played from hand and put into …"
+test.each(['DZ-BT09/009', 'DZ-BT11/045'])('%s comes back for no order played from the drop zone', (id) => {
+  const [JUSTINA, SPRINGS] = ['DZ-BT02/021', 'DZ-BT06/050'];
+  const me = { V: G3, damage: 1, energy: 3, drop: [id] };
+  expect(asker(scenario({ me: { ...me, hand: [SPRINGS] } }).play(SPRINGS))).toBe(id);
+  // Justina discards one from the deck, which can then be played from the drop zone.
+  const t = scenario({ me: { ...me, hand: [JUSTINA, G0], deck: [G1, SPRINGS] } });
+  t.call(JUSTINA, 'FL').yes().pick(SPRINGS).play(SPRINGS);
+  expect([t.me.zone('order'), asker(t)]).toEqual([[SPRINGS], null]);
+});
+
+test('Estreei answers units that stand in the battle phase of their own player, and in no other', () => {
+  const ESTREEI = 'DZ-BT08/114';
+  /** One that stands whenever somebody attacks. */
+  const tireless = card([auto(when.event('guardStep', 'RC'), (c) => void c.stand(c.self))]);
+  const answers = (active: 'me' | 'opp'): string | null => {
+    const me = { V: G3, FL: ESTREEI, soul: 1, damage: 1, hand: 1 };
+    const opp: SideSetup = { V: G3, FL: tireless, rested: ['FL'], hand: 1 };
+    const t = scenario({ active, phase: 'battle', me, opp }).attack('V', 'V');
+    expect(t.opp.rested('FL')).toBe(false);
+    return asker(t);
+  };
+  expect([answers('opp'), answers('me')]).toEqual([ESTREEI, null]);
+});

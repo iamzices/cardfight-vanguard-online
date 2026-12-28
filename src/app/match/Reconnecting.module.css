@@ -1,0 +1,28 @@
+.screen {
+  position: relative;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  gap: var(--s-6);
+  min-height: 100dvh;
+  animation: appear var(--normal) 600ms backwards;
+}
+.title {
+  font-size: var(--t-xl);
+  animation: breathe 1.6s 1.2s ease-in-out infinite;
+}
+/* Nobody needs it as long as it goes well. */
+.leave {
+  animation: appear var(--normal) 3s backwards;
+}
+@keyframes appear {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}

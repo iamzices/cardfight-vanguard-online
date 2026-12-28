@@ -1,0 +1,90 @@
+.details {
+  display: grid;
+  grid-template-columns: minmax(200px, 350px) 1fr;
+  gap: var(--s-5);
+  align-items: start;
+}
+.card {
+  aspect-ratio: var(--card);
+}
+.words {
+  display: grid;
+  gap: 14px;
+}
+.name {
+  font-size: var(--n-m);
+}
+.text {
+  font-size: 16px;
+  line-height: 1.55;
+}
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 27px;
+  line-height: 1.2;
+}
+.now span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.now svg {
+  color: var(--ink-2);
+  font-size: 0.8em;
+}
+.now small {
+  font-size: 0.7em;
+}
+.grade {
+  width: 1.15em;
+}
+.up {
+  color: var(--digit-up);
+}
+.down {
+  color: var(--digit-down);
+}
+.effects {
+  display: grid;
+  gap: var(--s-1);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  list-style: none;
+}
+.state {
+  color: var(--pick);
+  font-size: 17px;
+}
+.term {
+  padding: 10px 14px;
+  border-left: 3px solid var(--pick);
+  background: var(--paper-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+/* At the side of the table and on a phone the text goes below the card. */
+.tall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-height: 0;
+}
+.tall .card {
+  flex: none;
+  /* Never so tall that the text below it is out of sight. */
+  width: min(100%, 300px, var(--card-width, 34vh));
+  margin-inline: auto;
+}
+.below {
+  composes: scroll from '../../ui/scroll.module.css';
+  width: 100%;
+  min-height: 0;
+  scrollbar-width: none;
+}
+.tall .text {
+  font-size: 15px;
+  line-height: 1.48;
+}

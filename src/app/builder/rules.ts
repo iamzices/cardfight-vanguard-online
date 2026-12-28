@@ -1,0 +1,183 @@
+/** What may go into a deck next, in words for the person building it. The engine has the last word. */
+import { RESTRICTIONS } from '#cards/restrictions.ts';
+import type { CardDef } from '#engine';
+import {
+  COPIES,
+  copiesAllowed,
+  type DeckList,
+  G_DECK_SIZE,
+  MAIN_DECK_SIZE,
+  namesOf,
+  SENTINELS,
+  seedOf,
+  TRIGGER_COUNT,
+  TRIGGER_LIMITS,
+} from '#engine/deck.ts';
+import { placeOf, rideCard, statsOf, TRIGGER_PLACE } from '../decks/stats.ts';
+import { problemsOf } from '../state/decks.ts';
+import { findCard } from '../state/pool.ts';
+
+/** Triggers for the main deck. One seed has another in its ride deck. */
+export const triggersFor = (deck: DeckList): number =>
+  TRIGGER_COUNT - (rideCard(deck, TRIGGER_PLACE) ? 1 : 0);
+/** Places left for units and orders once the triggers have theirs. */
+export const othersFor = (deck: DeckList): number => MAIN_DECK_SIZE - triggersFor(deck);
+
+/** The part of a deck that a card goes into: G units have one of their own. */
+const partFor = (id: string): 'main' | 'stride' => (findCard(id)?.stride ? 'stride' : 'main');
+/** Copies outside of the ride deck. */
+export const inDeck = (deck: DeckList, id: string): number => deck[partFor(id)]?.[id] ?? 0;
+const withCard = (deck: DeckList, id: string, change: number): DeckList => {
+  const part = partFor(id);
+  const { [id]: n = 0, ...others } = deck[part] ?? {};
+  return { ...deck, [part]: n + change > 0 ? { ...others, [id]: n + change } : others };
+};
+export const addToMain = (deck: DeckList, id: string, n = 1): DeckList => withCard(deck, id, n);
+export const takeFromMain = (deck: DeckList, id: string, n = 1): DeckList => withCard(deck, id, -n);
+
+/** Whether a card goes into the ride deck that a seed begins. */
+function isOfSeed(first: CardDef | undefined, card: CardDef): boolean {
+  const seed = first && seedOf([first]);
+  return !!seed && ((!!card.tags?.includes(seed.mark) && card.grade > 0) || seed.isNeeded(card));
+}
+/** Whether a card has a place in this ride deck, or could take one. */
+export function goesInRide(deck: DeckList, card: CardDef): boolean {
+  if (card.kind === 'order' || card.trigger) return isOfSeed(rideCard(deck, 0), card);
+  return !card.stride && !card.token && card.grade <= 3;
+}
+
+/**
+ * Puts a card in its ride deck place, taking the place of the one that was there, and of all that cannot be together
+ * with it. If that makes a copy too many, one moves over from the main deck.
+ */
+export function putInRide(deck: DeckList, id: string): DeckList {
+  const card = findCard(id);
+  if (!card) return deck;
+  const stays = (id: string): boolean => {
+    const other = findCard(id);
+    return other !== undefined && goTogether(card, other);
+  };
+  const after = {
+    ...deck,
+    ride: [...deck.ride.filter(stays), id].sort((a, b) => placeOf(findCard(a)!) - placeOf(findCard(b)!)),
+    ...(deck.stride && {
+      stride: Object.fromEntries(Object.entries(deck.stride).filter(([other]) => stays(other))),
+    }),
+  };
+  const tooMany = fullName(after, card, 1) !== undefined;
+  return tooMany && inDeck(deck, id) ? takeFromMain(after, id) : after;
+}
+/**
+ * Whether a card in the ride deck leaves room for another: a seed grows on orders, everything else on units, and a G
+ * deck needs units of its own.
+ */
+function goTogether(card: CardDef, other: CardDef): boolean {
+  if (other.stride)
+    return (
+      card.kind === 'crest' ||
+      RESTRICTIONS.needs.some(({ cards, ride }) => cards.includes(other.name) && ride.includes(card.name))
+    );
+  if (placeOf(card) === placeOf(other)) return false;
+  const isUnit = ({ kind, grade }: CardDef): boolean => kind === 'unit' && grade > 0;
+  const isSeeds = ({ kind, trigger }: CardDef): boolean => kind === 'order' || trigger !== undefined;
+  if (isUnit(card)) return !isSeeds(other);
+  if (isSeeds(card)) return !isUnit(other);
+  return placeOf(card) !== 0 || !isSeeds(other) || isOfSeed(card, other);
+}
+export const takeFromRide = (deck: DeckList, id: string): DeckList => ({
+  ...deck,
+  ride: deck.ride.filter((other) => other !== id),
+});
+
+/** Copies of a card in the whole deck. */
+export const copiesOf = (deck: DeckList, card: CardDef): number =>
+  inDeck(deck, card.id) + deck.ride.filter((id) => id === card.id).length;
+
+/** Cards in the whole deck that count under a name. A few cards count under a second one besides their own. */
+function countNamed(deck: DeckList, name: string): number {
+  const all: [string, number][] = [
+    ...Object.entries(deck.main),
+    ...Object.entries(deck.stride ?? {}),
+    ...deck.ride.map((id): [string, number] => [id, 1]),
+  ];
+  return all.reduce((sum, [id, n]) => {
+    const card = findCard(id);
+    return card && namesOf(card).includes(name) ? sum + n : sum;
+  }, 0);
+}
+
+/** The first name of a card that has no copies left, or that is so many above that. */
+const fullName = (deck: DeckList, card: CardDef, above = 0): string | undefined =>
+  namesOf(card).find(
+    (name) =>
+      countNamed(deck, name) >= (name === card.name ? copiesAllowed(card, RESTRICTIONS) : COPIES) + above,
+  );
+
+const ruleBreaks = (deck: DeckList): Set<string> =>
+  new Set(problemsOf(deck).flatMap((p) => (p.kind === 'rule' ? [p.message] : [])));
+/** The first rule that a change would break and that was not broken before. */
+const newBreak = (before: DeckList, after: DeckList): string | null => {
+  const known = ruleBreaks(before);
+  return [...ruleBreaks(after)].find((message) => !known.has(message)) ?? null;
+};
+
+/** Why another copy cannot join the main deck, or `null` when it can. */
+export function whyNotMain(deck: DeckList, card: CardDef): string | null {
+  if (card.kind === 'crest') return `${card.name} belongs in the ride deck.`;
+  const allowed = copiesAllowed(card, RESTRICTIONS);
+  if (!allowed) return `${card.name} is banned.`;
+  if (copiesOf(deck, card) >= allowed) {
+    const all = `You already have ${allowed === 1 ? 'the only copy' : `${allowed} copies`} of ${card.name}`;
+    return deck.ride.includes(card.id) ? `${all}, counting the one in the ride deck.` : `${all}.`;
+  }
+  const full = fullName(deck, card);
+  if (full) return `You already have ${COPIES} cards that count as ${full}.`;
+  const { triggers, others, byTrigger, sentinels, strides } = statsOf(deck);
+  const triggersWanted = triggersFor(deck);
+  if (card.stride)
+    return strides < G_DECK_SIZE
+      ? newBreak(deck, addToMain(deck, card.id))
+      : `A G deck has up to ${G_DECK_SIZE} cards.`;
+  if (card.trigger) {
+    if (triggers >= triggersWanted)
+      return `This deck has exactly ${triggersWanted} triggers. Take one out first.`;
+    const limit = TRIGGER_LIMITS[card.trigger];
+    if (byTrigger[card.trigger] >= limit)
+      return limit === 1
+        ? 'A deck may only have one over trigger.'
+        : `A deck may only have ${limit} ${card.trigger} triggers.`;
+  } else {
+    if (card.sentinel && sentinels >= SENTINELS) return `A deck may only have ${SENTINELS} sentinels.`;
+    if (others >= othersFor(deck))
+      return `All ${othersFor(deck)} places for units and orders are taken. The last ${triggersWanted} are for triggers.`;
+  }
+  return newBreak(deck, addToMain(deck, card.id));
+}
+
+/** Why no more copies of a card can join the main deck, whatever makes room for it. `null` if room is all it needs. */
+export const whyNotEver = (deck: DeckList, card: CardDef): string | null =>
+  whyNotMain(
+    { ...deck, main: {}, stride: {}, [partFor(card.id)]: { [card.id]: inDeck(deck, card.id) } },
+    card,
+  );
+
+/** The cards of the main deck that can make room for another by giving up one copy. */
+export const replaceable = (deck: DeckList, card: CardDef): string[] =>
+  Object.keys(deck[partFor(card.id)] ?? {}).filter(
+    (id) => id !== card.id && whyNotMain(takeFromMain(deck, id), card) === null,
+  );
+export const replaceInMain = (deck: DeckList, out: string, id: string): DeckList =>
+  addToMain(takeFromMain(deck, out), id);
+
+/** Why a card cannot take its place in the ride deck, or `null` when it can. */
+export function whyNotRide(deck: DeckList, card: CardDef): string | null {
+  if (!goesInRide(deck, card)) {
+    if (card.kind === 'order') return 'Only units go in the ride deck.';
+    if (card.trigger) return 'Trigger units cannot go in the ride deck.';
+  }
+  if (card.stride) return `${card.name} belongs in the G deck.`;
+  if (card.kind === 'unit' && card.grade > 3)
+    return 'The ride deck stops at grade 3. Grade 4 units are ridden from hand.';
+  if (deck.ride.includes(card.id)) return `${card.name} is already in the ride deck.`;
+  return newBreak(deck, putInRide(deck, card.id));
+}

@@ -1,0 +1,149 @@
+/** Effects as the texts of the cards describe them. */
+import { describe, expect, test } from 'vitest';
+import type { RearCircle } from '#engine';
+import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
+
+describe('cards from the deck or another place', () => {
+  const [HEALING, GROWTH, ENHANCE] = ['DZ-BT13/141', 'DZ-BT13/142', 'DZ-BT13/143'];
+  /** With somebody who went first, as the unit below draws a card for the other. */
+  const ridden = (id: string, on: string, me: SideSetup): Scenario =>
+    scenario({ phase: 'ride', turn: 3, me: { V: on, ...me } })
+      .ride(id)
+      .yes();
+
+  test.each([
+    ['DZ-BT13/139', 'DZ-BT13/140'],
+    ['DZ-BT14/112', 'DZ-BT14/113'],
+  ])('%s takes some from both, and draws a card for those from hand', (id, before) => {
+    const t = ridden(id, before, { hand: [id, HEALING], deck: [GROWTH, ENHANCE] });
+    t.choose(1).pick(HEALING, GROWTH, ENHANCE);
+    expect([t.me.count('order'), t.me.count('hand')]).toEqual([3, 1]);
+  });
+  test('Lianorn calls one from each', () => {
+    const [MOON, VERTIENA, GRACIA] = ['DZ-BT13/055', 'DZ-BT16/061', 'DZ-BT16/101'];
+    const me = { V: 'DZ-BT16/011', hand: [MOON], bind: [MOON], deck: [G1, VERTIENA], drop: [GRACIA] };
+    const t = scenario({ me, opp: { V: G3 } })
+      .act('V')
+      .choose(1)
+      .pick(VERTIENA, GRACIA);
+    t.to('FL').to('FR');
+    expect([t.me.at('FL'), t.me.at('FR')].toSorted()).toEqual([VERTIENA, GRACIA]);
+  });
+  test('the deck stays in order for those who leave it alone', () => {
+    const deck = [G1, G2, G3, G1, G2, G3];
+    const t = ridden('DZ-BT13/139', 'DZ-BT13/140', { hand: ['DZ-BT13/139', HEALING], deck });
+    t.choose(0).pick(HEALING);
+    expect([t.me.zone('order'), t.me.zone('hand')]).toEqual([[HEALING], [G1]]);
+    expect(t.me.zone('deck').slice(0, 5)).toEqual(deck.slice(1));
+  });
+});
+
+describe('another (RC) in the same column', () => {
+  const [RADISH, PLANT] = ['DZ-BT17/065', 'DZ-BT06/T01'];
+
+  test('is never the one of the unit itself: Splash Radish', () => {
+    const lanes = (['FL', 'BL', 'BC'] as const).map((circle) => {
+      const t = scenario({ me: { V: G3, hand: [RADISH], soul: 1 } })
+        .call(RADISH, circle)
+        .yes();
+      return [t.asking.kind, t.me.at('FL'), t.me.at('BL'), t.me.at('BC')];
+    });
+    expect(lanes).toEqual([
+      ['main', RADISH, PLANT, null],
+      ['main', PLANT, RADISH, null],
+      ['main', null, null, RADISH],
+    ]);
+  });
+  test('and so Trapeziumbase Sorceress calls Ellipsewand Sorceress without a question', () => {
+    const [BASE, WAND] = ['DZ-BT11/056', 'DZ-BT11/096'];
+    const t = scenario({ me: { V: G3, hand: [BASE], damage: 1, drop: [WAND] } })
+      .call(BASE, 'BR')
+      .yes();
+    expect([t.asking.kind, t.me.at('FR'), t.me.at('BR')]).toEqual(['main', WAND, BASE]);
+  });
+});
+
+describe('a unit that is gone still has the circle and the column where it was last (11.13.1)', () => {
+  test('Thegrea retires a unit, and then the rest of its column', () => {
+    const [THEGREA, OTHER] = ['D-BT05/011', 'D-BT05/010'];
+    const me = { V: THEGREA, FL: G1, FR: G1, soul: [OTHER] };
+    const t = scenario({ me, opp: { V: G3, FL: G2, BL: G1, FR: G1 } })
+      .act(THEGREA)
+      .pick('FL');
+    expect([t.opp.at('FL'), t.opp.at('BL'), t.opp.at('FR')]).toEqual([null, null, G1]);
+  });
+  test.each<[from: 'BC' | 'FL', drawn: number]>([
+    ['BC', 1],
+    ['FL', 0],
+  ])('Pacifica goes into soul from %s, and draws %i', (from, drawn) => {
+    const PACIFICA = 'D-LBT04/006';
+    const t = scenario({ me: { V: PACIFICA, [from]: PACIFICA }, opp: { V: G3 } });
+    t.battle().attack(from, 'V').until('option').yes().until('battle', 'main');
+    expect([t.me.zone('soul'), t.me.count('hand')]).toEqual([[PACIFICA], drawn]);
+  });
+  test('Spinze leaves a Plant token where it was', () => {
+    const [SPINZE, CLAUDINE] = ['DZ-BT15/037', 'D-SS12/079'];
+    const t = scenario({ me: { V: CLAUDINE, FL: SPINZE, damage: 1 }, opp: { V: G3 } });
+    t.battle().attack('FL', 'V').until('option').yes();
+    expect([t.me.at('FL'), t.me.zone('drop')]).toEqual(['DZ-BT06/T01', [SPINZE]]);
+  });
+  test('Wienappro retires, and takes the unit in front back to hand', () => {
+    const [WIENAPPRO, ASTURM] = ['DZ-SS08/024', 'DZ-TD03/001'];
+    const t = scenario({ me: { V: ASTURM, FL: G3, BL: WIENAPPRO }, opp: { V: G3 } });
+    t.battle().attack('FL', 'V', true).until('option').yes().pick(G3);
+    expect([t.me.at('FL'), t.me.at('BL'), t.me.zone('hand')]).toEqual([null, null, [G3]]);
+  });
+  // For a moment both are there (6.2.3.3), which is not enough where the text says "another (RC)".
+  test.each([
+    ['Staticrack Dragon strengthens', 'D-BT08/018', G1, 13_000],
+    ['Nebirona does not strengthen', 'D-LBT04/074', 'D-LBT04/035', 8000],
+  ])('%s the unit that takes its circle', (_, id, successor, power) => {
+    const place = (circle: RearCircle): number =>
+      scenario({ me: { V: G3, FL: id, hand: [successor] } })
+        .call(successor, circle)
+        .me.power(circle);
+    expect([place('FL'), place('BL'), place('FR')]).toEqual([power, 13_000, 8000]);
+  });
+});
+
+test('Solrairon Masques puts each card that is left where one likes, in any order', () => {
+  const me = { V: 'DZ-BT06/014', damage: 1, deck: [G1, G2, G3] };
+  const deck = (...sunk: string[]): Scenario =>
+    scenario({ me, opp: { V: G3, hand: [G0] } })
+      .battle()
+      .attack('V', 'V')
+      .yes()
+      .pick(...sunk);
+  const two = deck(G1, G2).until('guard').me.zone('deck');
+  expect([two[0], ...two.slice(-2)]).toEqual([G3, G1, G2]);
+
+  const none = deck();
+  none.answer({ kind: 'arrange', cards: none.expect('arrange').cards.toReversed() });
+  expect(none.me.zone('deck').slice(0, 3)).toEqual([G3, G2, G1]);
+});
+
+test('only a card from hand or from the field is given up, so only there one is suggested', () => {
+  const [ALSEADIRAN, PHILANDER, PATH_OF_CHAIN] = ['D-BT04/091', 'D-BT13/015', 'D-BT11/FR03'];
+  const asked = (id: string, me: SideSetup = {}) => {
+    const { intent, verb, suggest } = scenario({ me: { V: G3, hand: [id, G1, G2], ...me } })
+      .call(id, 'FL')
+      .expect('cards');
+    return [intent, verb, suggest.length];
+  };
+  expect(asked(ALSEADIRAN)).toEqual(['lose', 'Discard', 1]);
+  expect(asked(PHILANDER)).toEqual(['arrange', 'Discard', 0]);
+  expect(asked(PATH_OF_CHAIN, { drop: [PATH_OF_CHAIN] })).toEqual(['arrange', 'To soul', 0]);
+});
+
+describe('a question says what becomes of the card', () => {
+  test('which is taken if it is revealed on its way to the hand', () => {
+    const OSELARGEST = 'DZ-TD02/001';
+    const t = scenario({ me: { V: OSELARGEST, damage: 1, deck: [OSELARGEST] } }).act('V');
+    expect(t.expect('cards')).toMatchObject({ verb: 'Take', intent: 'gain' });
+  });
+  test('or only revealed', () => {
+    const [BLIORVIS, G4] = ['D-BT13/002', 'DZ-SS02/017'];
+    const t = scenario({ me: { V: G3, hand: [BLIORVIS, G4] } }).call(BLIORVIS, 'FL');
+    expect(t.expect('cards')).toMatchObject({ verb: 'Reveal', intent: 'arrange' });
+  });
+});

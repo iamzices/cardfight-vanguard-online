@@ -1,0 +1,273 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--page-height);
+}
+.nations {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  list-style: none;
+}
+/* They light up one after the other: the name comes down, the circle kindles, and the covers fan out in front of it. */
+.nation {
+  --wait: calc(var(--nth) * 24ms);
+  display: grid;
+}
+.nation + .nation {
+  box-shadow: -1px 0 0 rgb(255 255 255 / 0.08);
+}
+.enter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding: calc(var(--bar-height) + var(--s-5)) 2px var(--s-5);
+  text-decoration: none;
+  transition:
+    scale var(--normal) var(--ease-spring),
+    filter var(--normal);
+}
+/*
+ * The nation about to be entered stays lit while the others step back: the one under the mouse, and where the keyboard
+ * is.
+ */
+@media (hover: hover) {
+  .nations:has(.enter:hover) .enter:not(:hover, :focus-visible) {
+    filter: brightness(0.42) saturate(0.7);
+  }
+}
+.nations:has(.enter:focus-visible) .enter:not(:hover, :focus-visible) {
+  filter: brightness(0.42) saturate(0.7);
+}
+.enter:focus-visible .bar {
+  border-image: var(--focus);
+}
+.name {
+  --from: 0 -20px;
+  position: relative;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  max-width: 100%;
+  animation: var(--arrive);
+  animation-delay: var(--wait);
+}
+.bar {
+  font-size: clamp(0.75rem, 1.25vw, 1.625rem);
+}
+
+/* Three covers, one behind the other. */
+.covers {
+  position: relative;
+  flex: 1;
+  display: grid;
+  /* Widths below are shares of this column, so it must not depend on what is in it. */
+  grid-template-columns: 100%;
+  align-content: center;
+  place-items: center;
+  width: 100%;
+}
+/* Larger than the column, and without a say in how tall it is. */
+.ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  animation: var(--kindle);
+  animation-delay: var(--wait);
+}
+.cover {
+  z-index: 3;
+  grid-area: 1 / 1;
+  width: 74%;
+  box-shadow: var(--shadow-low);
+}
+.cover + .cover {
+  z-index: 2;
+}
+.cover + .cover + .cover {
+  z-index: 1;
+}
+/* In a column they stand in the circle, and spread out (`--spread`) for whoever is about to enter. */
+.enter:focus-visible {
+  --spread: 1;
+  --focus-here: none;
+}
+@media (hover: hover) {
+  .enter:hover {
+    --spread: 1;
+  }
+}
+@media (min-aspect-ratio: 1 / 1) and (min-width: 721px) and (min-height: 561px) {
+  .cover {
+    transform: translateY(calc(var(--spread, 0) * -2%)) scale(calc(1 + var(--spread, 0) * 0.04));
+    transition: transform var(--normal) var(--ease-out);
+    animation: fan var(--slow) calc(var(--wait) + 60ms) var(--ease-out) backwards;
+  }
+  .cover + .cover {
+    --side: -1;
+    transform: translate(calc(var(--side) * (13% + var(--spread, 0) * 9%)), calc(-6% - var(--spread, 0) * 3%))
+      rotate(calc(var(--side) * (7deg + var(--spread, 0) * 4deg)));
+  }
+  .cover + .cover + .cover {
+    --side: 1;
+  }
+}
+@keyframes fan {
+  from {
+    transform: translateY(9%);
+  }
+}
+.yours {
+  display: flex;
+  gap: var(--s-5);
+  overflow-x: auto;
+  padding: var(--s-3) var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  scrollbar-width: none;
+  animation: var(--arrive);
+}
+.group {
+  --cover: 40px;
+  flex: none;
+  position: relative;
+}
+/* Above the name of the first deck, beside its cover. */
+.title {
+  position: absolute;
+  top: 10px;
+  left: calc(var(--cover) + var(--s-3));
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  line-height: 1;
+}
+.decks {
+  display: flex;
+  gap: var(--s-5);
+  list-style: none;
+}
+.recent {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  height: 60px;
+  color: var(--ink);
+  font: italic 400 var(--n-s) / 1 var(--font-display);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.deckName {
+  /* No less than the words above it take. */
+  min-width: 4.5rem;
+  padding-top: 20px;
+}
+.small {
+  width: var(--cover);
+  transition: transform var(--normal) var(--ease-out);
+}
+@media (hover: hover) {
+  .recent:hover .small {
+    transform: translateY(-4px);
+  }
+}
+
+/* Below the advice for a first match, which stands behind the navigation instead. */
+.advised .enter {
+  padding-block: var(--s-4);
+}
+.advised .covers {
+  padding-block: 12%;
+}
+.advised .cover {
+  width: 60%;
+}
+/*
+ * Upright screens stack the nations instead, all six in reach at once, and a phone held sideways has them three by
+ * three.
+ */
+@media (max-aspect-ratio: 1 / 1), (max-width: 720px), (max-height: 560px) {
+  .nations {
+    grid-template: repeat(6, minmax(72px, 1fr)) / 1fr;
+    padding-top: var(--bar-height);
+  }
+  .nation + .nation {
+    box-shadow: 0 -1px 0 rgb(255 255 255 / 0.08);
+  }
+  .advised .nations {
+    padding-top: 0;
+  }
+  .enter,
+  .advised .enter {
+    flex-direction: row;
+    padding: 0 var(--gutter);
+  }
+  .name {
+    --from: -28px 0;
+    justify-items: start;
+  }
+  /* Small enough for the longest name beside the covers. */
+  .bar {
+    font-size: clamp(0.8125rem, 4vw, 1.125rem);
+  }
+  /* Cut off by the edge of the row, so that they never make it taller. */
+  .covers,
+  .advised .covers {
+    --from: 28px 0;
+    position: absolute;
+    top: 10px;
+    right: var(--gutter);
+    display: flex;
+    align-items: flex-start;
+    width: auto;
+    padding: 0;
+    animation: var(--arrive);
+    animation-delay: var(--wait);
+  }
+  .cover,
+  .advised .cover {
+    width: 68px;
+  }
+  .cover + .cover {
+    margin-left: -30px;
+  }
+}
+@media (min-width: 721px) and (max-aspect-ratio: 1 / 1) {
+  .nations {
+    grid-template-rows: repeat(6, minmax(112px, 1fr));
+  }
+  .bar {
+    font-size: var(--n-xxl);
+  }
+  .cover,
+  .advised .cover {
+    width: 124px;
+  }
+}
+@media (min-aspect-ratio: 1 / 1) and (max-width: 720px), (min-aspect-ratio: 1 / 1) and (max-height: 560px) {
+  .nations {
+    grid-template: repeat(2, minmax(100px, 1fr)) / repeat(3, 1fr);
+  }
+  /* The name stands above the covers here. */
+  .enter,
+  .advised .enter {
+    align-items: start;
+    padding: var(--s-2) var(--s-3);
+  }
+  .bar {
+    font-size: var(--t-xs);
+  }
+  .covers,
+  .advised .covers {
+    top: 40px;
+    right: var(--s-3);
+  }
+  .yours {
+    padding-block: 0;
+  }
+}

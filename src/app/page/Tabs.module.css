@@ -1,0 +1,98 @@
+.tabs {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .tabs {
+    /* Stands still while the pages change. */
+    view-transition-name: navigation;
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr 60px 1fr 1fr;
+    align-items: end;
+    padding-bottom: env(safe-area-inset-bottom);
+    /* Beside the circle, what lies behind can be pressed. */
+    pointer-events: none;
+  }
+  .tabs > a {
+    pointer-events: auto;
+  }
+}
+/* The page sinks into the dark behind it. */
+.tabs::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -20px 0 0;
+  background: linear-gradient(0deg, var(--void) var(--tabs-height), transparent);
+}
+
+/* The four plates lean like the lettering and run off the screen at both ends. */
+.plate {
+  composes: key from '../ui/frame.module.css';
+  --cut: var(--cut-l);
+  --give: 0.96;
+  display: grid;
+  place-items: center;
+  height: 54px;
+  margin: 0 -5.5px;
+  color: var(--ink);
+  font: italic 400 min(var(--n-s), 4.5vw) / 1 var(--font-display);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+.plate[aria-current] {
+  color: var(--on-pick);
+}
+.plate::before,
+.plate::after {
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+.plate:first-child {
+  margin-left: calc(-1 * var(--cut));
+  padding-left: 10px;
+}
+/* The circle lies over their inner ends. */
+.plate:nth-child(2) {
+  padding-right: 6px;
+}
+.plate:nth-child(4) {
+  padding-left: 6px;
+}
+.plate:last-child {
+  margin-right: calc(-1 * var(--cut));
+  padding-right: 10px;
+}
+
+/* The vanguard's circle rises above them. */
+.circle {
+  --give: 0.94;
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin: 0 -7px 2px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgb(4 6 10 / 0.8) 30%, transparent 92%),
+    linear-gradient(0deg, var(--accent) 0, var(--accent-low) 40%, var(--void) 88%);
+  box-shadow: 0 0 0 4px var(--void);
+  color: var(--ink);
+  font: italic 400 min(1.625rem, 6.7vw) / 1 var(--font-display);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-shadow:
+    0 0 4px var(--void),
+    0 2px 8px var(--void);
+}
+.circle[aria-current] {
+  color: var(--pick);
+}
+.circle > * {
+  grid-area: 1 / 1;
+}

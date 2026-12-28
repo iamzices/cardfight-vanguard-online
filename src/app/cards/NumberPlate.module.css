@@ -1,0 +1,64 @@
+.plate {
+  --face: var(--display);
+  display: inline-flex;
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18em;
+  min-width: 3em;
+  padding: 0.13em 0.42em 0.11em 0.36em;
+  color: var(--digit);
+  font: italic 400 1em / 1 var(--font-display);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-shadow:
+    0 0.05em 0 #000,
+    0 0 0.3em color-mix(in oklab, currentColor 40%, transparent);
+}
+.plate::before,
+.plate::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  clip-path: polygon(
+    0.22em 0,
+    calc(100% - 0.34em) 0,
+    100% 0.34em,
+    100% 100%,
+    0.34em 100%,
+    0 calc(100% - 0.34em),
+    0 0.22em
+  );
+}
+.plate::before {
+  inset: 0;
+  background: var(--steel);
+}
+.plate::after {
+  inset: max(1px, 0.055em);
+  background: var(--face);
+}
+.plate svg {
+  flex: none;
+  font-size: 0.78em;
+}
+.up {
+  color: var(--digit-up);
+}
+.down {
+  color: var(--digit-down);
+}
+.critical,
+.shield {
+  --face: var(--display-shield);
+  color: var(--digit-shield);
+}
+.attack,
+.defence {
+  --face: var(--display-attack);
+  color: #ffffff;
+}
+.defence {
+  --face: var(--display-defence);
+}

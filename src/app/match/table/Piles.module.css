@@ -1,0 +1,157 @@
+.side {
+  display: contents;
+}
+/* A zone printed on the mat. */
+.pile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  background: rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) 42%, transparent);
+}
+/* As long as nothing lies there, four corners say enough. */
+.empty {
+  --corner: linear-gradient(color-mix(in srgb, var(--glow) 40%, transparent) 0 0);
+  background:
+    var(--corner) 0 0 / 9px 1px,
+    var(--corner) 0 0 / 1px 9px,
+    var(--corner) 100% 0 / 9px 1px,
+    var(--corner) 100% 0 / 1px 9px,
+    var(--corner) 0 100% / 9px 1px,
+    var(--corner) 0 100% / 1px 9px,
+    var(--corner) 100% 100% / 9px 1px,
+    var(--corner) 100% 100% / 1px 9px;
+  background-repeat: no-repeat;
+  box-shadow: none;
+}
+.empty > .engraved {
+  opacity: 0.6;
+}
+.pile:disabled {
+  cursor: default;
+}
+.engraved {
+  color: color-mix(in srgb, var(--glow) 82%, transparent);
+  font-size: min(13px, 140cqw / var(--letters));
+}
+.strip {
+  background: none;
+  box-shadow: none;
+}
+/* Thicker while there are many cards left in it. */
+.deck {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-corner);
+  box-shadow:
+    calc(var(--deep) * 0.5) calc(var(--deep) * 0.5) 0 var(--paper-3),
+    var(--deep) var(--deep) 0 var(--paper-2),
+    var(--deep) calc(var(--deep) + 5px) 12px rgb(0 0 0 / 0.7);
+}
+.slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 11;
+  background: rgb(0 0 0 / 0.2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) 34%, transparent);
+  pointer-events: none;
+}
+.last {
+  background: color-mix(in srgb, var(--attack) 24%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--attack);
+}
+.threat {
+  z-index: 830;
+  background: color-mix(in srgb, var(--attack) 55%, transparent);
+  box-shadow:
+    inset 0 0 0 2px var(--attack),
+    0 0 14px color-mix(in srgb, var(--attack) 60%, transparent);
+  animation: threaten 0.8s ease-in-out infinite;
+}
+@keyframes threaten {
+  50% {
+    opacity: 0.35;
+  }
+}
+.above {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.count {
+  min-width: 1.9em;
+  font-size: 16px;
+}
+/* The number has changed. */
+.count,
+.changes {
+  animation: turn 240ms var(--ease-spring);
+}
+@keyframes turn {
+  from {
+    transform: scale(1.35);
+  }
+}
+.kept {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 299;
+}
+/* Above every unit, also those that have come out of the shade. */
+.raised {
+  z-index: 640;
+}
+/* A small plate is still an easy target, but not at the vanguard's cost. */
+.kept::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.counter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 870;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1;
+}
+.counter svg {
+  color: var(--pick);
+}
+.counter::after {
+  content: '';
+  position: absolute;
+  inset: -9px 0;
+}
+.ready {
+  position: absolute;
+  top: -13px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--pick-face);
+  color: var(--on-pick);
+  font-size: 13px;
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--pick) 70%, transparent);
+}
+/* On the sign, because it would cover the number. */
+.counter .ready {
+  right: auto;
+  left: -11px;
+}

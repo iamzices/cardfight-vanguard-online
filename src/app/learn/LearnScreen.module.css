@@ -1,0 +1,41 @@
+/* What lies behind the guide stays where it is while the guide scrolls. */
+.light {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+}
+.contents {
+  composes: choice from '../ui/Choice.module.css';
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  margin: 0;
+  /* In line with the chapters below. */
+  padding: var(--s-2) max(var(--gutter), calc((100% - 980px) / 2));
+  border-block: 1px solid var(--line);
+  background: var(--paper);
+}
+.link {
+  composes: option from '../ui/Choice.module.css';
+  flex: 1 0 auto;
+  padding: 0 var(--s-5);
+}
+.chapters {
+  display: grid;
+  gap: var(--s-7);
+  max-width: calc(980px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: var(--s-6) var(--gutter) var(--s-8);
+  /* Without moving, because the address may lead straight to one of them. */
+  animation: var(--appear);
+}
+.chapter {
+  display: grid;
+  gap: var(--s-4);
+  scroll-margin-top: 82px;
+}
+@media (max-width: 720px) {
+  .chapters {
+    padding-top: var(--s-5);
+  }
+}

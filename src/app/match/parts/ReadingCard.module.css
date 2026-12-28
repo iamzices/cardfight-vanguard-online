@@ -1,0 +1,18 @@
+.reading {
+  display: flex;
+  gap: var(--s-3);
+  align-items: flex-start;
+}
+.card {
+  flex: none;
+  width: clamp(50px, 28%, 78px);
+  aspect-ratio: var(--card);
+  cursor: zoom-in;
+}
+.text {
+  composes: scroll from '../../ui/scroll.module.css';
+  flex: 1;
+  max-height: var(--reading-height, min(20em, 38vh));
+  font-size: 14px;
+  line-height: 1.45;
+}

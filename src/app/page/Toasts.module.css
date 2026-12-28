@@ -1,0 +1,43 @@
+.toasts {
+  position: fixed;
+  inset: auto 0 calc(var(--s-5) + var(--tabs-height) + env(safe-area-inset-bottom));
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0 var(--s-4);
+  border: 0;
+  overflow: visible;
+  background: none;
+  pointer-events: none;
+}
+.toasts:popover-open {
+  display: grid;
+  justify-items: center;
+}
+.toast {
+  composes: panel from '../ui/frame.module.css';
+  --cut: var(--cut-m);
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  max-width: 560px;
+  min-height: 52px;
+  padding: var(--s-2) var(--s-5);
+  color: var(--ink);
+  line-height: 1.35;
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.6));
+  pointer-events: auto;
+  --from: 0 16px;
+  animation: var(--arrive);
+}
+.action {
+  --give: 0.92;
+  min-height: 44px;
+  margin: -8px -16px -8px 0;
+  padding: 0 var(--s-4);
+  color: var(--pick);
+  font: italic 400 var(--n-s) / 1 var(--font-display);
+}
+[data-leaving] .toast {
+  animation: var(--departing) 180ms ease-in forwards;
+}

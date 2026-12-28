@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+<title>Lyrical Monasterio</title>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#ff9cba"/><stop offset=".5" stop-color="#f0688f"/><stop offset="1" stop-color="#bb3560"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop stop-color="#f0688f"/><stop offset=".5" stop-color="#bb3560"/><stop offset="1" stop-color="#f0688f"/></linearGradient>
+<radialGradient id="c" cy=".45" r=".6"><stop stop-color="#f59ab0"/><stop offset="1" stop-color="#c4506f"/></radialGradient>
+<g fill="#1a060c" stroke="#1a060c" stroke-width="2.6" stroke-linejoin="round"><path d="M36 11.5C40 7.8 44.5 7 49.5 7 59 7 66.3 15.5 66.3 25.5c0 8-3.3 14-7 19.5C53 54 43 62 36 71 29 62 19 54 12.7 45 9 39.5 5.7 33.5 5.7 25.5 5.7 15.5 13 7 22.5 7c5 0 9.5.8 13.5 4.5z"/><path d="M15.5 22L20.3 7.2L26 10.6L31 13.5L24.5 20zM56.5 22L51.7 7.2L46 10.6L41 13.5L47.5 20zM36 5L38.3 11.8L41 13.8L47.5 14.2L50.5 19.8L58.3 23L56.3 32L59.5 33.3L67.6 36L59.5 38.7L56.3 40L58.3 49L50.5 52.2L47.5 57.8L41 58.2L38.3 60.2L36 67L33.7 60.2L31 58.2L24.5 57.8L21.5 52.2L13.7 49L15.7 40L12.5 38.7L4.4 36L12.5 33.3L15.7 32L13.7 23L21.5 19.8L24.5 14.2L31 13.8L33.7 11.8z"/></g>
+<path fill="url(#a)" stroke="#ffe6ee" stroke-width=".7" d="M15.5 22L20.3 7.2L26 10.6L31 13.5L24.5 20zM56.5 22L51.7 7.2L46 10.6L41 13.5L47.5 20z"/>
+<path fill="url(#a)" stroke="#ffe6ee" stroke-width="1.1" stroke-linejoin="round" d="M36 11.5C40 7.8 44.5 7 49.5 7 59 7 66.3 15.5 66.3 25.5c0 8-3.3 14-7 19.5C53 54 43 62 36 71 29 62 19 54 12.7 45 9 39.5 5.7 33.5 5.7 25.5 5.7 15.5 13 7 22.5 7c5 0 9.5.8 13.5 4.5z"/>
+<path fill="url(#b)" d="M36 5L38.3 11.8L41 13.8L47.5 14.2L50.5 19.8L58.3 23L56.3 32L59.5 33.3L67.6 36L59.5 38.7L56.3 40L58.3 49L50.5 52.2L47.5 57.8L41 58.2L38.3 60.2L36 67L33.7 60.2L31 58.2L24.5 57.8L21.5 52.2L13.7 49L15.7 40L12.5 38.7L4.4 36L12.5 33.3L15.7 32L13.7 23L21.5 19.8L24.5 14.2L31 13.8L33.7 11.8z"/>
+<path fill="url(#c)" d="M36 14L41 17L46 17.6L48.8 22L55.3 25L53.8 33L55.5 36L53.8 39L55.3 47L48.8 50L46 54.4L41 55L36 58L31 55L26 54.4L23.2 50L16.7 47L18.2 39L16.5 36L18.2 33L16.7 25L23.2 22L26 17.6L31 17z"/>
+<path fill="none" stroke="#ffe6ee" stroke-width="1.1" opacity=".75" d="M50.5 19.8L47.5 14.2L41 13.8M50.5 52.2L47.5 57.8L41 58.2M21.5 19.8L24.5 14.2L31 13.8M21.5 52.2L24.5 57.8L31 58.2"/>
+<path fill="none" stroke="#ffe6ee" stroke-width="2" stroke-linejoin="miter" d="M50.5 19.8L58.3 23L56.3 32M56.3 40L58.3 49L50.5 52.2M21.5 19.8L13.7 23L15.7 32M15.7 40L13.7 49L21.5 52.2"/>
+<g fill="#1a060c"><g stroke="#1a060c" stroke-width="2.3"><path fill="#f9c3d0" d="M10.8 23.5h50.4L36 67.2z"/><circle cx="36" cy="36.5" r="17" fill="#dc8296"/><circle cx="36" cy="36.5" r="11.2" fill="#f58aa2"/></g><circle cx="36" cy="36.5" r="5"/></g>
+<path fill="#fff" d="M67.6 36L59.5 39L57 36L59.5 33zM4.4 36L12.5 39L15 36L12.5 33zM36 5L38.5 12L36 15L33.5 12z"/><path fill="#ffe6ee" d="M36 67L33.5 60L36 57L38.5 60z"/>
+</svg>

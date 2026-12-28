@@ -1,0 +1,32 @@
+.reader,
+.preview {
+  composes: panel from '../../ui/frame.module.css';
+  --cut: var(--cut-m);
+  position: absolute;
+  z-index: 860;
+  padding: 10px;
+  color: var(--ink);
+  pointer-events: none;
+  animation: var(--appearing) 120ms ease-out;
+}
+.preview {
+  top: 74px;
+  z-index: 1500;
+  overflow: hidden;
+  filter: var(--lift);
+}
+.reader {
+  --card-width: 19vh;
+  display: flex;
+  flex-direction: column;
+}
+/* Clicked, so it stays, and its text can be scrolled. */
+.pinned {
+  --edge: var(--pick-edge);
+  pointer-events: auto;
+}
+.close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}

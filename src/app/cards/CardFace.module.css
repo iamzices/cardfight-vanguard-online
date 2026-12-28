@@ -1,0 +1,75 @@
+.face,
+.back {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--card-corner);
+  background: var(--void);
+  /* A long press reads the card, and must not offer to save its picture. */
+  -webkit-touch-callout: none;
+}
+/* Until its picture is there, a card is a dark plate with a breath of its nation's colour. */
+.face {
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  background:
+    center / 100% 100%
+    linear-gradient(
+      200deg,
+      color-mix(in oklab, var(--accent) 16%, var(--paper-2)),
+      color-mix(in oklab, var(--accent) 5%, var(--void)) 70%
+    );
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+/* A card of no nation is plain steel, whoever's colours it lies in. */
+.face:not([data-nation]) {
+  --accent: var(--line);
+}
+.face > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.face > .here {
+  opacity: 1;
+}
+
+/* Grade and trigger again, over the printed ones, on cards too small to read them. */
+.face > .grade,
+.face > .trigger {
+  display: none;
+  position: absolute;
+  inset: auto;
+  height: auto;
+  opacity: 1;
+}
+@container (max-width: 170px) {
+  .face > .grade,
+  .face > .trigger {
+    display: block;
+    /* A card that comes down from the middle of the table is still large when it gets them. */
+    animation: var(--appearing) 120ms 150ms backwards;
+  }
+}
+.face > .grade {
+  top: 0;
+  left: 0.3cqw;
+  width: calc(8px + 13cqw);
+}
+.face > .changed path {
+  fill: var(--digit-up);
+}
+.face > .trigger {
+  top: 0.4cqw;
+  right: 0.6cqw;
+  width: calc(6px + 17cqw);
+}
+/* The lightning around this one reaches further than the block. */
+.face > .over {
+  right: calc(-0.6px - 2cqw);
+  width: calc(8px + 22cqw);
+}

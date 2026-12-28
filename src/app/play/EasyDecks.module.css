@@ -1,0 +1,116 @@
+.easy {
+  /* Kept free for the heading, which stands in front of the first door. */
+  --heading: 30px;
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.title {
+  position: absolute;
+  z-index: 1;
+  top: var(--bar-height);
+  left: var(--gutter);
+  color: var(--ink-2);
+  font-size: var(--n-s);
+  line-height: 1;
+}
+/* Three doors above the six nations. The first one, which leads on from the tutorial, is the widest. */
+.decks {
+  display: grid;
+  grid-template-columns: 1.24fr 1fr 1fr;
+  list-style: none;
+}
+.deck {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-4);
+  overflow: hidden;
+  padding: calc(var(--bar-height) + var(--heading)) var(--s-5) var(--s-4) var(--s-4);
+}
+.deck:first-child {
+  padding-left: var(--gutter);
+}
+/* The lines between them begin below the navigation. */
+.deck + .deck::before {
+  content: '';
+  position: absolute;
+  inset: var(--bar-height) auto 0 0;
+  width: 1px;
+  background: linear-gradient(transparent, rgb(255 255 255 / 0.12) 60%);
+}
+.cover {
+  --from: 0 28px;
+  position: relative;
+  width: clamp(84px, 8.6vw, 148px);
+  box-shadow: var(--shadow-low);
+  animation: var(--arrive);
+  animation-delay: calc(var(--nth) * 60ms);
+}
+.deck:first-child .cover {
+  width: clamp(96px, 9.8vw, 168px);
+}
+@media (hover: hover) {
+  .cover:hover:not(:active) {
+    scale: 1.04;
+  }
+}
+.about {
+  --from: 20px 0;
+  position: relative;
+  display: grid;
+  gap: var(--s-2);
+  animation: var(--arrive);
+  animation-delay: calc(var(--nth) * 60ms + 50ms);
+}
+/* All of one size, which leaves room for the longest of them. */
+.name {
+  display: grid;
+  justify-items: start;
+  font-size: clamp(0.8125rem, 1.05vw, 1.625rem);
+}
+.play {
+  width: min(100%, 148px);
+}
+
+/* Room for two of them, as on a phone held sideways. */
+@media (max-width: 1200px) and (min-aspect-ratio: 1 / 1) {
+  .decks {
+    grid-template-columns: 1fr 1fr;
+  }
+  .deck:nth-child(3) {
+    display: none;
+  }
+  .name {
+    font-size: clamp(0.8125rem, 1.9vw, 1.625rem);
+  }
+}
+/* On upright screens they lie one below the other, and the nations follow. */
+@media (max-aspect-ratio: 1 / 1) {
+  .decks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .deck,
+  .deck:first-child {
+    align-items: start;
+    padding: var(--s-4) var(--gutter);
+  }
+  .deck:first-child {
+    padding-top: calc(var(--bar-height) + var(--heading));
+  }
+  .deck + .deck {
+    box-shadow: 0 -1px 0 rgb(255 255 255 / 0.08);
+  }
+  .deck + .deck::before {
+    display: none;
+  }
+  .cover {
+    width: clamp(72px, 15vw, 132px);
+  }
+  .deck:first-child .cover {
+    width: clamp(104px, 20vw, 168px);
+  }
+  .name {
+    font-size: clamp(0.8125rem, 4vw, 1.625rem);
+  }
+}

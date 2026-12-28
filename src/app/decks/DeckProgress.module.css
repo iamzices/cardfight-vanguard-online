@@ -1,0 +1,4 @@
+.progress {
+  color: var(--digit);
+  line-height: 1;
+}

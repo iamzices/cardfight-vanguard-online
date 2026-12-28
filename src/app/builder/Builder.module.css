@@ -1,0 +1,135 @@
+.builder {
+  /* Width of the deck beside the pool. */
+  --panel: clamp(340px, 34vw, 480px);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--bar-height);
+  padding: 0 var(--s-5) 0 var(--s-3);
+}
+.title {
+  composes: title from '../page/Page.module.css';
+  flex: none;
+  padding-left: var(--s-3);
+}
+.name {
+  flex: 1;
+  height: 48px;
+  margin-right: var(--s-3);
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  font: italic 400 var(--title-size) / 1 var(--font-display);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) {
+  .name:hover {
+    background: var(--paper);
+  }
+}
+.redo svg {
+  transform: scaleX(-1);
+}
+.header > :last-child {
+  margin-left: var(--s-3);
+}
+.sides {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--panel);
+}
+
+.switch {
+  flex: none;
+  padding: var(--s-2) var(--gutter) max(var(--s-2), env(safe-area-inset-bottom));
+}
+
+.ghost {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: 120px;
+  aspect-ratio: var(--card);
+  margin: -88px 0 0 -60px;
+  box-shadow: var(--shadow-high);
+  pointer-events: none;
+  transition: scale var(--fast) var(--ease-out);
+}
+/* Smaller over the place it would go to, so that this can be seen. */
+.ghost[data-over] {
+  scale: 0.45;
+}
+
+.copies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+}
+.number {
+  width: 56px;
+  color: var(--digit);
+  font-size: var(--n-xxl);
+  line-height: 1;
+  text-align: center;
+}
+.reason {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: var(--t-s);
+}
+
+@media (max-width: 720px) {
+  .header {
+    position: relative;
+    height: 60px;
+    padding: 0 var(--gutter) 0 0;
+  }
+  /* Above the name, which needs the width. Pressing either changes the name. */
+  .title {
+    position: absolute;
+    top: 8px;
+    left: 48px;
+    padding: 0 var(--s-1);
+    font-size: var(--t-xs);
+    pointer-events: none;
+  }
+  .name {
+    height: 100%;
+    margin-right: 0;
+    padding: 17px var(--s-1) 0;
+    font-size: var(--n-s);
+  }
+  .header .redo {
+    display: none;
+  }
+  .header > :last-child {
+    margin-left: var(--s-1);
+    padding: 0 1em;
+    font-size: var(--t-m);
+  }
+  /* One lies behind the other, so that each stays as it was left. */
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sides > * {
+    grid-area: 1 / 1;
+  }
+  .sides[data-side='cards'] > :last-child,
+  .sides[data-side='deck'] > :first-child {
+    visibility: hidden;
+  }
+}

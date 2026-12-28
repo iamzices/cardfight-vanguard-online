@@ -1,0 +1,35 @@
+.below {
+  position: absolute;
+  z-index: 1230;
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  width: max-content;
+  max-width: 96vw;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.below > * {
+  --from: -60px 0;
+  animation: var(--arriving) calc(300ms * var(--pace, 1)) calc(330ms * var(--pace, 1)) var(--ease-out)
+    backwards;
+}
+.name {
+  font-size: clamp(18px, min(5.4vh, 92vw / var(--ems)), 44px);
+}
+.below > .drive {
+  --from: 60px 0;
+  animation-delay: calc(480ms * var(--pace, 1));
+}
+.drive {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  color: #ffffff;
+  font: italic 400 clamp(11px, min(3.35vh, 4vw), 27px) / 1.1 var(--font-display);
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 2px 0 var(--void),
+    0 0 6px var(--void),
+    0 0 14px var(--void);
+}

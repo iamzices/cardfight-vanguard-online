@@ -1,0 +1,257 @@
+.poster {
+  position: relative;
+  display: grid;
+  grid-template:
+    '. picture' 1fr
+    'names picture' auto
+    'ways picture' auto
+    '. picture' 1fr
+    / minmax(0, 420px) minmax(0, 1fr);
+  column-gap: clamp(var(--s-5), 5vw, 96px);
+  min-height: var(--page-height);
+  padding: calc(var(--bar-height) + var(--s-3)) var(--gutter) var(--s-4);
+  overflow: hidden;
+}
+.names,
+.picture,
+.ways {
+  position: relative;
+}
+/* In front of the circle where the two meet. */
+.names {
+  z-index: 1;
+  grid-area: names;
+}
+.logo {
+  font-size: min(12.5rem, 17vw);
+  line-height: 1;
+}
+
+/*
+ * The poster comes together around the logo: the circle lights up, three units step in front of it one after the other,
+ * and last their vanguard, with the name of the deck.
+ */
+.ways > * {
+  --from: -32px 0;
+  animation: var(--arrive);
+}
+.ways > :nth-child(1) {
+  animation-delay: 60ms;
+}
+.ways > :nth-child(2) {
+  animation-delay: 120ms;
+}
+.ways > :nth-child(3) {
+  animation-delay: 180ms;
+}
+.ring {
+  animation: var(--kindle);
+}
+.turning {
+  animation: turn 180s linear infinite;
+}
+.ride li {
+  --depth: 6px;
+  translate: calc(var(--lean-x, 0) * var(--depth)) calc(var(--lean-y, 0) * var(--depth) * 0.6);
+  animation: step var(--slow) var(--ease-out) backwards;
+}
+.ride li:nth-child(2) {
+  --depth: 9px;
+  animation-delay: 60ms;
+}
+.ride li:nth-child(3) {
+  --depth: 13px;
+  animation-delay: 120ms;
+}
+/* It may come from the last page, and must be in full view when it gets here. */
+.ride li:nth-child(4) {
+  --depth: 18px;
+  animation: lead var(--slow) 180ms var(--ease-out) backwards;
+}
+.deck {
+  animation: var(--appear);
+  animation-delay: 180ms;
+}
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes step {
+  from {
+    opacity: 0;
+    translate: -9cqw 9cqw;
+    rotate: -12deg;
+  }
+}
+@keyframes lead {
+  from {
+    opacity: 0;
+    translate: 7cqw -3cqw;
+    scale: 1.22;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* The ride line is the picture: four cards in front of a circle. */
+.picture {
+  grid-area: picture;
+  align-self: center;
+  justify-self: end;
+  display: grid;
+  gap: var(--s-4);
+  width: min(100%, 118vh);
+}
+.ring {
+  position: absolute;
+  top: 50%;
+  left: 60%;
+  width: 78%;
+  aspect-ratio: 1;
+  opacity: 0.55;
+  transform: translate(-50%, -54%);
+}
+/* The same circle once more, large and faint, around the same centre. */
+.echo {
+  position: absolute;
+  inset: -33%;
+  width: 166%;
+  height: 166%;
+  max-width: none;
+  opacity: 0.22;
+}
+.ride {
+  position: relative;
+  transform: perspective(1400px) rotateY(calc(var(--lean-x, 0) * 5deg))
+    rotateX(calc(var(--lean-y, 0) * -3.5deg));
+}
+.deck {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: center;
+  justify-content: end;
+  gap: var(--s-2);
+}
+.deck > :first-child {
+  width: min(60vw, 420px);
+  /* Never beneath the arrows beside it. */
+  max-width: 100%;
+  text-align: right;
+}
+
+.ways {
+  grid-area: ways;
+  align-self: start;
+  display: grid;
+  /* Room for three, so that the logo stands in the same place whether there are two or three. */
+  grid-template-rows: repeat(3, 1fr);
+  gap: var(--s-3);
+  margin-top: var(--s-6);
+}
+
+/* Upright screens: the cards stand between the name and the ways in. */
+@media (max-aspect-ratio: 1 / 1) {
+  .poster {
+    grid-template:
+      'names' auto
+      'picture' 1fr
+      'ways' auto
+      / minmax(0, 1fr);
+    padding-top: calc(var(--bar-height) + var(--s-5));
+    padding-bottom: var(--s-3);
+  }
+  .names {
+    justify-self: center;
+    display: grid;
+    justify-items: center;
+  }
+  .logo {
+    font-size: 10.5rem;
+  }
+  .picture {
+    justify-self: center;
+    width: min(100%, 92vh);
+  }
+  .deck {
+    justify-content: center;
+  }
+  .ring {
+    left: 50%;
+    width: 112%;
+  }
+  .ways {
+    grid-template-rows: none;
+    margin: 0 0 var(--s-4);
+  }
+}
+@media (max-width: 720px) {
+  .logo {
+    font-size: min(6.5rem, 29vw);
+  }
+  .picture {
+    gap: var(--s-3);
+    width: calc(100% + 16px);
+  }
+  .deck > :first-child {
+    width: calc(100vw - 110px);
+  }
+}
+@media (max-width: 720px) and (max-height: 700px) {
+  .poster {
+    padding-top: var(--s-3);
+  }
+  .picture {
+    width: 84%;
+  }
+  .deck {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .deck > :first-child {
+    width: auto;
+  }
+  .ways {
+    gap: var(--s-2);
+  }
+  .ways > * {
+    min-height: 54px;
+    font-size: var(--t-l);
+  }
+}
+/* A low window, as on many laptops: closer together, so that nothing has to scroll. */
+@media (max-height: 680px) and (min-aspect-ratio: 1 / 1) {
+  .logo {
+    font-size: 9.5rem;
+  }
+  .ways {
+    gap: var(--s-2);
+    margin-top: var(--s-4);
+  }
+}
+/* A phone held sideways: every way in without scrolling. */
+@media (max-height: 560px) and (min-aspect-ratio: 1 / 1) {
+  .poster {
+    grid-template:
+      'names picture' auto
+      'ways picture' 1fr
+      / minmax(0, 320px) minmax(0, 1fr);
+    padding-top: max(var(--bar-height) - var(--s-3), var(--s-2));
+    padding-bottom: var(--s-2);
+  }
+  .logo {
+    font-size: 5.25rem;
+  }
+  .ways {
+    gap: var(--s-2);
+    margin-top: var(--s-3);
+  }
+  .ways > * {
+    min-height: 48px;
+    font-size: var(--n-l);
+  }
+  .deck > :first-child {
+    width: min(300px, 100vw - 320px - 2 * var(--gutter) - 90px);
+  }
+}

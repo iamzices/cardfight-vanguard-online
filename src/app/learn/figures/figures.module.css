@@ -1,0 +1,35 @@
+/* Shared by all figures of the guide: a stage with cards on it, and one line of controls. */
+.figure {
+  display: grid;
+  gap: var(--s-4);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+}
+/* Always two lines high, so that the page does not move while the figure is used. */
+.say {
+  flex: 1 1 11em;
+  display: grid;
+  align-content: center;
+  min-height: 2.8em;
+  line-height: 1.4;
+}
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.card {
+  display: block;
+  aspect-ratio: var(--card);
+}
+/* A number that belongs to the card above it. */
+.plate {
+  display: flex;
+  width: 100%;
+  margin-top: 6px;
+  font-size: var(--n-s);
+}

@@ -1,0 +1,90 @@
+/* The text itself takes size and colour from where it stands. */
+.entry {
+  line-height: 1.55;
+  text-wrap: pretty;
+  transition: opacity var(--normal);
+}
+.entry + .entry {
+  margin-top: 0.4em;
+}
+.dim {
+  opacity: 0.52;
+}
+.lit {
+  margin-inline: -0.5em;
+  padding: 0.3em 0.5em;
+  background: rgb(255 255 255 / 0.09);
+  box-shadow: inset 2px 0 0 var(--pick);
+}
+.choices {
+  margin: 0.15em 0 0;
+  padding-left: 1.05em;
+  list-style: disc;
+}
+.choices li::marker {
+  color: var(--ink-3);
+}
+
+/* Every symbol keeps its line's height and never breaks in two. */
+.term {
+  display: inline;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  button.term:hover {
+    filter: brightness(1.2);
+  }
+}
+.icon {
+  display: inline-block;
+  font-size: 1.14em;
+  vertical-align: middle;
+}
+.tied {
+  white-space: nowrap;
+}
+
+/* The printed brackets are lens-shaped. */
+.zone {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 0.12em;
+  line-height: 1;
+  vertical-align: middle;
+}
+.zone::before,
+.zone::after {
+  content: '';
+  width: 0.36em;
+  height: 1.2em;
+  background: currentColor;
+}
+.zone::before {
+  margin-right: 0.12em;
+  clip-path: polygon(0 0, 100% 0, 52% 18%, 34% 50%, 52% 82%, 100% 100%, 0 100%);
+}
+.zone::after {
+  margin-left: 0.12em;
+  clip-path: polygon(100% 0, 0 0, 48% 18%, 66% 50%, 48% 82%, 0 100%, 100% 100%);
+}
+
+.payment {
+  border-bottom: 1px solid currentColor;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.quoted {
+  color: #ff9b8f;
+}
+.note {
+  color: var(--ink-2);
+}
+.keyword {
+  padding-right: 0.08em;
+  background: linear-gradient(#fff3b0, #f0b51c 55%, #b87806);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  font: italic 400 1.02em / 1 var(--font-display);
+  letter-spacing: 0.02em;
+}

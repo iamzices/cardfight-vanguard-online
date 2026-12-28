@@ -1,0 +1,38 @@
+.frame {
+  --gap: 14px;
+  padding: var(--s-3) 20px 20px;
+}
+.dense {
+  --gap: 10px;
+  padding: 10px 14px var(--s-4);
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: var(--s-1) var(--gap);
+  max-width: calc(var(--n) * (172px + var(--gap)) - var(--gap));
+  touch-action: pan-y;
+}
+.number {
+  grid-row: 1;
+  font-size: 17px;
+  text-align: center;
+}
+/* All of them start in the first place and stand aside from there. */
+.card {
+  grid-area: 2 / 1;
+  --aside: calc(var(--place) * (100% + var(--gap)));
+  --from: var(--aside) 20px;
+  translate: var(--aside);
+  transition: translate var(--normal) var(--ease-out);
+  animation: var(--arriving) var(--normal) var(--ease-out) backwards;
+}
+.dragged {
+  z-index: 1;
+  transition: none;
+}
+/* It is held, not pressed. */
+.dragged :active {
+  scale: 1;
+  filter: none;
+}

@@ -1,0 +1,38 @@
+/* Three layers with pointed ends: a dark outline, the nation's colour, and white in the middle. */
+.plate,
+.plate::before,
+.name {
+  clip-path: polygon(
+    var(--point) 0,
+    calc(100% - var(--point)) 0,
+    100% 50%,
+    calc(100% - var(--point)) 100%,
+    var(--point) 100%,
+    0 50%
+  );
+}
+.plate {
+  --point: 0.6em;
+  display: inline-grid;
+  position: relative;
+  max-width: 100%;
+  padding: max(3.5px, 0.11em) max(var(--s-1), 0.14em);
+  background: var(--void);
+}
+.plate::before {
+  content: '';
+  position: absolute;
+  inset: max(1.5px, 0.045em);
+  background: var(--accent);
+}
+.name {
+  position: relative;
+  padding: 0.26em 1.05em 0.22em;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff 0, #ffffff 55%, #e1e5ea 100%);
+  color: var(--void);
+  font: italic 400 1em / 1.05 var(--font-display);
+  letter-spacing: 0.012em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

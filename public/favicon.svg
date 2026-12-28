@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="25.4 144.3 110 110">
+<title>Cardfight!! Vanguard Online</title>
+<linearGradient id="red" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="157" y2="234"><stop offset="0.5" stop-color="#e60012"/><stop offset="1" stop-color="#9c1010"/></linearGradient><linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="28" x2="128" y1="0" y2="0"><stop offset="0" stop-color="#151f7d"/><stop offset="1" stop-color="#0348a0"/></linearGradient>
+<g stroke-linejoin="miter" stroke-miterlimit="5" fill="url(#red)">
+<path d="M35 157 62.7 157 70 188.8 95.7 157 120.2 157 55.6 234Z" stroke="url(#blue)" stroke-width="13"/>
+<path d="M35 157 62.7 157 70 188.8 95.7 157 120.2 157 55.6 234Z" stroke="#fff" stroke-width="3.4"/>
+<path d="M35 157 62.7 157 70 188.8 95.7 157 120.2 157 55.6 234Z"/>
+</g>
+</svg>

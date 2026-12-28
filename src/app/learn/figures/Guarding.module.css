@@ -1,0 +1,126 @@
+.stage {
+  display: grid;
+  gap: 2px;
+}
+.half {
+  position: relative;
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  overflow: hidden;
+}
+/* Lit from their side of the table. */
+.half:first-child > :first-child {
+  transform: rotate(180deg);
+}
+.fighters {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--s-3);
+}
+.fighter {
+  width: clamp(84px, 22%, 136px);
+}
+.fighter + .fighter {
+  width: clamp(64px, 16%, 100px);
+}
+.checks {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  gap: var(--s-2);
+  list-style: none;
+}
+.checks li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 56px;
+  padding: 6px var(--s-2);
+  background: var(--paper-3);
+  animation: turn var(--slow) var(--ease-spring) backwards;
+}
+.checks li:nth-child(2) {
+  animation-delay: var(--slow);
+}
+.checks .found {
+  background: var(--front);
+  color: #ffffff;
+}
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: rotateY(90deg);
+  }
+}
+
+.bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7.4rem 1fr;
+  align-items: center;
+  gap: var(--s-3);
+}
+.total {
+  font-size: var(--t-l);
+}
+.track {
+  display: flex;
+  gap: 2px;
+  height: 16px;
+  background: rgb(0 0 0 / 0.45);
+  transform: skewX(-24deg);
+}
+.track span {
+  height: 100%;
+  transform-origin: 0 50%;
+  animation: grow var(--normal) var(--ease-out);
+}
+.attack .track span {
+  background: var(--attack);
+}
+.guard .track span {
+  background: var(--guard);
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.hand {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(var(--s-1), 1.4vw, var(--s-3));
+  padding-top: var(--s-3);
+  list-style: none;
+}
+.hand li {
+  flex: 0 1 100px;
+}
+button.guard {
+  width: 100%;
+  transition:
+    transform var(--normal) var(--ease-spring),
+    scale var(--normal) var(--ease-spring),
+    filter var(--fast);
+}
+@media (hover: hover) {
+  button.guard:hover:not(:disabled) {
+    transform: translateY(-4px);
+  }
+}
+button.guard[aria-pressed='true'] {
+  transform: translateY(-14px);
+}
+@media (max-width: 720px) {
+  .hand :global(.num),
+  .hand li {
+    font-size: var(--t-xs);
+  }
+}

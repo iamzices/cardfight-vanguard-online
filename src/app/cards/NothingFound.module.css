@@ -1,0 +1,25 @@
+.nothing {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4) 0 var(--s-6);
+}
+.circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(330px, 74vw, 46vh);
+  aspect-ratio: 1;
+}
+.circle > svg {
+  position: absolute;
+  inset: 0;
+}
+.card {
+  width: 48%;
+  aspect-ratio: var(--card);
+  opacity: 0.45;
+}
+.words {
+  font-size: var(--t-l);
+}

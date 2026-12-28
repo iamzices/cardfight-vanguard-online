@@ -1,0 +1,263 @@
+.duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--gutter) + 420px);
+  min-height: 100dvh;
+}
+.table {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  overflow: clip;
+}
+/*
+ * The two stand diagonally, which leaves each of them the width for a large name. Both halves are as tall as the far
+ * one needs: twice a card, the navigation and the space around them.
+ */
+.seat {
+  --stand: clamp(64px, min(14vw, 25vh, calc((100dvh - 216px) / 2.916)), 300px);
+  /* The circle reaches beyond the card by about half a card on each side. */
+  --reach: calc(var(--stand) * 0.54);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--stand) minmax(0, 1fr);
+  align-items: center;
+  column-gap: calc(var(--reach) + var(--s-4));
+  padding: var(--s-5) var(--s-6) var(--s-5) max(var(--gutter), var(--reach));
+}
+.far {
+  grid-template-columns: minmax(0, 1fr) var(--stand);
+  padding: calc(var(--bar-height) + var(--s-2)) max(var(--s-6), var(--reach)) var(--s-5) var(--gutter);
+}
+/* Each half is lit from where its player sits. Both circles lie over both lights. */
+.light {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+.far .light {
+  transform: rotate(180deg);
+}
+/*
+ * The two take their seats: their cards come from both sides, then the circles light up, the names follow, and VS
+ * lands.
+ */
+.stand {
+  position: relative;
+}
+.far .stand {
+  grid-area: 1 / 2;
+}
+.card {
+  --from: -72px 0;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--card);
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.6));
+  animation: var(--arrive);
+}
+.far .card {
+  --from: 72px 0;
+}
+button.card {
+  transition: transform var(--normal) var(--ease-out);
+}
+@media (hover: hover) {
+  button.card:hover:not(:disabled) {
+    transform: translateY(-2.5%);
+  }
+}
+.ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 196%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  animation: var(--kindle);
+  animation-delay: 80ms;
+}
+.names {
+  --from: 32px 0;
+  position: relative;
+  display: grid;
+  grid-template: auto auto / auto 1fr;
+  align-items: center;
+  gap: var(--s-2);
+  text-align: left;
+  animation: var(--arrive);
+  animation-delay: 140ms;
+}
+.far .names {
+  --from: -32px 0;
+}
+.names > :nth-child(2) {
+  grid-area: 2 / 1 / 3 / 3;
+}
+/* Large enough for a finger where the name takes a single line. */
+button.names::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+.who {
+  color: var(--ink-2);
+}
+.swap {
+  grid-area: 1 / 2;
+  color: var(--ink-2);
+  font-size: var(--n-s);
+  transition: scale var(--normal) var(--ease-spring);
+}
+/* The plate shines in its nation's light. */
+@media (hover: hover) {
+  button.names:hover:not(:active, :disabled) {
+    filter: drop-shadow(0 0 9px color-mix(in srgb, var(--glow) 60%, transparent));
+  }
+  button.names:hover .swap {
+    color: var(--ink);
+    scale: 1.2;
+  }
+}
+.far .names {
+  grid-area: 1 / 1;
+}
+.versus {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: var(--ink);
+  font: italic 400 clamp(3rem, 7vw, 7rem) / 1 var(--font-display);
+  text-shadow:
+    0 3px 0 #000,
+    0 0 24px rgb(0 0 0 / 0.9);
+  transform: translate(-50%, -50%);
+  animation: land 260ms 240ms cubic-bezier(0.5, 0, 0.9, 0.5) backwards;
+  pointer-events: none;
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    scale: 2;
+  }
+}
+.panel {
+  --from: 48px 0;
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-5);
+  padding: calc(var(--bar-height) + var(--s-5)) var(--gutter) var(--s-7) var(--s-6);
+  background: var(--panel-face);
+  animation: var(--arrive);
+}
+/* Its edge comes out of the dark below the navigation, which is wider than the panel. */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: var(--bar-height) auto 0 0;
+  width: 1px;
+  background: linear-gradient(transparent, var(--line) 160px);
+}
+
+/* A phone held sideways leaves out the navigation, and the panel can do with less. */
+@media (min-aspect-ratio: 1 / 1) and (max-width: 720px), (min-aspect-ratio: 1 / 1) and (max-height: 560px) {
+  .duel {
+    grid-template-columns: minmax(0, 1fr) min(320px, 42%);
+  }
+  .seat {
+    --stand: clamp(52px, 24vh, 130px);
+    column-gap: calc(var(--reach) + var(--s-2));
+    padding: var(--s-1) var(--s-3) var(--s-1) calc(var(--reach) + var(--s-2));
+  }
+  .far {
+    padding-inline: var(--gutter) calc(var(--reach) + var(--s-2));
+  }
+  /* Under the way back. */
+  .far .names {
+    margin-top: var(--s-7);
+  }
+  .panel {
+    gap: var(--s-3);
+    padding: var(--s-4);
+  }
+}
+
+/*
+ * Upright: the two halves on top, exactly as they lie on the table, each name at its player's edge, and the
+ * panel under them. The cards take the height that the names and the panel leave.
+ */
+@media (max-aspect-ratio: 1 / 1) {
+  .duel {
+    grid-template: minmax(300px, 1fr) auto / minmax(0, 1fr);
+  }
+  .table {
+    --name: 78px;
+    --gap: var(--s-4);
+    padding-top: var(--bar-height);
+  }
+  .seat {
+    container-type: size;
+    grid-template: 1fr var(--name) / minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--gap);
+    padding: var(--s-3) var(--gutter);
+  }
+  .far {
+    grid-template: var(--name) 1fr / minmax(0, 1fr);
+  }
+  /* Up behind the navigation. */
+  .far .light {
+    top: calc(-1 * var(--bar-height));
+  }
+  .seat .stand {
+    grid-area: 1 / 1;
+    width: min(220px, calc((100cqh - var(--name) - var(--gap)) / 1.458));
+  }
+  .far .stand {
+    grid-area: 2 / 1;
+  }
+  .names,
+  .far .names {
+    grid-area: 2 / 1;
+    grid-template: auto / minmax(0, 1fr);
+    width: min(100%, 480px);
+    padding: 0 40px;
+    text-align: center;
+  }
+  .far .names {
+    grid-area: 1 / 1;
+  }
+  .who {
+    display: none;
+  }
+  .names > :nth-child(2) {
+    grid-area: 1 / 1;
+  }
+  .swap {
+    position: absolute;
+    right: var(--s-2);
+    font-size: var(--n-l);
+  }
+  .versus {
+    top: calc(50% + var(--bar-height) / 2);
+  }
+  .panel {
+    --from: 0 48px;
+    gap: var(--s-4);
+    padding: var(--s-4) var(--gutter) max(var(--s-4), env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+  }
+  .panel::before {
+    display: none;
+  }
+}
+@media (max-width: 720px) and (max-aspect-ratio: 1 / 1) {
+  .table {
+    --name: 56px;
+    --gap: var(--s-2);
+  }
+}

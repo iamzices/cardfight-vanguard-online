@@ -1,0 +1,6 @@
+.cover {
+  display: block;
+  flex: none;
+  aspect-ratio: var(--card);
+  border-radius: var(--card-corner);
+}

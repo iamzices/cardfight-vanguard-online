@@ -1,0 +1,30 @@
+.table {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  aspect-ratio: 100 / 67;
+}
+.circle,
+.piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.circle {
+  width: 21cqw;
+  height: 21cqw;
+}
+.piece {
+  width: 13cqw;
+  aspect-ratio: var(--card);
+  border-radius: var(--card-corner);
+  box-shadow: 0 0.5cqw 1.2cqw rgb(0 0 0 / 0.7);
+  transition: transform var(--slow) var(--ease-out);
+}
+.pile {
+  width: 9.4cqw;
+}
+.lit {
+  outline: 0.6cqw solid var(--pick);
+}

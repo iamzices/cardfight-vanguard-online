@@ -1,0 +1,50 @@
+.random {
+  justify-self: start;
+}
+.nation {
+  display: grid;
+  gap: var(--s-3);
+}
+.nation h3 {
+  font-size: var(--n-s);
+  line-height: 1;
+}
+.decks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--s-2);
+  list-style: none;
+}
+.deck {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 6px 6px var(--s-2);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font: italic 400 var(--t-s) / 1.2 var(--font-display);
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+}
+.dimmed {
+  opacity: 0.45;
+}
+@media (hover: hover) {
+  .deck:hover {
+    background: var(--paper-3);
+  }
+}
+.deck[aria-pressed='true'] {
+  background: linear-gradient(315deg, var(--on-pick) 9px, transparent 9.8px), var(--pick-face);
+  color: var(--on-pick);
+}
+@media (max-width: 560px) {
+  .decks {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s-1);
+  }
+}

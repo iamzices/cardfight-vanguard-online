@@ -1,0 +1,46 @@
+/* Decks and vanguards side by side: seven pictures in a row, fewer on small screens, each with its name under it. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--s-5) var(--s-4);
+  list-style: none;
+}
+.tile {
+  display: grid;
+  gap: var(--s-2);
+  width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font: italic 400 var(--t-m) / 1.2 var(--font-display);
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-decoration: none;
+  text-wrap: balance;
+}
+.picture {
+  box-shadow: var(--shadow-low);
+  transition: transform var(--normal) var(--ease-out);
+}
+@media (hover: hover) {
+  .tile:hover {
+    color: var(--glow);
+  }
+  .tile:hover .picture {
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 1000px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-4) var(--s-3);
+  }
+  .tile {
+    font-size: var(--t-s);
+  }
+}

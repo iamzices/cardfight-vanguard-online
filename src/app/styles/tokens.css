@@ -1,0 +1,191 @@
+/*
+ * Design tokens, taken from the printed card: its steel frame, its number display, its nation bars.
+ * Whatever several components share is here: colours, type, space and motion. A drawing has colours, curves and sizes
+ * of its own beside them, and distances finer than the smallest or between two of these are written out.
+ */
+
+:root {
+  /* Surfaces, from the deepest to the nearest. */
+  --void: #04060a;
+  --paper: #12161d;
+  --paper-2: #1b212a;
+  --paper-3: #29313c;
+  --line: #4a525d;
+  /* Lies over whatever is not involved right now. */
+  --shade: rgb(4 6 10 / 0.62);
+
+  /* Text on them. */
+  --ink: #f3f5f8;
+  --ink-2: #b6bec9;
+  --ink-3: #8b95a3;
+
+  /* Steel: the frame around plates, and the edge and face of controls. */
+  --steel: linear-gradient(180deg, #e9edf2 0, #a4acb6 18%, #5b636e 52%, #8f98a3 78%, #3a4049 100%);
+  --steel-edge: linear-gradient(180deg, #aeb6c0 0, #4c545e 50%, #7f8893 100%);
+  --steel-face: linear-gradient(180deg, #353c47 0, #20252d 48%, #14181e 52%, #1d2229 100%);
+  --steel-lit: #a9b9ce;
+  --panel-edge: linear-gradient(160deg, #cfd6de 0, #59616c 22%, #2b3139 60%, #8b949f 100%);
+  --panel-face: linear-gradient(180deg, rgb(23 28 36 / 0.97), rgb(12 15 20 / 0.98));
+
+  /* Numbers, as on the printed display. */
+  --digit: #e8de5e;
+  --digit-up: #8df08a;
+  --digit-down: #ff8576;
+  --digit-shield: #f3eccb;
+  --display: linear-gradient(180deg, #3a4a26 0, #212e18 46%, #121a0e 100%);
+  --display-shield: linear-gradient(180deg, #3b3f46 0, #1b1e23 50%, #0f1114 100%);
+  --display-attack: linear-gradient(180deg, #ee5a3c 0, #b01d12 50%, #6d0c08 100%);
+  --display-defence: linear-gradient(180deg, #4b8ff0 0, #1c4fb0 50%, #0d2a66 100%);
+
+  /* Whatever is chosen or switched on. */
+  --pick: #f4b73a;
+  --pick-edge: linear-gradient(180deg, #fff6cf 0, #a86a08 100%);
+  --pick-face: linear-gradient(180deg, #ffe48a 0, #f4b73a 48%, #e39f1c 52%, #f4b73a 100%);
+  --pick-lit: #fff0b8;
+  --on-pick: #160e00;
+  /*
+   * Where the keyboard is: a golden frame at a small distance, cut like a plate. It is used as a `border-image`, which
+   * is drawn around a box without needing a border. No picture can read the colours above, so gold is written out.
+   */
+  --focus:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M1.5 13.55 13.55 1.5H58.5V46.45L46.45 58.5H1.5z' fill='none' stroke='%23f4b73a' stroke-width='3'/%3E%3C/svg%3E")
+    20 / 20px / 5px;
+
+  /* Meaning. Never use these for decoration. */
+  --attack: #f0523c;
+  --guard: #4b93ff;
+  --good: #4cd085;
+  --danger-edge: linear-gradient(180deg, #ffb3a8 0, #7a130b 100%);
+  --danger-face: linear-gradient(180deg, #e2412f 0, #a81a10 48%, #8a120a 52%, #a81a10 100%);
+  --danger-lit: #ff7a66;
+  --critical: #f7b70c;
+  --draw: #ef5a35;
+  --front: #dd3a92;
+  --heal: #2cb868;
+  --over: #f4b73a;
+
+  /* Type. Names and numbers are set as on the cards, engraved labels in small capitals, the rest plainly. */
+  --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  --font-label: 'Marcellus SC', Optima, Georgia, serif;
+  --t-xs: 0.875rem;
+  --t-s: 0.9375rem;
+  --t-m: 1.0625rem;
+  --t-l: 1.5rem;
+  /* Between the text and the headings: names, buttons and numbers, which are narrow and need to be larger. */
+  --n-s: 1.125rem;
+  --n-m: 1.25rem;
+  --n-l: 1.375rem;
+  --n-xl: 1.75rem;
+  --n-xxl: 2rem;
+  --t-xl: clamp(1.875rem, 1.3rem + 2.2vw, 2.625rem);
+  --t-xxl: clamp(2.375rem, 1.5rem + 3.6vw, 3.75rem);
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 36px;
+  --s-7: 56px;
+  --s-8: 88px;
+
+  /* Corners are cut (see ui/frame.module.css). */
+  --cut-s: 7px;
+  --cut-m: 10px;
+  --cut-l: 14px;
+  --cut-xl: 18px;
+  /* Shadows of what lies near the page, high above it, and, as a filter, of plates with cut corners. */
+  --shadow-low: 0 6px 18px rgb(0 0 0 / 0.55), 0 1px 3px rgb(0 0 0 / 0.5);
+  --shadow-high: 0 22px 60px rgb(0 0 0 / 0.75), 0 4px 14px rgb(0 0 0 / 0.55);
+  --lift: drop-shadow(0 18px 40px rgb(0 0 0 / 0.7));
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.45, 0.5, 1);
+  --fast: 140ms;
+  --normal: 240ms;
+  --slow: 420ms;
+  /*
+   * How things enter a page, as an `animation`: they come from where `--from` says, light up, or merely appear. A page
+   * that is a picture has one short choreography of these, over after 600 ms; lists and tools are there at once. It
+   * belongs to things that stay as long as the page does, so that it never plays again, and everything can be pressed
+   * from the first moment.
+   */
+  --arrive: arrive var(--slow) var(--ease-out) backwards;
+  --kindle: kindle var(--slow) var(--ease-out) backwards;
+  --appear: appear var(--slow) ease-out backwards;
+  /*
+   * The same for a time of their own, and the way back for whatever is closed again. Names in the styles of a component
+   * belong to it, so it cannot say `arrive`.
+   */
+  --arriving: arrive;
+  --departing: depart;
+  --appearing: appear;
+}
+
+/*
+ * The six nations in the colours of their printed bars. `--accent` fills controls, with `--on-accent` as text on it;
+ * `--accent-high` and `--accent-low` are its lit and shaded side. `--glow` is its light: circles, highlights and
+ * coloured text on dark surfaces.
+ */
+:root,
+[data-nation='dragon-empire'] {
+  --accent: #c2142c;
+  --accent-high: #f0415a;
+  --accent-low: #5e0713;
+  --glow: #ff5a4d;
+  --on-accent: #ffffff;
+}
+[data-nation='dark-states'] {
+  --accent: #1f43a5;
+  --accent-high: #4a7bf0;
+  --accent-low: #0b1a4a;
+  --glow: #6b99ff;
+  --on-accent: #ffffff;
+}
+[data-nation='brandt-gate'] {
+  --accent: #aab4c0;
+  --accent-high: #eef3f8;
+  --accent-low: #5d6875;
+  --glow: #cfe4f7;
+  --on-accent: #0b0e13;
+}
+[data-nation='keter-sanctuary'] {
+  --accent: #eaa90b;
+  --accent-high: #ffdd66;
+  --accent-low: #8a5a00;
+  --glow: #ffd24a;
+  --on-accent: #120c00;
+}
+[data-nation='stoicheia'] {
+  --accent: #067f45;
+  --accent-high: #22c777;
+  --accent-low: #02391f;
+  --glow: #3be392;
+  --on-accent: #ffffff;
+}
+[data-nation='lyrical-monasterio'] {
+  --accent: #f07ba0;
+  --accent-high: #ffc0d4;
+  --accent-low: #9c2f58;
+  --glow: #ff97bb;
+  --on-accent: #1c0410;
+}
+
+/* Built from the nation's colours, so declared again wherever those change. */
+:root,
+[data-nation] {
+  --accent-edge: linear-gradient(180deg, #ffffff 0, var(--accent-high) 30%, var(--accent-low) 100%);
+  --accent-face: linear-gradient(
+    180deg,
+    var(--accent-high) 0,
+    var(--accent) 46%,
+    color-mix(in oklab, var(--accent) 82%, var(--accent-low)) 54%,
+    var(--accent) 100%
+  );
+}
+/* Keter Sanctuary is gold itself. Its plates are white gold, so that they do not look chosen. */
+[data-nation='keter-sanctuary'] {
+  --accent-edge: linear-gradient(180deg, #ffffff 0, #b98a1c 50%, #5f3d00 100%);
+  --accent-face: linear-gradient(180deg, #fffdf0 0, #ffeeb0 46%, #f3cd58 54%, #ffe28a 100%);
+}

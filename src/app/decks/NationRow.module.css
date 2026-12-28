@@ -1,0 +1,23 @@
+/* Every row is lit by its nation from the left, where the bar is. */
+.row {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-5) var(--gutter) var(--s-6);
+  background: radial-gradient(
+    60% 130% at 0 0,
+    color-mix(in oklab, var(--accent) 26%, transparent),
+    transparent 70%
+  );
+}
+.title {
+  font-size: var(--t-l);
+  line-height: 1;
+}
+@media (max-width: 720px) {
+  .row {
+    padding-block: var(--s-4) var(--s-5);
+  }
+  .title {
+    font-size: var(--n-m);
+  }
+}

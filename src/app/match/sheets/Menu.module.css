@@ -1,0 +1,17 @@
+.corner {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 1360;
+  display: flex;
+  gap: var(--s-2);
+}
+.small {
+  top: env(safe-area-inset-top);
+  right: env(safe-area-inset-right);
+  gap: 0;
+}
+.items {
+  display: grid;
+  gap: 10px;
+}

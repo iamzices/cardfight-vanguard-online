@@ -1,0 +1,29 @@
+.notice {
+  composes: panel from '../ui/frame.module.css';
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-2) var(--s-4);
+  max-width: 560px;
+  padding: var(--s-5);
+}
+.icon {
+  color: var(--pick);
+  font-size: var(--n-xl);
+}
+.text {
+  display: grid;
+  gap: var(--s-2);
+}
+.text ul {
+  padding-left: 1.1em;
+}
+.title {
+  font-size: var(--t-l);
+}
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}

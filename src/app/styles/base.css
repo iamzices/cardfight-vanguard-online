@@ -1,0 +1,333 @@
+/* These say which letters each of their files is for, so that a browser only fetches those it needs. */
+@import '@fontsource/anton/index.css';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/marcellus-sc/latin.css';
+@import './tokens.css';
+
+/* The ∀ of `FL∀MMe-Glam` and the Я of `MegaЯoManiA`, which both types lack: their own A and R, turned as on the cards. */
+@font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./anton-turned.woff2) format('woff2');
+  unicode-range: U+042F, U+2200;
+}
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url(./archivo-turned.woff2) format('woff2');
+  unicode-range: U+042F, U+2200;
+}
+
+/* Measures of the page frame, shared by every screen. */
+:root {
+  /* A printed card: width by height, and the corners it is cut with. */
+  --card: 500 / 729;
+  --card-corner: 5.6% / 3.85%;
+  --bar-height: 76px;
+  /* Letters of the title in that bar. */
+  --title-size: var(--t-l);
+  --tabs-height: 0px;
+  /* A page that fills the screen exactly. */
+  --page-height: calc(100dvh - var(--tabs-height) - env(safe-area-inset-bottom));
+  /* Space left free at both sides of the page. */
+  --gutter: clamp(16px, 4.5vw, 72px);
+}
+@media (max-width: 900px), (max-height: 560px) {
+  :root {
+    --title-size: var(--n-m);
+  }
+}
+@media (max-height: 560px) {
+  :root {
+    --bar-height: 56px;
+  }
+}
+@media (max-width: 720px) {
+  :root {
+    --bar-height: 0px;
+    /* The plates are 54 px high. The circle between them rises above that, which pages leave free at their end. */
+    --tabs-height: 66px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+html {
+  color-scheme: dark;
+  /* Every list that scrolls takes this over. */
+  scrollbar-color: #6b7482 transparent;
+  -webkit-text-size-adjust: 100%;
+  /* Whatever is pressed answers in its own way, further down. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--void);
+  color: var(--ink);
+  font: 400 var(--t-m) / 1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: 0.012em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--t-xxl);
+}
+h2 {
+  font-size: var(--t-xl);
+}
+h3 {
+  font-size: var(--t-l);
+}
+p {
+  margin: 0;
+  max-width: 66ch;
+  text-wrap: pretty;
+}
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+/* The site draws all of its buttons itself. */
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+a {
+  color: var(--glow);
+}
+::selection {
+  background: var(--pick);
+  color: var(--on-pick);
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+/* Where the keyboard is. Whatever shows the focus in some other way sets `--focus-here: none`. */
+:focus-visible {
+  outline: none;
+  /* biome-ignore lint/complexity/noImportantStyles: buttons take off their border, and the frame would go with it */
+  border-image: var(--focus-here, var(--focus)) !important;
+}
+/* Headings only take the focus so that a screen reader starts there. */
+h1:focus,
+h2:focus {
+  --focus-here: none;
+  outline: none;
+}
+
+/*
+ * Whatever can be pressed gives way at once, a little smaller and darker, and springs back when it is let go. The
+ * smaller it is, the further it has to give way (`--give`). Light is for a mouse alone, inside of
+ * `@media (hover: hover)`, because a finger would leave it on. How a plate is lit stands in ui/frame.module.css.
+ */
+:where(a, button, select, label:has([type='radio'])) {
+  touch-action: manipulation;
+  transition:
+    scale var(--normal) var(--ease-spring),
+    filter var(--fast),
+    color var(--fast);
+}
+:where(a:active, button:active:not(:disabled), label:has([type='radio']):active) {
+  scale: var(--give, 0.97);
+  filter: brightness(0.82);
+  /* biome-ignore lint/complexity/noImportantStyles: none may be slower than the finger, whatever its own transition */
+  transition-duration: 50ms !important;
+}
+
+/*
+ * The logo in index.html, where the start page has it at most sizes. From there it goes on to its place, on whichever
+ * page comes first (world/Logo.tsx).
+ */
+#root > img {
+  position: absolute;
+  top: calc(50dvh - 0.54em - 90px);
+  left: calc(var(--gutter) - 0.04em);
+  width: auto;
+  height: 1em;
+  font-size: min(12.5rem, 17vw);
+}
+@media (max-aspect-ratio: 1 / 1) {
+  #root > img {
+    top: calc(var(--bar-height) + var(--s-5));
+    left: calc(50% - 0.02em);
+    font-size: 10.5rem;
+    translate: -50%;
+  }
+}
+@media (max-width: 720px) {
+  #root > img {
+    font-size: min(6.5rem, 29vw);
+  }
+}
+
+/* The words of the About page in its own file, until the app has started and shows them in its own way. */
+#root > article {
+  display: grid;
+  gap: var(--s-3);
+  max-width: 980px;
+  padding: calc(var(--bar-height) + var(--s-5)) var(--gutter) var(--s-8);
+}
+
+/* For screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Game numbers, set as on the cards. */
+.num {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+/* Engraved labels, such as POWER on a card. For single words only. */
+.label {
+  font-family: var(--font-label);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  -webkit-text-stroke: 0.3px currentColor;
+}
+
+/* The movements named in tokens.css. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: var(--from, 0 24px);
+  }
+}
+@keyframes depart {
+  to {
+    opacity: 0;
+    translate: var(--from, 0 24px);
+  }
+}
+@keyframes kindle {
+  from {
+    opacity: 0;
+    scale: 0.75;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Moving from one page to the next. Pages lie beside each other as the navigation says, and the deeper ones further on.
+ * The old page goes quickly, so that the two never lie on top of each other. What both of them show travels. The first
+ * press on the next page ends all of it (page/useHurry.ts).
+ */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: var(--slow);
+  animation-timing-function: var(--ease-out);
+}
+/* Without this, the next page would cover them until it has arrived. */
+::view-transition-group(.travels) {
+  z-index: 1;
+}
+::view-transition-group(navigation) {
+  z-index: 2;
+}
+::view-transition-old(.forward),
+::view-transition-old(.back),
+::view-transition-old(.table),
+/* The next page has none, so it goes with the page it belongs to. */
+::view-transition-old(navigation):only-child {
+  animation: leave 120ms ease-in both;
+}
+::view-transition-new(.forward),
+::view-transition-new(.back) {
+  animation: come 340ms 70ms var(--ease-out) both;
+}
+::view-transition-new(.table) {
+  animation: none;
+}
+::view-transition-old(.back) {
+  --way: 28px;
+}
+::view-transition-new(.back) {
+  --way: -40px;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(var(--way, -28px));
+  }
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateX(var(--way, 40px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore-start lint/complexity/noImportantStyles: whoever wants no motion gets none, whatever a part says */
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: until here */
+  }
+}

@@ -1,0 +1,76 @@
+/* Everything is measured in hundredths of the line's width, so that it can be shown at any size. */
+.line {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  aspect-ratio: 100 / 56;
+  list-style: none;
+}
+.step {
+  position: relative;
+  flex: none;
+  aspect-ratio: var(--card);
+  border-radius: var(--card-corner);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 1cqw 1.4cqw rgb(0 0 0 / 0.7));
+}
+.step + .step {
+  margin-left: -3.7cqw;
+}
+.step:nth-child(1) {
+  width: 19.3cqw;
+  transform: rotate(-5deg);
+}
+.step:nth-child(2) {
+  width: 24.4cqw;
+  transform: rotate(-3deg);
+}
+.step:nth-child(3) {
+  width: 30.4cqw;
+  transform: rotate(-1deg);
+}
+.step:nth-child(4) {
+  width: 37cqw;
+  transform: rotate(2deg);
+  filter: drop-shadow(0 1cqw 1.4cqw rgb(0 0 0 / 0.7))
+    drop-shadow(0 0 2.6cqw color-mix(in oklab, var(--glow) 50%, transparent));
+}
+.card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  text-align: inherit;
+}
+button.card {
+  transition: transform var(--normal) var(--ease-out);
+}
+@media (hover: hover) {
+  button.card:hover {
+    transform: translateY(-2.5%);
+  }
+}
+
+.empty {
+  composes: frame from '../ui/frame.module.css';
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  opacity: 0.75;
+}
+.badge {
+  width: 40%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* A place that is being filled, or that a dragged card would land on. */
+.step[data-over],
+.step[data-picking] {
+  z-index: 1;
+  outline: 4px solid var(--pick);
+  outline-offset: 1px;
+}

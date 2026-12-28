@@ -1,0 +1,35 @@
+.screen {
+  padding-top: var(--bar-height);
+}
+.own {
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-4) var(--gutter) var(--s-5);
+}
+.title {
+  composes: title from './NationRow.module.css';
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.search {
+  flex: 1 1 560px;
+  max-width: 640px;
+  margin-left: auto;
+}
+/* In a row of its own it takes all of it. */
+@media (max-width: 1000px) {
+  .search {
+    max-width: none;
+  }
+}
+@media (max-width: 720px) {
+  .actions > * {
+    flex: auto;
+  }
+  .actions > :not(.search) {
+    padding-inline: var(--s-3);
+  }
+}

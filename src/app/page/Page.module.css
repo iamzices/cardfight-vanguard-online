@@ -1,0 +1,63 @@
+.page {
+  position: relative;
+  min-height: 100%;
+  padding-bottom: calc(var(--tabs-height) + env(safe-area-inset-bottom));
+}
+/* The logo or the way back comes first, then the title, then the ways to other places. */
+.bar {
+  /* Stands still while the pages change. */
+  view-transition-name: navigation;
+  position: absolute;
+  z-index: 10;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  height: var(--bar-height);
+  padding: 0 var(--gutter);
+  /* Between its parts, what lies behind can be pressed. */
+  pointer-events: none;
+}
+.bar :is(a, button) {
+  pointer-events: auto;
+}
+.bar > .title {
+  order: 1;
+}
+/* Every screen that has one has it here, in this size. */
+.title {
+  font-size: var(--title-size);
+  letter-spacing: 0.02em;
+}
+.bar > .back {
+  display: none;
+}
+@media (max-width: 900px) {
+  .bar {
+    gap: var(--s-4);
+  }
+}
+@media (max-width: 720px) {
+  .bar {
+    /* The tabs stand still instead. */
+    view-transition-name: none;
+  }
+  .page.titled {
+    --bar-height: 48px;
+  }
+}
+@media (max-width: 720px), (max-height: 560px) {
+  .page.focused {
+    padding-bottom: 0;
+  }
+  .focused nav {
+    display: none;
+  }
+  .focused > .bar {
+    gap: var(--s-1);
+    padding-left: 0;
+  }
+  .focused > .bar > .back {
+    display: inline-flex;
+  }
+}

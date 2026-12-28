@@ -1,0 +1,32 @@
+.circles {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+.circle {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+/* So slowly that one only notices after a while. */
+.turning {
+  animation: turn 120s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.marker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  filter: drop-shadow(0 1px 3px var(--void));
+}
+.copies {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  font-size: 14px;
+}

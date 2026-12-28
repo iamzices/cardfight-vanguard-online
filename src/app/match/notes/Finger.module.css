@@ -1,0 +1,238 @@
+/* Its tip is at the point that moves. */
+.finger {
+  --cycle: 3s;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1400;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transform: translate(var(--x), var(--y));
+  animation: tap var(--cycle) ease-in-out infinite;
+}
+.drag {
+  --cycle: 3.4s;
+  animation-name: drag;
+}
+.hold {
+  animation-name: hold;
+}
+.hand,
+.arrow {
+  position: absolute;
+  width: 54px;
+  max-width: none;
+  overflow: visible;
+  fill: var(--ink);
+  stroke: var(--void);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.7));
+  animation: press var(--cycle) ease-in-out infinite;
+}
+.hand {
+  top: -5px;
+  left: -21px;
+  transform-origin: 21px 5px;
+}
+.arrow {
+  top: -3px;
+  left: -6px;
+  width: 36px;
+  transform-origin: 6px 3px;
+}
+.drag > .hand,
+.drag > .arrow {
+  animation-name: carry;
+}
+.hold > .hand {
+  animation-name: rest;
+}
+/* A mouse does not press to read. */
+.hold > .arrow {
+  animation: none;
+}
+/* Where it touches. */
+.touch,
+.held {
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  margin: -52px;
+  border-radius: 50%;
+}
+.touch {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pick) 70%, transparent), transparent);
+  opacity: 0;
+  animation: touch var(--cycle) ease-out infinite;
+}
+.drag > .touch {
+  animation-name: hold-on;
+}
+.hold > .touch,
+.held::after {
+  background: color-mix(in srgb, var(--pick) 55%, transparent);
+}
+.hold > .touch {
+  animation-name: fill-up;
+}
+/* Around the player's own finger it has to be larger than that. */
+.held {
+  z-index: 1400;
+  box-shadow: 0 0 0 3px var(--ink);
+  pointer-events: none;
+}
+.held::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: fill var(--while) linear both;
+}
+
+@keyframes tap {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--x) + 26px), calc(var(--y) + 34px));
+  }
+  20%,
+  60% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y));
+  }
+  76%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+@keyframes drag {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--x) + 26px), calc(var(--y) + 34px));
+  }
+  14%,
+  26% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y));
+  }
+  62%,
+  76% {
+    opacity: 1;
+    transform: translate(var(--to-x), var(--to-y));
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--to-x), var(--to-y));
+  }
+}
+@keyframes hold {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--x) + 26px), calc(var(--y) + 34px));
+  }
+  16%,
+  80% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y));
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+@keyframes press {
+  0%,
+  24%,
+  42%,
+  100% {
+    transform: none;
+  }
+  32% {
+    transform: scale(0.84);
+  }
+}
+@keyframes carry {
+  0%,
+  16%,
+  72%,
+  100% {
+    transform: none;
+  }
+  24%,
+  64% {
+    transform: scale(0.84);
+  }
+}
+@keyframes rest {
+  0%,
+  16%,
+  78%,
+  100% {
+    transform: none;
+  }
+  24%,
+  72% {
+    transform: scale(0.84);
+  }
+}
+@keyframes touch {
+  0%,
+  28% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  34% {
+    opacity: 1;
+  }
+  58%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes hold-on {
+  0%,
+  18% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  26%,
+  62% {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes fill-up {
+  0%,
+  22% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  26% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+@keyframes fill {
+  from {
+    transform: scale(0.3);
+  }
+}

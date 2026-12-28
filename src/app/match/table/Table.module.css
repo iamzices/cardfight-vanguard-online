@@ -1,0 +1,40 @@
+/*
+ * Everything in a match shares one stack, so that cards can pass over panels and panels over cards. From the ground up:
+ *
+ *       0 to 14  the ground, the circles, the frames of the piles and the line between the halves
+ *     20 to 340  cards on the table, from the piles to the guardians, with their counts at 60 and 299
+ *    400 to 455  the hand, cards laid out for a decision, the shade over all of it, and rings that light up on the shade
+ *    520 to 940  500 above their place: the cards that take part in the decision, with their counts at 640
+ *    825 to 880  arrows, goals, controls, names and counters
+ *    960 to 970  cards on their way, and the one that strikes
+ *  1090 to 1100  the tray, and a card of the hand that is looked at
+ *  1190 to 1260  great moments: light behind the cards, the cards themselves, light before them, words
+ *  1300 to 1360  a card on the finger, notes, the log and the menu
+ *  1400 to 1500  the tutorial's finger, news of the connection, a card to be read
+ *  1600 to 1800  what covers everything: the opening, explanations, the result, the end of a connection
+ */
+.table {
+  display: contents;
+}
+/* Covers whatever does not take part in the current question. Cards that do are lifted above it. */
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: 450;
+  background: var(--void);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+/* The numbers on the table count for every decision, so they stay readable: 4.5:1, or 3:1 for the large ones. */
+.soft {
+  opacity: 0.45;
+}
+.strong {
+  opacity: 0.6;
+}
+/* Nothing else counts for the moment. */
+.dark {
+  opacity: 0.78;
+  transition-duration: 420ms;
+}

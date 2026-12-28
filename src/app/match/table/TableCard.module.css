@@ -1,0 +1,172 @@
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  container-type: inline-size;
+  border-radius: var(--card-corner);
+  transform-origin: 50% 50%;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: default;
+}
+/* The shadow of a card in the air. It only shows while the card is up there. */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 5% 3%;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: 0 20px 26px 4px rgb(0 0 0 / 0.62);
+  opacity: 0;
+  pointer-events: none;
+}
+.body {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.8),
+    0 3px 8px rgb(0 0 0 / 0.6);
+}
+.ready,
+.chosen,
+.pile {
+  cursor: pointer;
+}
+.hand,
+.stage,
+.slot {
+  cursor: grab;
+}
+
+/*
+ * What can be used glows in its nation's light, what has been chosen in gold. The glow is a layer of its own, because
+ * it comes and goes with every question: fading it costs nothing, and does not flicker.
+ */
+.body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px var(--glow),
+    0 0 12px 2px color-mix(in srgb, var(--glow) 70%, transparent);
+  opacity: 0;
+  transition: opacity 180ms;
+}
+.ready .body::before,
+.chosen .body::before,
+.guard .body::before {
+  opacity: 1;
+}
+.chosen .body::before {
+  box-shadow:
+    0 0 0 3px var(--pick),
+    0 0 18px 4px color-mix(in srgb, var(--pick) 75%, transparent);
+}
+.stage.chosen .body::before {
+  box-shadow:
+    0 0 0 3px var(--pick),
+    0 0 30px 6px color-mix(in srgb, var(--pick) 60%, transparent);
+}
+.guard .body::before {
+  box-shadow:
+    0 0 0 2px var(--guard),
+    0 0 12px 2px color-mix(in srgb, var(--guard) 60%, transparent);
+}
+.stage .face,
+.slot .face,
+.feature .face {
+  box-shadow: var(--shadow-high);
+}
+.weak .face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--shade);
+}
+.card:focus-visible {
+  --focus-here: none;
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
+}
+
+/* Signs sit on the left edge, the part of a card that stays visible in a crowded hand, below its grade. */
+.sign {
+  position: absolute;
+  top: 44cqw;
+  left: -8cqw;
+  display: grid;
+  place-items: center;
+  width: max(21px, 32cqw);
+  height: max(21px, 32cqw);
+  border-radius: 50%;
+  background: var(--pick-face);
+  color: var(--on-pick);
+  font-size: max(13px, 20cqw);
+  box-shadow:
+    0 0 0 1.5px var(--void),
+    0 2px 6px rgb(0 0 0 / 0.7);
+  transform: rotate(calc(var(--turned, 0) * -1deg));
+}
+.perfect,
+.intercept {
+  background: var(--display-defence);
+  color: var(--ink);
+}
+.drop {
+  background: var(--danger-face);
+  color: var(--ink);
+}
+/* The spark has gone out until the next turn. */
+.used {
+  width: max(15px, 22cqw);
+  height: max(15px, 22cqw);
+  background: rgb(8 10 14 / 0.86);
+  color: var(--ink-3);
+  font-size: max(9px, 14cqw);
+}
+/* Only an offer, until it is taken up. */
+.ready .swap {
+  background: var(--void);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1.5px var(--steel),
+    0 2px 6px rgb(0 0 0 / 0.7);
+}
+.gain {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  font-size: 24cqw;
+  transform: translate(-50%, -50%) rotate(calc(var(--turned, 0) * -1deg));
+  animation: offer 1.4s ease-in-out infinite;
+}
+@keyframes offer {
+  50% {
+    transform: translate(-50%, -58%) rotate(calc(var(--turned, 0) * -1deg)) scale(1.06);
+  }
+}
+/* A lit word on the edge of the card. */
+.state {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  padding: 0.22em 0.5em 0.26em;
+  background: var(--void);
+  color: var(--pick);
+  font-size: max(10px, 12.5cqw);
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 1px var(--pick),
+    0 0 10px color-mix(in srgb, var(--pick) 60%, transparent);
+  transform: translate(-50%, -50%) rotate(calc(var(--turned, 0) * -1deg));
+}

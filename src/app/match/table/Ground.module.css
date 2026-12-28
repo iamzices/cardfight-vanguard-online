@@ -1,0 +1,93 @@
+.ground {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--void);
+}
+.half {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  transition: transform 260ms var(--ease-out);
+}
+.turned {
+  position: absolute;
+  inset: auto 0 0;
+  transform: rotate(180deg);
+}
+.near {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.side {
+  position: relative;
+  overflow: hidden;
+}
+/* The light breathes, very slowly. */
+.lit {
+  position: absolute;
+  inset: 0;
+  animation: breathe 3.4s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.84;
+  }
+}
+/* The mat itself: cloth in the colour of its nation, with an edge of steel. */
+.mat {
+  composes: panel from '../../ui/frame.module.css';
+  --edge: linear-gradient(180deg, color-mix(in oklab, var(--glow) 60%, #59616c) 0, #3a4049 40%, #6d7681 100%);
+  --face: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent) 15%, var(--void)) 0,
+    color-mix(in oklab, var(--accent) 7%, var(--void)) 100%
+  );
+  position: absolute;
+  opacity: 0.82;
+  filter: drop-shadow(0 10px 26px rgb(0 0 0 / 0.55));
+  transform: translateX(-50%);
+}
+/* On the bare table beside it, as large as the half itself. */
+.emblem {
+  position: absolute;
+  top: 4%;
+  width: 30vh;
+  opacity: 0.09;
+  filter: grayscale(0.4);
+}
+/* The half of the player who is waiting lies in the dark. */
+.evening {
+  position: absolute;
+  inset: 0;
+  background: var(--void);
+  opacity: 0;
+  transition: opacity 500ms;
+}
+.dark {
+  opacity: 0.45;
+}
+/* One more damage and it is over. */
+.peril {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(90% 100% at 50% 0, transparent 62%, var(--attack) 128%);
+  opacity: 0;
+  transition: opacity 600ms;
+}
+.last {
+  opacity: 0.4;
+  animation: throb 1.2s ease-in-out infinite alternate;
+}
+@keyframes throb {
+  to {
+    opacity: 0.16;
+  }
+}
+.seam {
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--steel);
+}

@@ -1,0 +1,28 @@
+.row {
+  position: absolute;
+  z-index: 845;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  pointer-events: none;
+}
+/* Yours starts at your plate and grows away from it. */
+.upwards {
+  flex-wrap: wrap-reverse;
+}
+.row > * {
+  pointer-events: auto;
+}
+.card {
+  flex: none;
+  height: var(--height);
+  aspect-ratio: var(--card);
+}
+.more {
+  flex: none;
+  min-width: 40px;
+  height: var(--height);
+  color: var(--ink-2);
+  font-size: 19px;
+}

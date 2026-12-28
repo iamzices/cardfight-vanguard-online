@@ -1,0 +1,75 @@
+.button {
+  composes: key from './frame.module.css';
+  --shadow: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-height: 48px;
+  padding: 0 1.35em;
+  color: var(--ink);
+  font: italic 400 var(--n-m) / 1 var(--font-display);
+  letter-spacing: 0.025em;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  filter: var(--shadow);
+}
+.button > svg {
+  flex: none;
+  font-size: 1.1em;
+}
+.button:active:not(:disabled) {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.55)) brightness(0.82);
+}
+.button:disabled {
+  opacity: 0.5;
+}
+
+.s {
+  --cut: var(--cut-s);
+  min-height: 44px;
+  padding: 0 1.1em;
+  font-size: var(--t-m);
+}
+.l {
+  --cut: var(--cut-l);
+  min-height: 64px;
+  padding: 0 1.5em;
+  font-size: var(--n-xl);
+}
+.square {
+  --give: 0.93;
+  padding: 0;
+  aspect-ratio: 1;
+}
+
+.primary {
+  --edge: var(--accent-edge);
+  --face: var(--accent-face);
+  --lit: var(--accent-high);
+  color: var(--on-accent);
+}
+.danger {
+  --edge: var(--danger-edge);
+  --face: var(--danger-face);
+  --lit: var(--danger-lit);
+  color: #ffffff;
+}
+.button:is([aria-pressed='true'], [data-on]) {
+  color: var(--on-pick);
+}
+.quiet {
+  --face: none;
+  color: inherit;
+  filter: none;
+}
+.quiet::before {
+  background: none;
+}
+/* The one button that matters shines on what is around it. */
+@media (hover: hover) {
+  .primary:hover:not(:disabled, :active) {
+    filter: var(--shadow) drop-shadow(0 0 9px color-mix(in srgb, var(--glow) 50%, transparent));
+  }
+}

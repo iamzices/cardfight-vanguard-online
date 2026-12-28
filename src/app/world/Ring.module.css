@@ -1,0 +1,28 @@
+.ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--glow);
+  opacity: 0.5;
+  transition:
+    opacity var(--normal),
+    color var(--normal);
+}
+.usable {
+  opacity: 1;
+  filter: drop-shadow(0 0 5px var(--glow));
+}
+.chosen {
+  color: var(--pick);
+  opacity: 1;
+  filter: drop-shadow(0 0 6px var(--pick));
+}
+.target {
+  color: var(--attack);
+  opacity: 1;
+  filter: drop-shadow(0 0 7px var(--attack));
+}
+.dim {
+  opacity: 0.2;
+}

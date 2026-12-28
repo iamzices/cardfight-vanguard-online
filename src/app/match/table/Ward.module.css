@@ -1,0 +1,23 @@
+.ward {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 280cqw;
+  max-width: none;
+  overflow: visible;
+  fill: color-mix(in srgb, var(--guard) 20%, transparent);
+  stroke: var(--guard);
+  stroke-width: 0.7;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  /* It has only just closed, in light. */
+  animation:
+    var(--appearing) calc(500ms * var(--pace, 1)) calc(420ms * var(--pace, 1)) backwards,
+    breathe 2.6s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from {
+    fill-opacity: 0.5;
+    stroke-opacity: 0.55;
+  }
+}

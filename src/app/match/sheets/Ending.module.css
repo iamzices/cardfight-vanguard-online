@@ -1,0 +1,248 @@
+.ending {
+  position: absolute;
+  inset: 0;
+  z-index: 1700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-5) var(--s-7);
+  padding: var(--s-5);
+  overflow-y: auto;
+  background: var(--void);
+  color: var(--ink);
+  animation: var(--appearing) 420ms ease-out;
+}
+.striker {
+  position: relative;
+  width: min(42.5vh, 34vw);
+  aspect-ratio: var(--card);
+}
+/* The circle it stands on, turning slowly. */
+.striker > .ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 112vh;
+  max-width: none;
+  height: 112vh;
+  margin: -56vh;
+  color: var(--glow);
+  opacity: 0.3;
+  animation:
+    var(--appearing) 900ms 300ms ease-out backwards,
+    turn 90s linear infinite;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 40px var(--glow));
+}
+.card > div {
+  animation: sway 7s 900ms ease-in-out infinite;
+}
+.lost .card {
+  filter: drop-shadow(0 0 30px color-mix(in srgb, var(--glow) 45%, transparent)) saturate(0.75)
+    brightness(0.86);
+}
+.words {
+  position: relative;
+  display: grid;
+  gap: clamp(14px, 2.8vh, 28px);
+}
+.title {
+  /* Slanted letters and tails lean over the edge of their box, which would cut off their colour. */
+  margin-bottom: -0.14em;
+  width: max-content;
+  margin-left: -0.05em;
+  padding: 0 0.22em 0.14em 0.04em;
+  font-size: clamp(64px, min(20vh, 12vw), 190px);
+  line-height: 0.95;
+  text-shadow: 0 0 44px var(--glow);
+  animation: slam 380ms 260ms cubic-bezier(0.2, 1.3, 0.35, 1) backwards;
+}
+.practice {
+  color: var(--ink-2);
+  font-size: var(--t-l);
+}
+/* Gold, and a gleam that runs across it once. */
+.won .title {
+  background:
+    linear-gradient(112deg, transparent 42%, #ffffff 50%, transparent 58%) 130% 0 / 260% 100% no-repeat,
+    var(--pick-face);
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--pick) 70%, transparent));
+  animation:
+    slam 380ms 260ms cubic-bezier(0.2, 1.3, 0.35, 1) backwards,
+    gleam 1100ms 760ms ease-in-out both;
+}
+.lost .title {
+  color: var(--ink-3);
+  text-shadow: none;
+  --from: 0 -24px;
+  animation: var(--arriving) 900ms 200ms var(--ease-out) backwards;
+}
+.moral {
+  font-size: 19px;
+}
+/* You on the left, your opponent on the right, and between them how long it took. */
+.duel {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.player {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: start;
+  gap: var(--s-2) 10px;
+}
+.player:last-child {
+  direction: rtl;
+}
+.portrait {
+  width: 56px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--accent);
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+.portrait > div {
+  height: auto;
+  aspect-ratio: var(--card);
+  border-radius: 0;
+  transform: translateY(-9%);
+}
+.damage {
+  direction: ltr;
+  font-size: 30px;
+}
+.triggers {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: span 2;
+  gap: var(--s-1);
+  min-height: 1em;
+  font-size: 21px;
+}
+.turn {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  padding-top: 5px;
+  font-size: 30px;
+  line-height: 0.95;
+}
+.turn :global(.label) {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* Narrow enough for a phone to have all but the first in one row. */
+.actions > * {
+  flex: 1 1 auto;
+  padding-inline: var(--s-3);
+}
+.actions > :first-child {
+  flex-basis: 100%;
+}
+/* What to do next waits until it has been said who has won, but not for long. */
+.moral,
+.duel,
+.actions > * {
+  --from: 0 16px;
+  animation: var(--arriving) 340ms 620ms var(--ease-out) backwards;
+}
+.actions > * {
+  animation-delay: 700ms;
+}
+.actions > :nth-child(2) {
+  animation-delay: 760ms;
+}
+.actions > :nth-child(n + 3) {
+  animation-delay: 820ms;
+}
+.back {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 1700;
+  transform: translateX(-50%);
+}
+@media (max-aspect-ratio: 1) {
+  .ending {
+    gap: 18px;
+  }
+  /* All else takes 380 pixels, and has to be on the screen as well. */
+  .striker {
+    width: min(34vh, 62vw, (100vh - 380px) * var(--card));
+  }
+  .striker > .ring {
+    width: 130vw;
+    height: 130vw;
+    margin: -65vw;
+  }
+  .words {
+    justify-items: center;
+    width: min(100%, 440px);
+  }
+  .duel,
+  .actions {
+    width: 100%;
+  }
+  .duel {
+    gap: var(--s-2);
+  }
+  .portrait {
+    width: 46px;
+  }
+  .damage {
+    font-size: 24px;
+  }
+  .turn {
+    padding-top: 2px;
+    font-size: 26px;
+  }
+  .title {
+    font-size: clamp(56px, 13vh, 120px);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* It hangs in the air. */
+@keyframes sway {
+  0%,
+  100% {
+    transform: perspective(1100px) rotateY(0) rotateX(0);
+  }
+  25% {
+    transform: perspective(1100px) rotateY(7deg) rotateX(2deg) translateY(-5px);
+  }
+  75% {
+    transform: perspective(1100px) rotateY(-7deg) rotateX(-2deg) translateY(5px);
+  }
+}
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+@keyframes gleam {
+  to {
+    background-position:
+      -60% 0,
+      0 0;
+  }
+}

@@ -1,0 +1,242 @@
+.screen {
+  position: relative;
+  display: grid;
+  grid-template:
+    'title nations' auto
+    'shelf shelf' 1fr
+    'sheet sheet' auto
+    / 1fr auto;
+  align-items: center;
+  min-height: var(--page-height);
+  padding-top: calc(var(--bar-height) + var(--s-2));
+  overflow: clip;
+}
+.title,
+.nations,
+.shelf {
+  position: relative;
+}
+.title {
+  --from: -40px 0;
+  z-index: 1;
+  grid-area: title;
+  padding-left: var(--gutter);
+  font-size: var(--n-xxl);
+  line-height: 1;
+  animation: var(--arrive);
+}
+.nations {
+  grid-area: nations;
+  display: flex;
+  gap: var(--s-1);
+  padding-right: calc(var(--gutter) - 10px);
+}
+.nation {
+  --give: 0.88;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 10px;
+  animation: var(--kindle);
+  animation-delay: calc(var(--nth) * 30ms);
+}
+@media (hover: hover) {
+  .nation:hover:not(:active) {
+    scale: 1.16;
+  }
+}
+.nation[aria-current] {
+  filter: drop-shadow(0 0 6px var(--glow));
+}
+
+.shelf {
+  --gap: clamp(var(--s-2), 1.1vw, var(--s-4));
+  /* As large as fits, with some room for the circle of the chosen deck. */
+  --width: calc((100vw - 2 * var(--gutter) - (var(--columns) - 1) * var(--gap)) / (var(--columns) + 1));
+  --height: calc((var(--page-height) - 400px) / (var(--rows) + 0.3) / 1.458 - var(--gap));
+  --cover: clamp(64px, min(var(--width), var(--height)), 220px);
+  grid-area: shelf;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), var(--cover));
+  justify-content: center;
+  align-content: center;
+  gap: var(--gap);
+  padding: calc(var(--cover) * 0.3) var(--gutter);
+}
+/* Its decks stand on the shelf themselves, beside the place for a new one. */
+.decks {
+  display: contents;
+}
+.deck {
+  position: relative;
+  width: var(--cover);
+}
+/* One after the other, however many there are. */
+.deck,
+.build {
+  animation: var(--arrive);
+  animation-delay: calc(var(--nth) / (var(--columns) * var(--rows)) * 180ms);
+  transition:
+    translate var(--normal) var(--ease-out),
+    scale var(--normal) var(--ease-spring),
+    filter var(--fast);
+}
+.cover {
+  position: relative;
+  box-shadow: var(--shadow-low);
+  filter: brightness(0.8);
+  transition:
+    transform var(--normal) var(--ease-out),
+    filter var(--normal);
+}
+@media (hover: hover) {
+  .deck:hover .cover {
+    filter: none;
+  }
+}
+.deck[aria-selected='true'] {
+  z-index: 1;
+}
+.deck[aria-selected='true'] .cover {
+  filter: none;
+  transform: scale(1.3);
+}
+.deck:focus-visible {
+  --focus-here: none;
+}
+.deck:focus-visible .cover {
+  border-image: var(--focus);
+}
+/* The circle the chosen deck stands in. */
+.ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 236%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  animation: var(--kindle);
+  pointer-events: none;
+}
+.build {
+  composes: key from '../ui/frame.module.css';
+  display: grid;
+  place-items: center;
+  width: var(--cover);
+  aspect-ratio: var(--card);
+  color: var(--ink-2);
+  font-size: var(--n-xxl);
+  text-decoration: none;
+}
+
+/* On upright and on small screens the shelf scrolls sideways and holds the chosen deck in the middle. */
+@media (max-aspect-ratio: 1 / 1), (max-width: 720px), (max-height: 560px) {
+  .shelf {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+    overflow-x: auto;
+    padding: var(--s-5) calc(50% - var(--cover) / 2);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .deck {
+    flex: none;
+    scroll-snap-align: center;
+  }
+  .deck .cover {
+    transform: scale(0.74);
+  }
+  .deck[aria-selected='true'] .cover {
+    transform: none;
+  }
+  .ring {
+    width: 170%;
+  }
+  .build {
+    flex: none;
+    transform: scale(0.74);
+  }
+}
+@media (max-aspect-ratio: 1 / 1) {
+  .screen {
+    grid-template:
+      'nations' auto
+      'title' auto
+      'shelf' 1fr
+      'sheet' auto
+      / minmax(0, 1fr);
+  }
+  .title {
+    justify-self: center;
+    padding: 0;
+    font-size: min(clamp(1.5rem, 4.4vw, 2.25rem), 8vw);
+  }
+  .nations {
+    justify-content: space-between;
+    padding: 0 calc(var(--gutter) - var(--s-2));
+  }
+  /* As large as the rest of the screen allows, so that the way to play is never out of sight. */
+  .shelf {
+    --cover: clamp(104px, calc((100dvh - var(--bar-height) - 520px) / 1.458), 52vw);
+  }
+}
+/* Held sideways, it has the chosen deck explained beside it. */
+@media (max-height: 560px) and (min-aspect-ratio: 1 / 1) {
+  .screen {
+    grid-template:
+      'title sheet' auto
+      'nations sheet' auto
+      'shelf sheet' 1fr
+      / minmax(0, 1fr) minmax(320px, 44%);
+    padding-top: max(var(--bar-height), var(--s-2));
+  }
+  .title {
+    padding-top: var(--s-1);
+    font-size: var(--n-l);
+  }
+  .nations {
+    padding: 0 0 0 calc(var(--gutter) - 10px);
+  }
+  .shelf {
+    --cover: clamp(64px, calc((var(--page-height) - var(--bar-height) - 150px) / 1.458), 180px);
+    padding-block: 0;
+  }
+}
+/* On phones the nation stands beside the title, which leaves the height to the decks. */
+@media (max-width: 720px) and (max-aspect-ratio: 1 / 1) {
+  .screen {
+    grid-template:
+      'nations' auto
+      'shelf' 1fr
+      'sheet' auto
+      / minmax(0, 1fr);
+    padding-top: var(--bar-height);
+  }
+  .title {
+    position: absolute;
+    top: 0;
+    right: var(--gutter);
+    display: flex;
+    align-items: center;
+    height: var(--bar-height);
+    font-size: min(var(--n-m), 4.4vw);
+  }
+}
+/* Held sideways, only the left half has the title above it. */
+@media (max-width: 720px) and (min-aspect-ratio: 1 / 1) {
+  .screen > :last-child {
+    margin-top: calc(var(--s-2) - var(--bar-height));
+  }
+}
+@media (max-width: 720px) and (max-height: 700px) {
+  .shelf {
+    padding-block: var(--s-2);
+  }
+  .ring {
+    width: 158%;
+  }
+}
