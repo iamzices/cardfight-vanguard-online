@@ -341,7 +341,7 @@ define('state', [
   ),
   say(
     "when this unit would attack a rear-guard, it battles all of your opponent's units in the same column as that unit",
-    (): State => (c) => c.flag(c.self, 'attacksRearColumn'),
+    (): State => (c) => c.flag(c.self, 'attacksColumnOfRear'),
   ),
 ]);
 define('clause', [

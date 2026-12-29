@@ -134,6 +134,21 @@ test('a unit that cannot attack from the front row stays out of battles there', 
   expect(t.ids(t.expect('battle').attackers.map(({ uid }) => uid))).toEqual([G3]);
 });
 
+describe('a unit that attacks a rear-guard battles the units in the same column as well', () => {
+  const battled = (t: Scenario): string[] => t.ids(t.match.game.s.battle!.targets).toSorted();
+  const opp = { V: G3, FL: G1, BL: G2, BC: G1, hand: [G1] };
+
+  test.each([
+    ['the vanguard among them: Dragritter, Sahlih', 'BC', [G1, G3]],
+    ['but nothing else when it attacks the vanguard: Sahlih', 'V', [G3]],
+  ] as const)('%s', (_, target, units) => {
+    // Flame Dragon Bombardment, which opens the back row
+    const ORDER = 'D-BT02/067';
+    const me = { V: G3, FL: 'DZ-BT16/075', hand: [ORDER], damage: 2 };
+    expect(battled(scenario({ me, opp }).play(ORDER).battle().yes().attack('FL', target))).toEqual(units);
+  });
+});
+
 describe('units that cannot be moved', () => {
   const TRIUMPH = card([], { grade: 3, name: 'Triumph Dragon' });
   const [RASHAD, HOLLY] = ['DZ-BT04/069', 'D-PR/109'];

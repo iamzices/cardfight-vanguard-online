@@ -143,6 +143,7 @@ export type Flag =
   | 'attacksIntoBack' // units in the back row as well
   | 'attacksDownColumn' // the unit in the back row of its own column as well
   | 'attacksRearColumn' // attacking a rear-guard, battles all rear-guards of its column
+  | 'attacksColumnOfRear' // attacking a rear-guard, battles every unit in its column
   | 'attacksThree' // may battle up to three units, in either row
   | 'attacksVanguardAndFront' // the vanguard, and a unit on one front row circle of the player's choice
   | 'attacksVanguardAndTwo' // the vanguard, and the units on two circles of the player's choice

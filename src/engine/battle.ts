@@ -241,7 +241,7 @@ function* attackedWith(g: Game, side: Side, attacker: number, target: number): F
   const isRear = target !== g.vanguard(other(side));
   if (isRear && g.has(attacker, 'attacksFrontRears'))
     return [target, ...g.rearsOf(other(side)).filter((u) => u !== target && isFront(g.card(u).circle!))];
-  if (g.has(attacker, 'attacksColumn'))
+  if (g.has(attacker, 'attacksColumn') || (isRear && g.has(attacker, 'attacksColumnOfRear')))
     return [target, ...g.sameColumn(target).filter((u) => opposing.includes(u))];
   if (isRear && g.has(attacker, 'attacksRearColumn'))
     return [target, ...g.sameColumn(target).filter((u) => g.rearsOf(other(side)).includes(u))];
