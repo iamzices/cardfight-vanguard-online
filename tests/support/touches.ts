@@ -153,6 +153,7 @@ class Referee {
       const isUntouched =
         game.attackPower() - gained === attack &&
         game.defencePower(target) === total &&
+        game.has(target, 'cannotBeHit') === untouchable &&
         battle.drivesDone === checks;
       if (!isUntouched || !battle.targets.includes(target)) continue;
       this.compared++;
