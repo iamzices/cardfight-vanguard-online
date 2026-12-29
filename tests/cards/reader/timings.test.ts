@@ -180,6 +180,36 @@ test('the top of the deck is not its bottom: Cowlina and Sylphia', () => {
   ]);
 });
 
+describe('"at the end of the battle this unit boosted a …" asks what it boosted, even if that has left', () => {
+  test('a rear-guard that is retired in the battle: Wearbolt Dragon', () => {
+    const WEARBOLT = 'DZ-SS08/021';
+    const mortal = card([auto(when.attacks('RC'), (c) => void c.retire(c.self))]);
+    const asked = [G2, mortal].map((FL) => {
+      const me = { V: card([], { grade: 3, name: 'Triumph Dragon' }), FL, BL: WEARBOLT, FR: G2, soul: 1 };
+      const t = scenario({ phase: 'battle', me, opp: { V: G3 } }).attack('FL', 'V', true);
+      return [asker(t.noGuard()), t.me.at('FL')];
+    });
+    expect(asked).toEqual([
+      [WEARBOLT, G2],
+      [WEARBOLT, null],
+    ]);
+  });
+  test('a vanguard over which another one is ridden: Lavamane Wyvern', () => {
+    const LAVAMANE = 'D-BT07/033';
+    const vanguard = (name: string): string =>
+      card([auto(when.attacks('VC'), (c) => c.ride(c.hand()[0]!))], { grade: 3, name });
+    const asked = ['Nirvana', 'Triumph Dragon'].map((name) => {
+      const me = { V: vanguard(name), BC: LAVAMANE, FL: G2, under: { FL: [G1] }, hand: [G3] };
+      const t = scenario({ phase: 'battle', me, opp: { V: G3 } }).attack('V', 'V', true);
+      return [t.me.at('V'), asker(t.noGuard())];
+    });
+    expect(asked).toEqual([
+      [G3, LAVAMANE],
+      [G3, null],
+    ]);
+  });
+});
+
 // "When a set order you played from hand is put into order zone", "when your … is played from hand and put into …"
 test.each(['DZ-BT09/009', 'DZ-BT11/045'])('%s comes back for no order played from the drop zone', (id) => {
   const [JUSTINA, SPRINGS] = ['DZ-BT02/021', 'DZ-BT06/050'];

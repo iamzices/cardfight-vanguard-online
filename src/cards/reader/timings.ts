@@ -28,6 +28,16 @@ export const isOne = (c: Query, uid: number, { rank, which }: Units, whose: 'me'
 /** Whether a card that is attacked was such a unit. It may have been retired since. */
 export const wasTarget = (c: Query, uid: number, { rank, which }: Units): boolean =>
   (rank === 'units' || (rank === 'vanguard') === (uid === c.oppVg)) && c.is(uid, which(c, none));
+/** Whether a unit that attacked this turn was such a unit. It may have left since. */
+const wasAttacker = (c: Query, uid: number, { rank, which }: Units): boolean =>
+  c.past(
+    'attacked',
+    (e, then) =>
+      e.uid === uid &&
+      e.side === c.me &&
+      (rank === 'units' || (rank === 'vanguard') === (e.circle === 'V')) &&
+      then.is(which(c, none)),
+  ).length > 0;
 /** Whether a unit was ridden, by the player or by an ability. */
 export const wasRidden = (e: EventOf<'placed'>): boolean => ['ride', 'superiorRide'].includes(e.how);
 /** Whether a unit was such a one. It may have left its circle already, as when it was retired. */
@@ -456,7 +466,7 @@ define('event', [
       'battleEnded',
       false,
       'RC',
-      (e, c) => e.boosters.includes(c.self) && c.g.tookPart(c.self) && isOne(c, e.uid, unit, 'me'),
+      (e, c) => e.boosters.includes(c.self) && c.g.tookPart(c.self) && wasAttacker(c, e.uid, unit),
     ),
   ),
   say('at the end of the battle this unit attacked or boosted', () =>
