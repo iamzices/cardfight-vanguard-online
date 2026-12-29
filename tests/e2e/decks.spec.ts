@@ -72,6 +72,15 @@ test('arrow keys go on through the cards to choose from, even in front of a deck
   expect(names.size).toBe(6);
 });
 
+test('the cards to choose from go on as far as one scrolls', async ({ page }) => {
+  await page.goto('/build/overlord');
+  await page.getByRole('list', { name: 'Toshiki Kai' }).getByRole('listitem').first().hover();
+  await page.mouse.wheel(0, 100_000);
+  const last = page.getByRole('list', { name: 'Other vanguards' }).getByRole('listitem').last();
+  await expect(last).toBeInViewport();
+  expect(await last.getAttribute('aria-posinset')).toBe(await last.getAttribute('aria-setsize'));
+});
+
 test('a ready-made deck becomes a copy with the first change, which loses nothing else', async ({ page }) => {
   const { name } = starterDeck('overlord')!;
   await page.goto('/deck/overlord');

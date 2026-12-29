@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import type { CardDef } from '#engine';
 import { RATIO } from '../cards/art.ts';
 import styles from './CardGrid.module.css';
@@ -17,8 +17,8 @@ interface CardGridProps {
   min: number;
   /** Height kept free under every card for its caption, at the usual size of letters. */
   caption: number;
-  /** The element that scrolls, when it is not the page itself. */
-  scroller?: RefObject<HTMLElement | null>;
+  /** The element that scrolls, when it is not the page itself. `null` until it is there. */
+  scroller?: HTMLElement | null;
   children: (card: CardDef) => ReactNode;
 }
 
@@ -40,12 +40,11 @@ export function CardGrid({ label, groups, min, caption, scroller, children }: Ca
 
   useLayoutEffect(() => {
     const grid = ref.current!;
-    const outer = scroller?.current ?? null;
     const measure = (): void => {
       setWidth(grid.clientWidth);
       setLetters(Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16);
-      const visible = outer?.clientHeight ?? window.innerHeight;
-      const hidden = (outer?.getBoundingClientRect().top ?? 0) - grid.getBoundingClientRect().top;
+      const visible = scroller?.clientHeight ?? window.innerHeight;
+      const hidden = (scroller?.getBoundingClientRect().top ?? 0) - grid.getBoundingClientRect().top;
       // Coarse steps, so that most scrolling does not render anything.
       const step = visible / 4;
       const from = Math.floor((hidden - visible * MARGIN) / step) * step;
@@ -55,7 +54,7 @@ export function CardGrid({ label, groups, min, caption, scroller, children }: Ca
     measure();
     const resized = new ResizeObserver(measure);
     resized.observe(grid);
-    const target = outer ?? window;
+    const target = scroller ?? window;
     target.addEventListener('scroll', measure, { passive: true });
     window.addEventListener('resize', measure);
     return () => {

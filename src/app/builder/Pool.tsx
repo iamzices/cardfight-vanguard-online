@@ -32,7 +32,8 @@ interface PoolProps {
 /** The cards a deck can be built from, the ones that suit it best first. */
 export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, drag }: PoolProps) {
   const small = useMedia(SMALL);
-  const scroller = useRef<HTMLDivElement>(null);
+  // As state and not as a ref, because the grid inside is there before the element around it.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [chosen, setFilters] = useState<CardFilters>({ ...NO_FILTERS, nation: deck.nation });
   const filters = useMemo<CardFilters>(
     () => (picking === null ? chosen : { ...chosen, grades: [picking], type: null, trigger: null }),
@@ -45,7 +46,7 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
     if (picking === null || !isSettled) setFilters(next);
     else setFilters({ ...next, grades: chosen.grades, type: chosen.type, trigger: chosen.trigger });
     if (picking !== null && !isSettled) onStopPicking();
-    scroller.current?.scrollTo({ top: 0 });
+    scroller?.scrollTo({ top: 0 });
   };
   const deferred = useDeferredValue(filters);
   const line = vanguardOf(deck)?.lines[0];
@@ -91,7 +92,7 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
         )}
       </CardGrid>
     ),
-    [groups, small, deck, picking, waiting, handle, wasDrag],
+    [groups, small, deck, picking, waiting, handle, wasDrag, scroller],
   );
 
   return (
@@ -104,7 +105,7 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
           </Button>
         )}
       </div>
-      <div className={styles.cards} ref={scroller}>
+      <div className={styles.cards} ref={setScroller}>
         {found.cards.length + found.mentions.length === 0 ? (
           <NothingFound onClear={() => setFilters({ ...NO_FILTERS, nation: deck.nation })} />
         ) : (
