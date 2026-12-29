@@ -766,7 +766,7 @@ define('happening', [
   ),
   say('revealed from the deck and put into hand{hows}', ({ hows }) =>
     more(
-      on('moved', true, 'anywhere', (e) => e.from === 'deck' && e.to === 'hand'),
+      on('moved', true, 'anywhere', (e) => e.from === 'deck' && e.to === 'hand' && !e.drawn),
       hows,
     ),
   ),

@@ -106,6 +106,28 @@ test('"when this unit is retired from front row (RC)" asks where it was: Badacoh
   expect(asked).toEqual([BADACOHEFTY, null]);
 });
 
+test('a card that is drawn is not "revealed from deck and put into hand": Cead Mile Failte', () => {
+  const FAILTE = 'DZ-BT10/062';
+  const named = { grade: 3, name: 'One Who Arrived at Paradise' };
+  const asked = [
+    card([act('VC', {}, (c) => void c.draw())], named),
+    card(
+      [
+        act('VC', {}, (c) =>
+          c.search({ filter: { name: 'Abloom in Paradise, Cead Mile Failte' }, into: 'hand' }),
+        ),
+      ],
+      named,
+    ),
+  ].map((vanguard) => {
+    const t = scenario({ me: { V: vanguard, deck: [FAILTE, G1, G2] } }).act('V');
+    if (t.asking.kind === 'cards') t.pick(FAILTE);
+    expect(t.me.zone('hand')).toEqual([FAILTE]);
+    return asker(t);
+  });
+  expect(asked).toEqual([null, FAILTE]);
+});
+
 // "When a set order you played from hand is put into order zone", "when your … is played from hand and put into …"
 test.each(['DZ-BT09/009', 'DZ-BT11/045'])('%s comes back for no order played from the drop zone', (id) => {
   const [JUSTINA, SPRINGS] = ['DZ-BT02/021', 'DZ-BT06/050'];
