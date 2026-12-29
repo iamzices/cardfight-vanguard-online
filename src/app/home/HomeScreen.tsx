@@ -6,8 +6,7 @@ import { RideLine } from '../decks/RideLine.tsx';
 import { Page } from '../page/Page.tsx';
 import { Title } from '../page/Title.tsx';
 import { anyOf } from '../state/anyOf.ts';
-import { canContinue, continueMatch, playLesson, useMatches } from '../state/match.ts';
-import { isNewPlayer, usePlayer } from '../state/player.ts';
+import { canContinue, continueMatch, useMatches } from '../state/match.ts';
 import { href } from '../state/router.ts';
 import { Button, ButtonLink } from '../ui/Button.tsx';
 import { SwapIcon } from '../ui/icons.tsx';
@@ -23,7 +22,6 @@ const deck = anyOf(STARTER_DECKS)!;
 
 /** The poster: the deck that is about to be played, and the ways in. */
 export function HomeScreen() {
-  const isNew = usePlayer(isNewPlayer);
   const unfinished = useMatches(canContinue);
   const picture = useRef<HTMLDivElement>(null);
   useLean(picture);
@@ -69,11 +67,6 @@ export function HomeScreen() {
           Play VS Computer
         </ButtonLink>
         <FriendLink deck={deck} size="l" />
-        {isNew && !unfinished && (
-          <Button size="l" onClick={() => playLesson()}>
-            Start tutorial
-          </Button>
-        )}
       </div>
     </Page>
   );

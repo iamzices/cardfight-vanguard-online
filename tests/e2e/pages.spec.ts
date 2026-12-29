@@ -1,5 +1,6 @@
 /** Moving through the pages, as far as only a real browser can tell. */
 import { expect, type Page, test } from '@playwright/test';
+import { drawHands } from './opening.ts';
 
 const linkTo = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });
@@ -32,15 +33,15 @@ for (const [width, height] of [
     const first = await placeOf(page, '#root > img');
     await page.unroute('**/*.js');
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Start tutorial' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Play VS Computer' })).toBeVisible();
     await expect(page.locator('#root > img')).toHaveCount(0);
     await expect.poll(() => placeOf(page, 'h1 img')).toEqual(first);
-    // Whoever has played before is not offered the tutorial, and has one button less.
-    const player = JSON.stringify({ state: { matches: 1 }, version: 1 });
-    await page.evaluate((played) => localStorage.setItem('vanguard.player', played), player);
-    await page.reload();
-    await expect(page.getByRole('link', { name: 'Play VS Computer' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Start tutorial' })).toHaveCount(0);
+    // Whoever has a match to go on with has one button more.
+    await page.goto('/versus/overlord');
+    await page.getByRole('button', { name: 'Start' }).click();
+    await drawHands(page);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
     await expect.poll(() => placeOf(page, 'h1 img')).toEqual(first);
   });
 
@@ -53,7 +54,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     const circle = linkTo(page, 'Play');
     for (const [address, lowest] of [
-      ['/', 'Start tutorial'],
+      ['/', 'Play VS Friend'],
       ['/play/stoicheia', 'Deck list'],
       ['/about', 'cardfight-vanguard-online'],
     ] as const) {
@@ -100,10 +101,10 @@ for (const [width, height] of [
     expect(places.size).toBe(1);
   });
 
-test('the homepage offers the computer first, then a friend, then the tutorial', async ({ page }) => {
+test('the homepage offers the computer first, then a friend', async ({ page }) => {
   await page.goto('/');
-  const ways = page.getByRole('main').getByText(/^(Play VS|Start)/);
-  await expect(ways).toHaveText(['Play VS Computer', 'Play VS Friend', 'Start tutorial']);
+  const ways = page.getByRole('main').getByText(/^Play VS/);
+  await expect(ways).toHaveText(['Play VS Computer', 'Play VS Friend']);
 });
 
 test('both ways to play from the homepage take the deck it shows', async ({ page }) => {

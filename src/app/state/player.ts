@@ -56,5 +56,3 @@ export function countMatch(): void {
 
 /** This is their first real match, or the way into it, and it has not got far yet. */
 export const needsHints = ({ matches, hinted }: Player): boolean => matches <= 1 && !hinted;
-/** Nobody has played here yet: offer the tutorial. */
-export const isNewPlayer = (player: Player): boolean => player.matches === 0 && !player.lessonDone;
