@@ -361,14 +361,16 @@ define('step', [
     *run(c, s): Flow {
       const { to, open } = spot(c) ?? {};
       for (const uid of them.of(c, s)) {
+        const whose = c.card(uid).side === c.me ? 'me' : 'opp';
+        const free = whose === 'me' ? c.open() : c.oppOpen();
         const circles = REAR_CIRCLES.filter(
           (circle) =>
             circle !== c.card(uid).circle &&
-            (!open || c.open().includes(circle)) &&
+            (!open || free.includes(circle)) &&
             (Array.isArray(to) ? to.includes(circle) : !to || isFront(circle) === (to === 'front')),
         );
         const circle = circles.length
-          ? yield* c.chooseCircle('me', 'Move it to which circle?', circles)
+          ? yield* c.chooseCircle(whose, 'Move it to which circle?', circles)
           : null;
         if (circle) c.shift(uid, circle);
         s.it = [uid];

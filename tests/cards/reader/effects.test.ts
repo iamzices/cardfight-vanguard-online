@@ -187,3 +187,27 @@ describe.each([
     expect(t.endTurn().me.zone('hand')).toEqual([G2]);
   });
 });
+
+describe("a unit of the opponent's moves to a circle that is open on the opponent's side", () => {
+  const CONFLICT = 'DZ-BT15/069';
+  test.each([
+    ['although the same one is taken on yours', { FL: G1 }, { FR: G1 }, [G2, G1]],
+    ['but does not trade places with another unit', {}, { FL: G1, FR: G1 }, [G1, G1]],
+  ])('%s: Conflict Dragon', (_, mine, theirs, front) => {
+    const me = { V: 'DZ-BT12/002', FR: CONFLICT, ...mine };
+    const t = scenario({ me, opp: { BL: G2, ...theirs } })
+      .act('FR')
+      .until('main');
+    expect([t.opp.at('FL'), t.opp.at('FR')]).toEqual(front);
+  });
+  test('which the player of the ability chooses: Wolvrica', () => {
+    const WOLVRICA = 'DZ-LBT02/066';
+    const me = { V: G3, hand: [WOLVRICA], damage: 1 };
+    const t = scenario({ me, opp: { FL: G2, BL: G1, BR: G1 } })
+      .call(WOLVRICA, 'FR')
+      .yes();
+    const { side, of, circles } = t.expect('circle');
+    expect([side, of, circles]).toEqual([0, 1, ['FR', 'BC']]);
+    expect(t.to('BC').opp.at('BC')).toBe(G2);
+  });
+});
