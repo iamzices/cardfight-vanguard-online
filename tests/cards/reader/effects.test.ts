@@ -251,3 +251,29 @@ test.each([
   t.endTurn();
   expect(game.grade(card!)).toBe(grade - 1);
 });
+
+describe('a card that has moved on is not the retired or discarded one any more', () => {
+  test('Jewel Blaze Orb of Regeneration does not take a retired card out of soul', () => {
+    // Lucca: "When this unit is retired from (RC) …, you may put this card into soul."
+    const [ORB, LUCCA] = ['DZ-BT12/077', 'D-LBT04/040'];
+    const taken = ['soul', 'hand'].map((into) => {
+      const me = { V: 'D-LTD01/001', FL: LUCCA, energy: 3, order: [ORB] };
+      const t = scenario({ active: 'opp', me, opp: { V: 'D-BT01/002', FL: G1, FR: G1 } }).act('V');
+      t.first(into === 'soul' ? LUCCA : ORB).yes();
+      if (t.asking.kind === 'option') t.yes();
+      return [t.me.zone('soul'), t.me.zone('hand')];
+    });
+    expect(taken).toEqual([
+      [[LUCCA], []],
+      [[], [LUCCA]],
+    ]);
+  });
+  test('Brilliant Dragon, Bradiark does not take a discarded card out of soul', () => {
+    // Torino Scale Dragon: "When this card is discarded from hand …, you may put this card into soul."
+    const TORINO = 'DZ-BT17/024';
+    const me = { FL: 'DZ-BT03/065', FR: 'DZ-SS01/008', hand: [TORINO], soul: [G1], energy: 3 };
+    const t = scenario({ me }).act('FL').first(TORINO).yes();
+    if (t.asking.kind === 'option') t.yes();
+    expect([t.me.zone('soul').includes(TORINO), t.me.zone('hand').includes(TORINO)]).toEqual([true, false]);
+  });
+});

@@ -4,7 +4,7 @@ import type { Ctx } from '#engine/ctx.ts';
 import type { Flow } from '#engine/questions.ts';
 import type { Stats } from '#engine/state.ts';
 import { columnOf, isFront, REAR_CIRCLES, type RearCircle, type Until } from '#engine/types.ts';
-import { allOf, both, unitsOf } from './cards.ts';
+import { allOf, both, stillThere, unitsOf } from './cards.ts';
 import { justNow } from './conditions.ts';
 import { giving } from './gifts.ts';
 import { define, say } from './phrases.ts';
@@ -647,15 +647,10 @@ define('some', [
     whose: 'opp' as const,
     of: (c) => (c.battle ? [c.battle.attacker] : []),
   })),
-  say('that retired card', () => ({
+  say('<that retired card|one of those retired cards>', () => ({
     quantity: { n: 1 },
     whose: 'me' as const,
-    of: (_, s) => s.about,
-  })),
-  say('one of those retired cards', () => ({
-    quantity: { n: 1 },
-    whose: 'me' as const,
-    of: (_, s) => s.about,
+    of: (c, s) => stillThere(c, s.about, 'retired'),
   })),
   say('one of the units [stand]', () => ({
     quantity: { n: 1 },

@@ -892,11 +892,13 @@ define('some', [
     whose: 'me' as const,
     of: (c: Query, s: Scene) => s.about.filter((uid) => c.under(uid).includes(c.self)),
   })),
-  say('{quantity} of the <discarded|retired|called> cards', ({ quantity }) => ({
-    quantity,
-    whose: 'me' as const,
-    of: (_: Query, s: Scene) => s.it,
-  })),
+  ...(['discarded', 'retired', 'called'] as const).map((done) =>
+    say(`{quantity} of the ${done} cards` as '{quantity}', ({ quantity }) => ({
+      quantity,
+      whose: 'me' as const,
+      of: (c: Query, s: Scene) => stillThere(c, s.it, done),
+    })),
+  ),
   ...(['name', 'grade'] as const).map((distinct) =>
     say(
       `{quantity} {card}< each|> with different ${distinct === 'name' ? '<card name|card names>' : 'grades'} from {place}` as '{quantity}{card}{place}',
@@ -927,6 +929,9 @@ export const allOf =
   };
 /** Cards that something is done to. */
 const cards = (whose: 'me' | 'opp', of: Cards) => () => ({ whose, of });
+/** "One of the discarded cards": once a card has moved on, it is another one. */
+export const stillThere = (c: Query, uids: number[], done: 'discarded' | 'retired' | 'called'): number[] =>
+  uids.filter((uid) => (done === 'called' ? c.onField(uid) : c.card(uid).zone === 'drop'));
 /** Words that say of a card what has been done to it. */
 export const PARTICIPLES: [string, Deed][] = [
   ['called', 'call'],
