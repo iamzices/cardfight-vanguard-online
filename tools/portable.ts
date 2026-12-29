@@ -32,6 +32,11 @@ export function portable(): Plugin {
     configResolved(config) {
       publicDir = config.publicDir;
     },
+    // A file that the page links to is not built into the styles that use it as well.
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) => html.replace(/\s*<link rel="preload" [^>]*>/g, ''),
+    },
     transform(code) {
       const files: string[] = [];
       const changed = code.replace(NEW_WORKER, (_, file) => `new InlineWorker${files.push(file)}()`);
