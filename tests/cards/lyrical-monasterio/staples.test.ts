@@ -193,3 +193,10 @@ test('Snow & Sorrow counts as a Trick & Treat! that was played, even once it is 
     expect([t.me.count('hand'), t.me.faceUpDamage, t.opp.at('FL')], called).toEqual([1, 1, G1]);
   }
 });
+
+test('after Lyrical ShootingStarS ☆ Special Issue only the original can be played, and no other Special Issue', () => {
+  const [KYOUKA, SPECIAL_ISSUE, ORIGINAL] = ['D-LBT03/006', 'DZ-SS08/FFR18', 'D-LBT03/030'];
+  const me = { V: KYOUKA, FL: G1, FR: G2, hand: [SPECIAL_ISSUE, SPECIAL_ISSUE, ORIGINAL], damage: 2 };
+  const t = scenario({ me }).play(SPECIAL_ISSUE).until('main');
+  expect(t.ids(t.expect('main').order)).toEqual([ORIGINAL]);
+});

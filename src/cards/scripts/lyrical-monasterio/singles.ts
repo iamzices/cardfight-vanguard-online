@@ -334,7 +334,7 @@ export default defineCards({
       const units = c.drop({ normal: true, maxGrade: c.vgGrade });
       yield* c.callFrom(units, { n: 2, upTo: true, distinct: 'grade' });
       if ([1, 2, 3].every((grade) => c.units({ grade }).length))
-        c.rule('me', { ordersPerTurn: 2, ordersOnly: { has: 'Lyrical ShootingStarS' } }, 'turn');
+        c.rule('me', { ordersPerTurn: 2, ordersOnly: { name: 'Lyrical ShootingStarS' } }, 'turn');
     }),
   ],
   // Diva of Water Light, Oulcetta
