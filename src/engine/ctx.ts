@@ -1004,7 +1004,10 @@ export class Ctx extends Query {
   private fielded(uids: number | number[]): number[] {
     return this.within(uids).filter((u) => ['circle', 'gc', 'beside'].includes(this.g.card(u).zone));
   }
-  /** The units on the field that a change reaches, and apart from them those whose drive it cannot reduce. */
+  /**
+   * The units on the field that a change reaches, and apart from them those whose drive it cannot reduce. Cards
+   * elsewhere can only get another grade.
+   */
   private reached(
     uids: number | number[],
     stats: Stats,
@@ -1013,9 +1016,15 @@ export class Ctx extends Query {
     const on = this.fielded(uids);
     const spared = on.filter((u) => reducesDrive(u) && this.g.has(u, 'driveCannotDrop'));
     const { drive: _, ...others } = stats;
+    const { grade } = stats;
+    const elsewhere =
+      grade === undefined
+        ? []
+        : this.within(uids).filter((u) => !on.includes(u) && this.g.card(u).zone !== 'deck');
     const all: [number[], Stats][] = [
       [on.filter((u) => !spared.includes(u)), { ...stats }],
       [spared, others],
+      [elsewhere, { grade }],
     ];
     return all.filter(([units]) => units.length > 0);
   }

@@ -237,3 +237,17 @@ test('"that token unit" is the one that took the place of the unit: Peti Cute, S
   // 5000, +5000 by Tuarina, +10000 by Suloine
   expect(t.me.power('FL')).toBe(20_000);
 });
+
+test.each([
+  ['Advent Stroke, Shedael', 'D-LBT01/041', G1, 2],
+  ['Brainy Player, Bibbuel', 'D-LBT01/032', 'D-PR/802', 1],
+])('%s gives grade +1 to a card in bind for the turn', (_, id, bound, grade) => {
+  const t = scenario({ me: { V: G3, FL: id, bind: [bound], soul: 1, damage: 1 } })
+    .act('FL')
+    .pick(bound);
+  const { game } = t.match;
+  const [card] = game.s.players[0].bind;
+  expect(game.grade(card!)).toBe(grade);
+  t.endTurn();
+  expect(game.grade(card!)).toBe(grade - 1);
+});
