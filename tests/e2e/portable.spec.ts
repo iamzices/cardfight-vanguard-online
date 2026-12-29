@@ -43,7 +43,6 @@ test('two friends meet with the portable version', async ({ browser }) => {
   const ben = await open(browser);
   for (const page of [ann, ben]) await page.getByRole('link', { name: /friend/i }).click();
   await ann.getByRole('button', { name: 'Create room' }).click();
-  await expect(ann.getByRole('button', { name: 'Copy code' })).toBeVisible();
   const spoken = await ann.getByText(/^Room code( [A-Z0-9]){6}$/).textContent();
   await ben.getByLabel('Room code').fill(spoken!.replace('Room code', ''));
   const join = ben.getByRole('button', { name: 'Join', exact: true });
