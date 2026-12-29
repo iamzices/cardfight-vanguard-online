@@ -1,7 +1,7 @@
 /** When [AUTO] abilities go off, where a text names two ways, a zone or whoever is behind it. */
 import { describe, expect, test } from 'vitest';
 import { cardDb } from '#cards';
-import { auto, when } from '#engine/abilities.ts';
+import { act, auto, when } from '#engine/abilities.ts';
 import { card } from '../../support/card.ts';
 import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
 
@@ -94,6 +94,16 @@ describe('"placed on (RC) in the same column as this unit" is not said of a unit
     const t = scenario({ phase: 'ride', me, opp: { V: G3, BL: G1, BR: G1 } }).ride(G3);
     expect([t.me.at('V'), asker(t)]).toEqual([G3, null]);
   });
+});
+
+test('"when this unit is retired from front row (RC)" asks where it was: Badacohefty', () => {
+  const BADACOHEFTY = 'DZ-BT11/043';
+  const vanguard = card([act('VC', {}, (c) => void c.retire(c.rears()))], { grade: 3, race: 'Dinodragon' });
+  const asked = (['FL', 'BL'] as const).map((circle) => {
+    const t = scenario({ me: { V: vanguard, [circle]: BADACOHEFTY }, opp: { V: G3, FL: G1, FR: G1 } });
+    return asker(t.act('V'));
+  });
+  expect(asked).toEqual([BADACOHEFTY, null]);
 });
 
 // "When a set order you played from hand is put into order zone", "when your … is played from hand and put into …"

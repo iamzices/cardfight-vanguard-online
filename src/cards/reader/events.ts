@@ -671,7 +671,7 @@ define('how', [
       (_, c) =>
         !!c.battle && c.critical(c.battle.attacker) >= n,
   ),
-  say(' from <the |>front row<| (rc)>', () => (e, c) => c.is(e.uid, { row: 'front' })),
+  say(' from <the |>front row<| (rc)>', () => (e) => 'circle' in e && e.circle !== null && isFront(e.circle)),
   say(
     ' by the {keyword} ability',
     ({ keyword }) =>
