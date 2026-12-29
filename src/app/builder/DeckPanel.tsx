@@ -8,6 +8,7 @@ import { RideLine } from '../decks/RideLine.tsx';
 import { CREST_PLACE, type DeckEntry, rideCard, statsOf, TRIGGER_PLACE } from '../decks/stats.ts';
 import { problemsOf } from '../state/decks.ts';
 import { findCard } from '../state/pool.ts';
+import { Button } from '../ui/Button.tsx';
 import { classes } from '../ui/classes.ts';
 import {
   CheckIcon,
@@ -37,11 +38,13 @@ interface DeckPanelProps {
   onPick: (grade: number) => void;
   onChange: (deck: DeckList) => void;
   onAdd: (card: CardDef) => void;
+  /** Trades whatever the ban list is against for other cards. */
+  onMakeLegal: () => void;
   onOpen: (card: CardDef) => void;
   drag: ReturnType<typeof useCardDrag>;
 }
 
-/** The deck being built: its ride line on top, then everything in the main deck, then broken rules. */
+/** The deck being built: its ride line on top, then everything in the main deck, then what is wrong with it. */
 export function DeckPanel({
   deck,
   picking,
@@ -51,12 +54,13 @@ export function DeckPanel({
   onPick,
   onChange,
   onAdd,
+  onMakeLegal,
   onOpen,
   drag,
 }: DeckPanelProps) {
   const stats = statsOf(deck);
   // What is merely unfinished shows in the meters and the empty places.
-  const broken = problemsOf(deck).filter((problem) => problem.kind === 'rule');
+  const problems = problemsOf(deck).filter(({ kind }) => kind !== 'size');
   /** What the ride deck has besides its four grades. */
   const extras = [TRIGGER_PLACE, CREST_PLACE].flatMap((place) => rideCard(deck, place) ?? []);
   const over = drag.drag?.over ?? null;
@@ -169,15 +173,22 @@ export function DeckPanel({
         ))}
       </div>
 
-      {broken.length > 0 && (
-        <ul className={styles.problems} role="status">
-          {broken.map(({ message }) => (
-            <li key={message}>
-              <WarningIcon />
-              {message}
-            </li>
-          ))}
-        </ul>
+      {problems.length > 0 && (
+        <div className={styles.problems}>
+          <ul role="status">
+            {problems.map(({ message }) => (
+              <li key={message}>
+                <WarningIcon />
+                {message}
+              </li>
+            ))}
+          </ul>
+          {problems.some(({ kind }) => kind === 'ban') && (
+            <Button size="s" onClick={onMakeLegal}>
+              Make tournament legal
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );

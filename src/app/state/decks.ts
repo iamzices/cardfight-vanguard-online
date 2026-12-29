@@ -82,9 +82,21 @@ export const listOf = ({ name, nation, ride, main, stride }: DeckList): DeckList
 });
 
 export { problemsOf };
-export const isPlayable = (deck: DeckList): boolean => problemsOf(deck).length === 0;
+/** Whether a deck is finished and breaks no rule. The ban list counts only in a room that asks for it. */
+export const isPlayable = (deck: DeckList, banList = false): boolean => !problemsOf(deck, banList).length;
 /** Whether something about a deck is wrong, and not merely missing. */
 export const breaksRule = (deck: DeckList): boolean => problemsOf(deck).some(({ kind }) => kind === 'rule');
+/** What can be the matter with a deck, the worst first. */
+const FLAWS = [
+  ['rule', 'Breaks a rule'],
+  ['size', 'Not finished'],
+  ['ban', 'Not tournament legal'],
+] as const;
+/** The worst that is the matter with a deck, in a few words. `null` if nothing is. */
+export function flawOf(deck: DeckList): string | null {
+  const problems = problemsOf(deck);
+  return FLAWS.find(([kind]) => problems.some((problem) => problem.kind === kind))?.[1] ?? null;
+}
 const ifPlayable = (deck: Deck | undefined): Deck | undefined =>
   deck && isPlayable(deck) ? deck : undefined;
 /** The same as the two above, but nothing for a deck that is not finished, or breaks a rule. */

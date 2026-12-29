@@ -5,6 +5,7 @@ import {
   COPIES,
   copiesAllowed,
   type DeckList,
+  type DeckProblem,
   G_DECK_SIZE,
   MAIN_DECK_SIZE,
   namesOf,
@@ -64,8 +65,9 @@ export function putInRide(deck: DeckList, id: string): DeckList {
       stride: Object.fromEntries(Object.entries(deck.stride).filter(([other]) => stays(other))),
     }),
   };
-  const tooMany = fullName(after, card, 1) !== undefined;
-  return tooMany && inDeck(deck, id) ? takeFromMain(after, id) : after;
+  if (!inDeck(deck, id)) return after;
+  const tooMany = fullName(after, card, 1) !== undefined || newBan(deck, after) !== null;
+  return tooMany ? takeFromMain(after, id) : after;
 }
 /**
  * Whether a card in the ride deck leaves room for another: a seed grows on orders, everything else on units, and a G
@@ -109,23 +111,24 @@ function countNamed(deck: DeckList, name: string): number {
 /** The first name of a card that has no copies left, or that is so many above that. */
 const fullName = (deck: DeckList, card: CardDef, above = 0): string | undefined =>
   namesOf(card).find(
-    (name) =>
-      countNamed(deck, name) >= (name === card.name ? copiesAllowed(card, RESTRICTIONS) : COPIES) + above,
+    (name) => countNamed(deck, name) >= (name === card.name ? copiesAllowed(card) : COPIES) + above,
   );
 
-const ruleBreaks = (deck: DeckList): Set<string> =>
-  new Set(problemsOf(deck).flatMap((p) => (p.kind === 'rule' ? [p.message] : [])));
-/** The first rule that a change would break and that was not broken before. */
-const newBreak = (before: DeckList, after: DeckList): string | null => {
-  const known = ruleBreaks(before);
-  return [...ruleBreaks(after)].find((message) => !known.has(message)) ?? null;
-};
+/** The first problem of a kind that a change would bring and that was not there before. */
+function newProblem(kind: DeckProblem['kind'], before: DeckList, after: DeckList): string | null {
+  const among = (deck: DeckList): string[] =>
+    problemsOf(deck).flatMap((problem) => (problem.kind === kind ? [problem.message] : []));
+  const known = new Set(among(before));
+  return among(after).find((message) => !known.has(message)) ?? null;
+}
+const newBreak = (before: DeckList, after: DeckList): string | null => newProblem('rule', before, after);
+/** What the ban list has against a change. Nothing keeps the player from making it all the same. */
+export const newBan = (before: DeckList, after: DeckList): string | null => newProblem('ban', before, after);
 
 /** Why another copy cannot join the main deck, or `null` when it can. */
 export function whyNotMain(deck: DeckList, card: CardDef): string | null {
   if (card.kind === 'crest') return `${card.name} belongs in the ride deck.`;
-  const allowed = copiesAllowed(card, RESTRICTIONS);
-  if (!allowed) return `${card.name} is banned.`;
+  const allowed = copiesAllowed(card);
   if (copiesOf(deck, card) >= allowed) {
     const all = `You already have ${allowed === 1 ? 'the only copy' : `${allowed} copies`} of ${card.name}`;
     return deck.ride.includes(card.id) ? `${all}, counting the one in the ride deck.` : `${all}.`;
@@ -153,6 +156,10 @@ export function whyNotMain(deck: DeckList, card: CardDef): string | null {
   }
   return newBreak(deck, addToMain(deck, card.id));
 }
+
+/** What the ban list has against another copy of a card in this deck, or `null` if it has nothing. */
+export const whyBanned = (deck: DeckList, card: CardDef): string | null =>
+  newBan(takeFromRide(takeFromMain(deck, card.id, inDeck(deck, card.id)), card.id), addToMain(deck, card.id));
 
 /** Why no more copies of a card can join the main deck, whatever makes room for it. `null` if room is all it needs. */
 export const whyNotEver = (deck: DeckList, card: CardDef): string | null =>

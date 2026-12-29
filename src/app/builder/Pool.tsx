@@ -11,10 +11,10 @@ import { vanguardOf } from '../state/decks.ts';
 import { findCard, lineTitle } from '../state/pool.ts';
 import { Button } from '../ui/Button.tsx';
 import { classes } from '../ui/classes.ts';
-import { CloseIcon, InfoIcon } from '../ui/icons.tsx';
+import { CloseIcon, InfoIcon, WarningIcon } from '../ui/icons.tsx';
 import { SMALL, useMedia } from '../ui/useMedia.ts';
 import styles from './Pool.module.css';
-import { copiesOf, goesInRide, whyNotEver, whyNotRide } from './rules.ts';
+import { copiesOf, goesInRide, whyBanned, whyNotEver, whyNotRide } from './rules.ts';
 import type { useCardDrag } from './useCardDrag.ts';
 
 interface PoolProps {
@@ -82,6 +82,7 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
             card={card}
             copies={copiesOf(deck, card)}
             full={(picking === null && card.kind !== 'crest' ? whyNotEver : whyNotRide)(deck, card) !== null}
+            ban={whyBanned(deck, card)}
             waits={card === waiting}
             onTake={() => !wasDrag() && act.current.onTake(card)}
             onOpen={() => act.current.onOpen(card)}
@@ -119,13 +120,15 @@ interface PoolCardProps {
   copies: number;
   /** No more of it can be added, whatever makes room for it. Tapping it says why. */
   full: boolean;
+  /** What the ban list has against it. */
+  ban: string | null;
   waits: boolean;
   onTake: () => void;
   onOpen: () => void;
   handle: object;
 }
 
-function PoolCard({ card, copies, full, waits, onTake, onOpen, handle }: PoolCardProps) {
+function PoolCard({ card, copies, full, ban, waits, onTake, onOpen, handle }: PoolCardProps) {
   return (
     <div className={classes(styles.item, full && styles.full)} data-read={card.id}>
       <button
@@ -142,6 +145,11 @@ function PoolCard({ card, copies, full, waits, onTake, onOpen, handle }: PoolCar
       >
         <CardFace card={card} variant="unit" />
       </button>
+      {ban && (
+        <span className={styles.ban}>
+          <WarningIcon title={ban} />
+        </span>
+      )}
       {copies > 0 && (
         <span key={copies} className={`${styles.copies} num`} aria-hidden="true">
           {copies}

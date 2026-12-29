@@ -4,7 +4,7 @@ import { BrokenName } from '../cards/BrokenName.tsx';
 import { CardFace } from '../cards/CardFace.tsx';
 import { FittedName } from '../cards/FittedName.tsx';
 import { Page } from '../page/Page.tsx';
-import { cardIn, type Deck, isOwn, problemsOf } from '../state/decks.ts';
+import { cardIn, type Deck, flawOf, isOwn, problemsOf } from '../state/decks.ts';
 import { findCard } from '../state/pool.ts';
 import { times } from '../ui/numbers.ts';
 import { Backdrop } from '../world/Backdrop.tsx';
@@ -68,11 +68,14 @@ export function DeckView({ deck, title, actions, note }: DeckViewProps) {
         </div>
       </header>
       {problems.length > 0 && (
-        <ul className={`${styles.section} ${styles.tips}`}>
-          {problems.map(({ message }) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
+        <section className={styles.section}>
+          <h2 className={styles.heading}>{flawOf(deck)}</h2>
+          <ul className={styles.tips}>
+            {problems.map(({ message }) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </section>
       )}
       <div className={styles.overview}>
         {!isOwn(deck) && (

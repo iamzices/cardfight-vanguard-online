@@ -19,7 +19,7 @@ export function MissingDeck({ deck }: { deck?: Deck }) {
         }
       >
         <ul>
-          {problemsOf(deck).map(({ message }) => (
+          {problemsOf(deck, false).map(({ message }) => (
             <li key={message}>{message}</li>
           ))}
         </ul>

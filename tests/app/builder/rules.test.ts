@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import {
   addToMain,
+  newBan,
   othersFor,
   putInRide,
   replaceable,
   replaceInMain,
   takeFromMain,
+  whyBanned,
   whyNotEver,
   whyNotMain,
   whyNotRide,
@@ -143,7 +145,7 @@ describe('building rules', () => {
     expect(whyNotMain(deck, vanguard)).toMatch(/ride deck/);
   });
 
-  test('says how the official restricted list keeps a card out', () => {
+  test('lets in what the ban list is against, and says so', () => {
     const [banned, single, luard, cerrgaon] = [
       'Defensing Roar',
       'Trickmoon',
@@ -151,13 +153,22 @@ describe('building rules', () => {
       'Cerrgaon',
     ].map((name) => cardNamed(name)!);
     const inNation = ({ nation }: ReturnType<typeof card>): DeckList => ({ ...bare, nation: nation! });
-    expect(whyNotEver(inNation(banned!), banned!)).toBe('Defensing Roar is banned.');
-    expect(whyNotMain(addToMain(inNation(single!), single!.id), single!)).toMatch(
-      /the only copy of Trickmoon/,
-    );
-    const refusal = 'Dragheart, Luard and Cerrgaon cannot be in the same deck.';
-    expect(whyNotEver(putInRide(inNation(luard!), luard!.id), cerrgaon!)).toBe(refusal);
-    expect(whyNotRide(addToMain(inNation(luard!), cerrgaon!.id), luard!)).toBe(refusal);
+    const against = (deck: DeckList, one: ReturnType<typeof card>): string | null => {
+      expect(whyNotMain(deck, one), one.name).toBeNull();
+      return whyBanned(deck, one);
+    };
+    // However many copies there are already, it stays banned.
+    for (const n of [0, 1, 3])
+      expect(against(addToMain(inNation(banned!), banned!.id, n), banned!)).toBe('Defensing Roar is banned.');
+    expect(against(inNation(single!), single!)).toBeNull();
+    const second = 'Trickmoon: 2 copies, but the ban list only allows 1.';
+    expect(against(addToMain(inNation(single!), single!.id), single!)).toBe(second);
+    expect(against(putInRide(inNation(single!), single!.id), single!)).toBe(second);
+    const pair = 'The ban list does not allow Dragheart, Luard and Cerrgaon in the same deck.';
+    expect(against(putInRide(inNation(luard!), luard!.id), cerrgaon!)).toBe(pair);
+    const cerrgaons = addToMain(inNation(luard!), cerrgaon!.id);
+    expect(whyNotRide(cerrgaons, luard!)).toBeNull();
+    expect(newBan(cerrgaons, putInRide(cerrgaons, luard!.id))).toBe(pair);
   });
 
   test('swaps the units above a seed for orders, and the other way round', () => {
@@ -217,6 +228,10 @@ describe('building rules', () => {
     const deck = putInRide(full, vanguard.id);
     expect(deck.ride).toEqual([vanguard.id]);
     expect(deck.main[vanguard.id]).toBe(3);
+    // The ban list allows fewer of some.
+    const single = cardNamed('Trickmoon')!;
+    const only = putInRide(addToMain({ ...bare, nation: single.nation! }, single.id), single.id);
+    expect(only).toMatchObject({ ride: [single.id], main: {} });
   });
 
   test('counts cards under every name they have', () => {

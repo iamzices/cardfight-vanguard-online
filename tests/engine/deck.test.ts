@@ -20,7 +20,7 @@ const withCards = (cards: Record<string, number>): DeckList => ({
 });
 
 describe('deck construction', () => {
-  test('ready-made decks are legal, by the official restricted list as well', () => {
+  test('ready-made decks are legal, by the ban list as well', () => {
     for (const deck of STARTER_DECKS) expect(checkDeck(deck, findCard, RESTRICTIONS), deck.name).toEqual([]);
   });
   test('four copies of a name, whatever card carries it (8.1.5.2)', () => {
@@ -190,16 +190,15 @@ describe('deck construction', () => {
   });
 });
 
-describe('the official restricted list', () => {
+describe('the ban list', () => {
   /** What the list alone finds wrong with a deck of these cards. */
   const broken = (names: string[], ride: string[] = []): string[] => {
     const main: Record<string, number> = {};
     for (const name of names) main[id(name)] = (main[id(name)] ?? 0) + 1;
     const deck = { ...legal, ride: ride.map(id), main };
-    const [without, withList] = [undefined, RESTRICTIONS].map((list) =>
-      checkDeck(deck, findCard, list).map(({ message }) => message),
+    return checkDeck(deck, findCard, RESTRICTIONS).flatMap(({ kind, message }) =>
+      kind === 'ban' ? [message] : [],
     );
-    return withList!.filter((message) => !without!.includes(message));
   };
   const copies = (name: string, n: number): string[] => Array(n).fill(name);
 
@@ -210,7 +209,7 @@ describe('the official restricted list', () => {
   test('allows no more copies than it says, counting the ride deck', () => {
     for (const [name, limit] of Object.entries(RESTRICTIONS.limits)) {
       const refusal = limit
-        ? `${name}: ${limit + 1} copies, but only ${limit} ${limit === 1 ? 'is' : 'are'} allowed.`
+        ? `${name}: ${limit + 1} copies, but the ban list only allows ${limit}.`
         : `${name} is banned.`;
       expect(broken(copies(name, limit)), name).toEqual([]);
       expect(broken(copies(name, limit + 1)), name).toEqual([refusal]);
@@ -219,19 +218,30 @@ describe('the official restricted list', () => {
   });
   test('allows only one card of each pair, counting the ride deck', () => {
     for (const [one, other] of RESTRICTIONS.pairs) {
-      const refusal = `${one} and ${other} cannot be in the same deck.`;
+      const refusal = `The ban list does not allow ${one} and ${other} in the same deck.`;
       expect(broken([one]), one).toEqual([]);
       expect(broken([other]), other).toEqual([]);
       expect(broken([one, other]), refusal).toEqual([refusal]);
       expect(broken([other], [one]), refusal).toEqual([refusal]);
     }
   });
-  test('knows every G unit', () => {
+  test('comes on top of the rules, which count without it just the same', () => {
+    const five = withCards({ [id('Trickmoon')]: 5 });
+    const kinds = checkDeck(five, findCard, RESTRICTIONS).flatMap(({ kind, message }) =>
+      message.startsWith('Trickmoon: ') ? [kind] : [],
+    );
+    expect(kinds).toEqual(['rule', 'ban']);
+    expect(rules(five)).toContain('Trickmoon: 5 copies, but only 4 are allowed.');
+  });
+});
+
+describe('G decks', () => {
+  test('are known with every G unit', () => {
     const units = new Set(CARDS.filter((card) => card.stride).map(({ name }) => name));
     expect(new Set(RESTRICTIONS.needs.flatMap(({ cards }) => cards))).toEqual(units);
     expect(RESTRICTIONS.needs.flatMap(({ ride }) => ride).filter((name) => !cardNamed(name))).toEqual([]);
   });
-  test('allows a G deck only with all the cards it needs in the ride deck', () => {
+  test('go only with all the cards they need in the ride deck', () => {
     const luard = STARTER_DECKS.find(({ line }) => line === 'luard')!;
     const problems = (ride: string[], stride = luard.stride): DeckProblem[] =>
       checkDeck({ ...luard, ride, ...(stride && { stride }) }, findCard, RESTRICTIONS);

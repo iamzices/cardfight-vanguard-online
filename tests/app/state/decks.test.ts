@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import {
-  breaksRule,
   copyDeck,
   easyDecks,
   findDeck,
   findPlayable,
+  flawOf,
+  isPlayable,
   keepDeck,
   keepDecks,
   listOf,
   useOwnDecks,
   vanguardOf,
 } from '#app/state/decks.ts';
-import { cardNamed } from '#app/state/pool.ts';
+import { cardNamed, findCard } from '#app/state/pool.ts';
 import { STARTER_DECKS } from '#cards/decks/index.ts';
 import { LESSON_DECK } from '#match/lesson/decks.ts';
 
@@ -90,16 +91,25 @@ test('a deck that was taken apart again is no longer offered for a match', () =>
   expect(findPlayable(model.id)).toBe(model);
 });
 
-test('a deck that the official restricted list no longer allows is kept, but not offered for a match', () => {
+describe('a deck that the ban list is against', () => {
   const allowed = STARTER_DECKS.find(({ nation }) => nation === 'dragon-empire')!;
+  const [four] = Object.entries(allowed.main).find(([id, n]) => n === 4 && !findCard(id)!.trigger)!;
   const banned = cardNamed('Defensing Roar')!.id;
-  const own = { ...copyDeck(allowed), main: { ...allowed.main, [banned]: 1 } };
-  useOwnDecks.getState().save(own);
-  expect(findDeck(own.id)).toEqual(own);
-  expect(findPlayable(own.id)).toBeUndefined();
-  expect(breaksRule(own)).toBe(true);
-  // One that is merely unfinished does not break a rule.
-  expect(breaksRule({ ...own, main: {} })).toBe(false);
+  const own = { ...allowed, main: { ...allowed.main, [four]: 3, [banned]: 1 } };
+
+  test('can be played, but not where that list counts', () => {
+    const { id } = copyDeck(own);
+    expect(findPlayable(id)).toEqual(findDeck(id));
+    expect([isPlayable(own), isPlayable(own, true)]).toEqual([true, false]);
+    expect([isPlayable(allowed), isPlayable(allowed, true)]).toEqual([true, true]);
+  });
+
+  test('is said to have something else the matter with it first', () => {
+    expect(flawOf(allowed)).toBeNull();
+    expect(flawOf(own)).toBe('Not tournament legal');
+    expect(flawOf({ ...own, main: { [banned]: 1 } })).toBe('Not finished');
+    expect(flawOf({ ...own, main: { ...own.main, [four]: 5 } })).toBe('Breaks a rule');
+  });
 });
 
 describe('bringing back several decks', () => {

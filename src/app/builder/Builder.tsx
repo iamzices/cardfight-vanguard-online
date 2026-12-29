@@ -24,11 +24,13 @@ import {
   addToMain,
   goesInRide,
   inDeck,
+  newBan,
   putInRide,
   replaceable,
   replaceInMain,
   takeFromMain,
   takeFromRide,
+  whyBanned,
   whyNotMain,
   whyNotRide,
 } from './rules.ts';
@@ -63,10 +65,16 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
     };
   }, [question]);
 
+  /** Puts a card in. One that the ban list is against may join as well, but not without a word. */
+  const put = (next: DeckList): void => {
+    const ban = newBan(deck, next);
+    if (ban) toast(ban);
+    editor.change(next);
+  };
   const add = (card: CardDef): void => {
     const problem = whyNotMain(deck, card);
     if (card.kind === 'crest') ride(card);
-    else if (!problem) editor.change(addToMain(deck, card.id));
+    else if (!problem) put(addToMain(deck, card.id));
     else if (card === waiting) letGo();
     else if (needsRoom(deck, card)) {
       setAsked({ card, of: deck, from: document.activeElement });
@@ -76,7 +84,7 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
     } else toast(problem);
   };
   const replace = (out: string, card: CardDef): void => {
-    editor.change(replaceInMain(deck, out, card.id));
+    put(replaceInMain(deck, out, card.id));
     letGo();
   };
   const ride = (card: CardDef): void => {
@@ -85,7 +93,7 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
       toast(problem);
       return;
     }
-    editor.change(putInRide(deck, card.id));
+    put(putInRide(deck, card.id));
     setPicking(null);
   };
   const pick = (grade: number): void => {
@@ -107,19 +115,20 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
   const isComing = dragged && drag.drag?.from === 'pool';
   const newcomer = isComing ? (needsRoom(deck, dragged) ? dragged : null) : waiting;
 
+  /** Changes many cards at once, says what that was good for, and offers the way back. */
+  const rework = (done: DeckList, said: string): void => {
+    editor.change(done);
+    setPicking(null);
+    if (phone) setSide('deck');
+    const offer = toast(said, { label: 'Undo', run: editor.undo });
+    // After that it would take back something else.
+    editor.onNextStep(() => dismiss(offer));
+  };
   const finish = (): void => {
     const done = completeDeck(deck);
     const sizeOf = (of: DeckList): number => statsOf(of).total + statsOf(of).strides + of.ride.length;
     const added = sizeOf(done) - sizeOf(deck);
-    editor.change(done);
-    setPicking(null);
-    if (phone) setSide('deck');
-    const offer = toast(added > 0 ? `${count(added, 'card')} added` : 'Broken rules fixed', {
-      label: 'Undo',
-      run: editor.undo,
-    });
-    // After that it would take back something else.
-    editor.onNextStep(() => dismiss(offer));
+    rework(done, added > 0 ? `${count(added, 'card')} added` : 'Broken rules fixed');
   };
 
   return (
@@ -190,6 +199,7 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
           onPick={pick}
           onChange={editor.change}
           onAdd={add}
+          onMakeLegal={() => rework(completeDeck(deck, true), 'Now tournament legal')}
           onOpen={setOpen}
           drag={drag}
         />
@@ -244,6 +254,7 @@ interface CopiesProps {
 function Copies({ deck, card, onAdd, onRide, onChange }: CopiesProps) {
   const copies = inDeck(deck, card.id);
   const full = needsRoom(deck, card) ? null : whyNotMain(deck, card);
+  const reason = full ?? whyBanned(deck, card);
   return (
     <div className={styles.copies}>
       {card.kind !== 'crest' && (
@@ -273,7 +284,7 @@ function Copies({ deck, card, onAdd, onRide, onChange }: CopiesProps) {
           Ride deck
         </Button>
       )}
-      {full && card.kind !== 'crest' && <p className={styles.reason}>{full}</p>}
+      {reason && card.kind !== 'crest' && <p className={styles.reason}>{reason}</p>}
     </div>
   );
 }

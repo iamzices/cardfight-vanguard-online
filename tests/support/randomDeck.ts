@@ -1,6 +1,6 @@
 /**
- * Builds random decks, so that fuzzing reaches every card and unusual mixtures. They follow the rules, and an official
- * list only where they are given one: banned cards have to work as well.
+ * Builds random decks, so that fuzzing reaches every card and unusual mixtures. They follow the rules, and the ban list
+ * only where they are given it: banned cards have to work as well.
  */
 import { CARDS, findCard } from '#cards';
 import { type CardDef, checkDeck, type DeckList, type Nation } from '#engine';
@@ -16,7 +16,7 @@ export function randomDeck(
   restrictions?: Restrictions,
 ): DeckList {
   const breaksRule = (deck: DeckList): boolean =>
-    checkDeck(deck, findCard, restrictions).some((problem) => problem.kind === 'rule');
+    checkDeck(deck, findCard, restrictions).some((problem) => problem.kind !== 'size');
   const allowed = (ride: CardDef[] = []): CardDef[] =>
     CARDS.filter((c) => belongsTo(c, nation, ride) && !c.token && c.kind !== 'crest');
   const all = allowed();

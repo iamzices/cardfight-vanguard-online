@@ -12,13 +12,13 @@ export interface DeckList {
   stride?: Record<string, number>;
 }
 
-/** What an official list asks for on top of the rules, by the names of cards. */
+/** What is official on top of the rules, by the names of cards. `limits` and `pairs` make up the ban list. */
 export interface Restrictions {
   /** Copies that a deck may have: none at all of a banned card. */
   limits: Readonly<Record<string, number>>;
-  /** Cards that cannot be in the same deck. */
+  /** Cards that may not be in the same deck. */
   pairs: readonly (readonly [string, string])[];
-  /** Cards that can only be in a deck with all of these in its ride deck. */
+  /** Cards that can only be in a deck with all of these in its ride deck, which is a rule like any other. */
   needs: readonly { cards: readonly string[]; ride: readonly string[] }[];
 }
 const UNRESTRICTED: Restrictions = { limits: {}, pairs: [], needs: [] };
@@ -43,11 +43,10 @@ export const TRIGGER_LIMITS: Readonly<Record<TriggerKind, number>> = {
 export const COPIES = 4;
 const OWN_LIMIT = /^\[CONT\]: ?You may (?:only )?have (one|up to two|up to sixteen) "/i;
 const LIMITS: Record<string, number> = { one: 1, 'up to two': 2, 'up to sixteen': 16 };
-/** Copies of a card that a deck may have. */
-export function copiesAllowed(card: CardDef, { limits }: Restrictions = UNRESTRICTED): number {
+/** Copies of a card that a deck may have by the rules. */
+export function copiesAllowed(card: CardDef): number {
   const [printed] = card.text.flatMap((entry) => entry.match(OWN_LIMIT)?.[1]?.toLowerCase() ?? []);
-  const limit = printed ? LIMITS[printed]! : COPIES;
-  return Math.min(limit, limits[card.name] ?? limit);
+  return printed ? LIMITS[printed]! : COPIES;
 }
 /** Cards in a G deck, at most. They are counted apart from all others. */
 export const G_DECK_SIZE = 16;
@@ -182,8 +181,11 @@ function checkRide(ride: CardDef[], rule: (message: string) => void, size: (mess
 }
 
 export interface DeckProblem {
-  /** `size` problems only mean the deck is unfinished; the others are rule violations. */
-  kind: 'size' | 'rule';
+  /**
+   * `size` means that the deck is unfinished, `rule` that it breaks a rule. `ban` means that only the ban list is
+   * against it: such a deck can be played wherever that list does not count.
+   */
+  kind: 'size' | 'rule' | 'ban';
   message: string;
 }
 
@@ -195,6 +197,7 @@ export function checkDeck(
   const problems: DeckProblem[] = [];
   const rule = (message: string): void => void problems.push({ kind: 'rule', message });
   const size = (message: string): void => void problems.push({ kind: 'size', message });
+  const ban = (message: string): void => void problems.push({ kind: 'ban', message });
 
   /** A deck is made of printed cards. What becomes of them in a match is not its business. */
   const printed = (id: string): CardDef | undefined => {
@@ -227,17 +230,19 @@ export function checkDeck(
   }
   for (const cards of [mainAndRide, gDeck]) {
     const copies = new Map<string, number>();
-    const limits = new Map(cards.map(({ card }) => [card.name, copiesAllowed(card, restrictions)]));
+    const limits = new Map(cards.map(({ card }) => [card.name, copiesAllowed(card)]));
     for (const { card, n } of cards)
       for (const name of namesOf(card)) copies.set(name, (copies.get(name) ?? 0) + n);
     for (const [name, n] of copies) {
       const limit = limits.get(name) ?? COPIES;
-      if (!limit) rule(`${name} is banned.`);
-      else if (n > limit)
-        rule(`${name}: ${n} copies, but only ${limit} ${limit === 1 ? 'is' : 'are'} allowed.`);
+      if (n > limit) rule(`${name}: ${n} copies, but only ${limit} ${limit === 1 ? 'is' : 'are'} allowed.`);
+      const listed = restrictions.limits[name];
+      if (listed === 0) ban(`${name} is banned.`);
+      else if (listed && n > listed) ban(`${name}: ${n} copies, but the ban list only allows ${listed}.`);
     }
     for (const [one, other] of restrictions.pairs)
-      if (copies.has(one) && copies.has(other)) rule(`${one} and ${other} cannot be in the same deck.`);
+      if (copies.has(one) && copies.has(other))
+        ban(`The ban list does not allow ${one} and ${other} in the same deck.`);
   }
   for (const { card } of gDeck) if (!card.stride) rule(`${card.name} cannot be in the G deck.`);
   const needs = [...COMPANIES.map(({ only = [], ride }) => ({ cards: only, ride })), ...restrictions.needs];

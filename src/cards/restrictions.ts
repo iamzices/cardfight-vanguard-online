@@ -1,7 +1,7 @@
 /**
- * The official restricted list and G decks for the Standard format, from the deck construction rules on the English
- * site of the game: https://en.cf-vanguard.com/howto/fighters_rules/deckrules/. Read on December 28, 2026, when it had
- * last been updated on December 1, 2026.
+ * The official ban list and G decks for the Standard format, from the deck construction rules on the English site of the
+ * game: https://en.cf-vanguard.com/howto/fighters_rules/deckrules/. Read on December 28, 2026, when it had last been
+ * updated on December 1, 2026.
  */
 import { checkDeck, type DeckList, type DeckProblem, type Restrictions } from '#engine/deck.ts';
 import { findCard } from './pool.ts';
@@ -101,5 +101,9 @@ export const RESTRICTIONS: Restrictions = {
   ],
 };
 
-/** What is wrong with a deck, by the rules and by this list. The builder and the room of two friends both go by it. */
-export const problemsOf = (deck: DeckList): DeckProblem[] => checkDeck(deck, findCard, RESTRICTIONS);
+/**
+ * What is wrong with a deck: by the rules, and by the ban list as well unless that does not count. The builder and the
+ * room of two friends both go by it.
+ */
+export const problemsOf = (deck: DeckList, banList = true): DeckProblem[] =>
+  checkDeck(deck, findCard, RESTRICTIONS).filter(({ kind }) => banList || kind !== 'ban');

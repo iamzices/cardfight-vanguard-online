@@ -4,13 +4,14 @@ import type { CardDef } from '#engine';
 import { belongsTo, COPIES, type DeckList, SENTINELS, seedOf } from '#engine/deck.ts';
 import type { Nation, TriggerKind } from '#engine/types.ts';
 import { CREST_PLACE, placeOf, rideCard, statsOf, TRIGGER_PLACE } from '../decks/stats.ts';
-import { breaksRule, vanguardOf } from '../state/decks.ts';
+import { problemsOf, vanguardOf } from '../state/decks.ts';
 import { findCard, LINES, POOL } from '../state/pool.ts';
 import { affinity, isVital, rideAffinity } from './affinity.ts';
 import {
   addToMain,
   copiesOf,
   goesInRide,
+  newBan,
   othersFor,
   putInRide,
   triggersFor,
@@ -61,26 +62,36 @@ const canBeRidden = (card: CardDef): boolean =>
   card.kind !== 'crest' &&
   !card.text.some((entry) => /cannot be ridden|cannot ride this card|can only be ridden from/.test(entry));
 
-/** The same deck without whatever breaks a rule. Leaves legal decks as they are. */
-function tidy(deck: DeckList): DeckList {
-  if (!breaksRule(deck)) return deck;
+/** Whether another copy may join the main deck: by the rules, and by the ban list unless that does not count. */
+const fitsMain = (deck: DeckList, card: CardDef, banList = true): boolean =>
+  !whyNotMain(deck, card) && !(banList && newBan(deck, addToMain(deck, card.id)));
+/** The same for the ride deck. */
+const fitsRide = (deck: DeckList, card: CardDef, banList = true): boolean =>
+  !whyNotRide(deck, card) && !(banList && newBan(deck, putInRide(deck, card.id)));
+
+/** The same deck without whatever breaks a rule, or the ban list if that counts. Leaves all others as they are. */
+function tidy(deck: DeckList, banList: boolean): DeckList {
+  if (problemsOf(deck, banList).every(({ kind }) => kind === 'size')) return deck;
   let clean: DeckList = { ...deck, ride: [], main: {}, stride: {} };
   for (const id of deck.ride) {
     const card = findCard(id);
-    if (card && !whyNotRide(clean, card)) clean = putInRide(clean, id);
+    if (card && fitsRide(clean, card, banList)) clean = putInRide(clean, id);
   }
   for (const [id, n] of [...Object.entries(deck.main), ...Object.entries(deck.stride ?? {})]) {
     const card = findCard(id);
-    for (let i = 0; card && i < n && !whyNotMain(clean, card); i++) clean = addToMain(clean, id);
+    for (let i = 0; card && i < n && fitsMain(clean, card, banList); i++) clean = addToMain(clean, id);
   }
   return clean;
 }
 
 const RARITY: Record<string, number> = { RRR: 3, ORR: 3, FFR: 3, FR: 3, RR: 2, SP: 2, TD: 2, R: 1 };
 
-/** Fills up an unfinished deck. Cards that are already in it stay, unless they break a rule. */
-export function completeDeck(unfinished: DeckList): DeckList {
-  const start = tidy(unfinished);
+/**
+ * Fills up an unfinished deck, always with cards that the ban list allows. Those that are already in it stay, unless
+ * they break a rule. With `banList` that counts for them as well, which makes any deck tournament legal.
+ */
+export function completeDeck(unfinished: DeckList, banList = false): DeckList {
+  const start = tidy(unfinished, banList);
   const themes = themesOf(start);
   const models = STARTER_DECKS.filter((d) => d.nation === start.nation);
   const model =
@@ -107,7 +118,7 @@ export function completeDeck(unfinished: DeckList): DeckList {
   };
   const add = (id: string, wanted: number): void => {
     const card = findCard(id);
-    for (let n = 0; card && n < wanted && !whyNotMain(deck, card); n++) deck = addToMain(deck, id);
+    for (let n = 0; card && n < wanted && fitsMain(deck, card); n++) deck = addToMain(deck, id);
   };
   /** Adds the cards of the model that are asked for, the ones it plays most of first. */
   const follow = (isAskedFor: (card: CardDef) => boolean): void => {
@@ -130,7 +141,7 @@ export function completeDeck(unfinished: DeckList): DeckList {
         inPlace.filter((c) => c.kind === 'unit'),
       ),
     ];
-    const pick = candidates.find((card) => !whyNotRide(deck, card));
+    const pick = candidates.find((card) => fitsRide(deck, card));
     if (pick) deck = putInRide(deck, pick.id);
   }
   for (const place of [TRIGGER_PLACE, CREST_PLACE]) {

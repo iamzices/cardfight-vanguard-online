@@ -262,7 +262,7 @@ describe('a deck that breaks a rule', () => {
   test('is only looked at when a match is about to start', async () => {
     const { ann, ben } = await together();
     await play(ann, ben, 5);
-    // As if the official restricted list had changed since the match began.
+    // As if the ban list had changed since the match began.
     const change = (more: Partial<SavedRoom>): void => {
       const [kept] = JSON.parse(ann.tab.browser.storage.get('vanguard.rooms')!);
       kept.room.seats[1].who.deck = unfair;

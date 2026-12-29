@@ -44,21 +44,29 @@
   outline: 4px solid var(--pick);
   outline-offset: 1px;
 }
-/* Copies in the deck, on the corner of the card. */
+/* On the corners of the card: a warning if the ban list is against it, and the copies in the deck. */
+.ban,
 .copies {
   position: absolute;
   top: -6px;
-  right: -6px;
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
-  background: var(--pick-face);
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-  color: var(--on-pick);
   font-size: var(--n-m);
   line-height: 1;
   pointer-events: none;
+}
+.ban {
+  left: -6px;
+  background: var(--paper-3);
+  color: var(--pick);
+}
+.copies {
+  right: -6px;
+  background: var(--pick-face);
+  color: var(--on-pick);
   animation: pop var(--normal) var(--ease-spring);
 }
 @keyframes pop {

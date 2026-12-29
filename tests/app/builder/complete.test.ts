@@ -79,7 +79,7 @@ describe('auto-fill', () => {
     expect(repaired.ride).toHaveLength(6);
   });
 
-  test('gives only the ride decks on the official list a G deck', () => {
+  test('gives only the ride decks that go with one a G deck', () => {
     const luard = STARTER_DECKS.find(({ id }) => id === 'luard')!;
     const { nation, ride, stride } = luard;
     expect(completeDeck(empty({ nation, ride })).stride).toEqual(stride);
@@ -117,15 +117,25 @@ describe('auto-fill', () => {
       expect(completeDeck(empty({ nation, ride })), id).toEqual(empty({ nation, ride, main, stride }));
   });
 
-  test('replaces what the official restricted list does not allow', () => {
+  test('keeps the cards that the ban list is against, or replaces them if that counts', () => {
     const named = (name: string): string => cardNamed(name)!.id;
     const [luard, cerrgaon, banned] = ['Dragheart, Luard', 'Cerrgaon', 'Hymn Brimming With Mercy'].map(named);
-    const deck = completeDeck(
-      empty({ nation: 'keter-sanctuary', ride: [luard!], main: { [cerrgaon!]: 4, [banned!]: 4 } }),
-    );
-    expect(problemsOf(deck)).toEqual([]);
-    expect(deck.ride).toContain(luard);
-    expect([deck.main[cerrgaon!], deck.main[banned!]]).toEqual([undefined, undefined]);
+    const chosen = empty({
+      nation: 'keter-sanctuary',
+      ride: [luard!],
+      main: { [cerrgaon!]: 4, [banned!]: 3 },
+    });
+    const bans = problemsOf(chosen).filter(({ kind }) => kind === 'ban');
+    expect(bans).toHaveLength(2);
+    const filled = completeDeck(chosen);
+    // None is added to those that the player has chosen.
+    expect(filled.main).toMatchObject({ [cerrgaon!]: 4, [banned!]: 3 });
+    expect(problemsOf(filled)).toEqual(bans);
+    for (const deck of [completeDeck(chosen, true), completeDeck(filled, true)]) {
+      expect(problemsOf(deck)).toEqual([]);
+      expect(deck.ride).toContain(luard);
+      expect([deck.main[cerrgaon!], deck.main[banned!]]).toEqual([undefined, undefined]);
+    }
   });
 
   test('repairs decks that break a rule', () => {

@@ -1,8 +1,8 @@
 /** Finding cards and building with them, through the real screens. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
-import { starterDeck } from '#cards/decks/index.ts';
+import { expect, type Page, test } from '@playwright/test';
+import { STARTER_DECKS, starterDeck } from '#cards/decks/index.ts';
 import { cardNamed } from '#cards/pool.ts';
 
 /** How many cards have these words in their text. */
@@ -118,27 +118,54 @@ test('all decks go into one file, and come back from it on another device', asyn
   await context.close();
 });
 
-test('a deck that breaks a rule says which, and is put right in the builder', async ({ page }) => {
+/** Makes a deck of one's own out of Luard's, with other numbers of some cards, and returns its id. */
+async function luardWith(page: Page, change: (main: Record<string, number>) => void): Promise<string> {
   await page.goto('/build/luard');
   await page.getByRole('textbox', { name: 'Name of the deck' }).fill('My Luard');
   await expect(page).toHaveURL(/\/build\/my-/);
-  const id = page.url().split('/').at(-1)!;
-  // As if the official restricted list had changed since the deck was built.
-  await page.evaluate((banned) => {
+  const main = { ...STARTER_DECKS.find(({ id }) => id === 'luard')!.main };
+  change(main);
+  await page.evaluate((cards) => {
     const kept = JSON.parse(localStorage.getItem('vanguard.decks')!);
-    const { main } = kept.state.decks[0];
-    main[Object.keys(main).find((card) => main[card] === 4)!] = 3;
-    main[banned] = 1;
+    kept.state.decks[0].main = cards;
     localStorage.setItem('vanguard.decks', JSON.stringify(kept));
-  }, cardNamed('Hymn Brimming With Mercy')!.id);
+  }, main);
+  return page.url().split('/').at(-1)!;
+}
+
+test('a deck that breaks a rule says which, and is put right in the builder', async ({ page }) => {
+  const id = await luardWith(page, (main) => {
+    const [first, second] = Object.keys(main).filter((card) => main[card] === 4);
+    main[first!] = 5;
+    main[second!] = 3;
+  });
   await page.goto(`/versus/${id}`);
   await expect(page.getByText('My Luard breaks a rule')).toBeVisible();
-  await expect(page.getByRole('listitem')).toHaveText(['Hymn Brimming With Mercy is banned.']);
+  await expect(page.getByRole('listitem')).toHaveText([/: 5 copies, but only 4 are allowed\.$/]);
   await page.getByRole('link', { name: 'Fix' }).click();
   await page.getByRole('button', { name: 'Auto-fill' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Broken rules fixed' })).toHaveCount(1);
   await page.getByRole('link', { name: 'Play', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+});
+
+test('a deck with a banned card can be played, and is made tournament legal', async ({ page }) => {
+  const banned = 'Hymn Brimming With Mercy is banned.';
+  const id = await luardWith(page, (main) => {
+    main[Object.keys(main).find((card) => main[card] === 4)!] = 3;
+    main[cardNamed('Hymn Brimming With Mercy')!.id] = 1;
+  });
+  await page.goto(`/deck/${id}`);
+  await expect(page.getByText('Not tournament legal')).toBeVisible();
+  await expect(page.getByText(banned)).toBeVisible();
+  await page.goto(`/versus/${id}`);
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await page.goto(`/build/${id}`);
+  await expect(page.getByText(banned)).toBeVisible();
+  await page.getByRole('button', { name: 'Make tournament legal' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Now tournament legal' })).toHaveCount(1);
+  await expect(page.getByText(banned)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Make tournament legal' })).toHaveCount(0);
 });
 
 test('filling a place of the ride deck leaves the filters as they were', async ({ page }) => {

@@ -57,6 +57,7 @@ function Decks({ value, onPick, onClose, random = false }: Omit<DeckPickerProps,
         >
           <DeckCover deck={deck} />
           <BrokenName name={deck.name} />
+          {isOwn(deck) && <DeckProgress deck={deck} />}
         </button>
       ) : (
         <a className={styles.deck} href={href({ screen: 'build', id: deck.id })}>
