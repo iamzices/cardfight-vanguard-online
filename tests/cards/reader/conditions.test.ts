@@ -1,7 +1,7 @@
 /** When the reader's conditions are asked, and what they have counted. */
 import { describe, expect, test } from 'vitest';
 import { act as inMainPhase } from '#engine/abilities.ts';
-import { card } from '../../support/card.ts';
+import { card, RECALLER } from '../../support/card.ts';
 import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
 import { act, attack, CRITICALS, cards, endTurn, power, through } from './support.ts';
 
@@ -359,5 +359,48 @@ describe('a sentence that goes on from another one', () => {
     const me = { V: G2, FR: caller, hand: [CHIVALZERD], damage: 4, deck: [G1, G0, G2, G3] };
     const t = scenario({ me }).act(caller).to('FL').pick(G1).to('BL');
     expect(t.me.zone('deck').filter((id) => id !== G1)).toEqual([G3, G0, G2]);
+  });
+});
+
+describe('what was done to a unit this turn counts no more once the same card has been called again', () => {
+  test('chosen by the vanguard: Raketenwerfer', () => {
+    const [AELQUILIBRA, RAKETENWERFER] = ['DZ-BT04/002', 'DZ-BT04/074'];
+    const me = { V: AELQUILIBRA, soul: 2, FL: RAKETENWERFER, FR: RECALLER, BL: G1 };
+    const t = act(scenario({ me }), 'V');
+    expect(power(t)).toBe(23_000);
+    expect(power(through(t.act('FR').pick('FL')))).toBe(8000);
+  });
+  test('chosen by a card in the order zone: Bertrand', () => {
+    const [BERTRAND, FIELD] = ['DZ-SS01/016', 'DZ-SS01/017'];
+    const t = scenario({
+      fresh: true,
+      me: { V: G3, BL: BERTRAND, FL: RECALLER, order: [FIELD] },
+      opp: { V: G3 },
+    });
+    through(t.battle());
+    expect(t.me.power('BL')).toBe(15_000);
+    through(t.attack('FL', 'V'));
+    expect(t.me.power('BL')).toBe(10_000);
+  });
+  test('stood by the vanguard: Bludgeon Buffalo', () => {
+    const [BELGR, BUFFALO] = ['DZ-BT09/015', 'DZ-BT12/040'];
+    const powers = [false, true].map((back) => {
+      const me = { V: BELGR, FL: BUFFALO, FR: RECALLER, damage: 1, drop: Array(16).fill(G1) };
+      const t = scenario({ phase: 'battle', me: { ...me, rested: ['FL'] }, opp: { V: G3, hand: [G1] } });
+      through(t.attack('V', 'V').noGuard());
+      if (back) through(through(t.attack('FR', 'V')).noGuard());
+      return t.attack('FL', 'V').me.power('FL');
+    });
+    expect(powers).toEqual([25_000, 15_000]);
+  });
+  test('used for the third time: Masurea', () => {
+    const [MASUREA, ARMY] = ['D-BT04/008', 'TOKEN/shadow-army'];
+    const criticals = [false, true].map((back) => {
+      const t = scenario({ me: { V: G3, FL: MASUREA, FR: ARMY, BL: ARMY, BR: ARMY, BC: RECALLER } });
+      act(act(t, 'FL'), 'FL');
+      if (back) through(t.act('BC').pick('FL'));
+      return act(t, 'FL').me.critical('FL');
+    });
+    expect(criticals).toEqual([2, 1]);
   });
 });

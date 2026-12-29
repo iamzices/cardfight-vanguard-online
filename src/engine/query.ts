@@ -76,6 +76,11 @@ export class Query {
   past<T extends EventType>(type: T, test?: PastTest<T>): EventOf<T>[] {
     return this.g.past(type, test, this.self);
   }
+  /** The same for one card, but only since it came to where it is: once it has left, it comes back as another one. */
+  pastOf<T extends EventType>(uid: number, type: T, test: PastTest<T> = () => true): EventOf<T>[] {
+    const { life } = this.g.card(uid);
+    return this.past(type, (e, then) => e.uid === uid && then.life === life && test(e, then));
+  }
   /** Whether a unit was placed on its circle this turn, optionally from a particular zone. */
   placedThisTurn(uid: number, from?: Zone): boolean {
     const arrival = this.arrival(uid);
@@ -87,8 +92,7 @@ export class Query {
   }
   /** How many attacks a unit has made this turn. */
   attacksBy(uid: number): number {
-    const { life } = this.g.card(uid);
-    return this.past('attacked', (e, at) => e.uid === uid && at.life === life).length;
+    return this.pastOf(uid, 'attacked').length;
   }
   /** How often you activated a persona ride this turn. */
   get personaRides(): number {

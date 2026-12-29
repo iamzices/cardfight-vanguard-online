@@ -1,5 +1,7 @@
-import type { CardDef } from '#engine';
-import { type Ability, type CardScript, defineCards } from '#engine/abilities.ts';
+import type { CardDef, RearCircle } from '#engine';
+import { type Ability, act, auto, type CardScript, defineCards, when } from '#engine/abilities.ts';
+import type { Ctx } from '#engine/ctx.ts';
+import type { Flow } from '#engine/questions.ts';
 import { extraCards } from './scenario.ts';
 
 let made = 0;
@@ -29,3 +31,13 @@ export function card(
   extraCards.set(id, { def, script: defineCards({ [id]: abilities })[id] as CardScript });
   return id;
 }
+
+function* recall(c: Ctx): Flow {
+  const unit = yield* c.chooseOne(c.rears({ other: true }), { intent: 'help' });
+  if (unit === null) return;
+  const to = [c.card(unit).circle as RearCircle];
+  c.toHand(unit);
+  yield* c.call(unit, { to });
+}
+/** In the main phase and when it attacks, returns another rear-guard to hand and calls it back to where it was. */
+export const RECALLER = card([act('RC', {}, recall), auto(when.attacks('RC'), recall)]);

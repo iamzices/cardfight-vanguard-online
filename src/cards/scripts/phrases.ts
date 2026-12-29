@@ -102,10 +102,8 @@ export const counterCharged = (c: Query): boolean =>
   c.past('counterCharged', (e) => e.side === c.me).length > 0;
 
 /** "If this unit was [Stand] this turn", perhaps only by certain abilities. */
-export const wasStood = (c: Query, by: (e: EventOf<'stood'>) => boolean = () => true): boolean => {
-  const { life } = c.card(c.self);
-  return c.past('stood', (e, at) => e.uid === c.self && at.life === life && by(e)).length > 0;
-};
+export const wasStood = (c: Query, by?: (e: EventOf<'stood'>) => boolean): boolean =>
+  c.pastOf(c.self, 'stood', by).length > 0;
 
 /** "If your rear-guard was [Stand] by an ability this turn", or only since the battle phase began. */
 export const rearStood = (c: Query, since: 'turn' | 'battle' = 'turn'): boolean =>

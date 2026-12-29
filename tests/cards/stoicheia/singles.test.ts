@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { RECALLER } from '../../support/card.ts';
 import { G1, G2, G3, scenario } from '../../support/scenario.ts';
 
 const RABBITS = 'DZ-BT09/040';
@@ -83,4 +84,16 @@ test('Berucrea keeps her drive checks for the second attack after Eternal Gran M
     return t.me.drive();
   };
   expect([again(false), again(true)]).toEqual([0, 2]);
+});
+
+test('Bellnoir gets no [Critical] for having been stood by Nannaclir before she was called again', () => {
+  const [NANNACLIR, BELLNOIR] = ['DZ-BT10/013', 'DZ-BT11/035'];
+  const criticals = [false, true].map((back) => {
+    const me = { V: NANNACLIR, FL: BELLNOIR, FR: RECALLER, rested: ['FL' as const], damage: 1 };
+    const t = scenario({ phase: 'battle', me, opp: { V: G3, hand: [G1] } });
+    t.attack('V', 'V').yes().pick('FL').noGuard().until('battle');
+    if (back) t.attack('FR', 'V').noGuard().until('battle');
+    return t.attack('FL', 'V').me.critical('FL');
+  });
+  expect(criticals).toEqual([2, 1]);
 });

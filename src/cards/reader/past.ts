@@ -6,7 +6,15 @@ import type { Query } from '#engine/query.ts';
 import type { EventOf } from '#engine/state.ts';
 import { hasAbility } from '#engine/text.ts';
 import type { Side } from '#engine/types.ts';
-import { byVanguard, fromRear, isFused, rearsDrove, wasByNamesake, wasNamesake } from '../scripts/phrases.ts';
+import {
+  byVanguard,
+  fromRear,
+  isFused,
+  rearsDrove,
+  wasByNamesake,
+  wasNamesake,
+  wasStood,
+} from '../scripts/phrases.ts';
 import { unitsOf } from './cards.ts';
 import { justNow } from './conditions.ts';
 import { define, say } from './phrases.ts';
@@ -194,12 +202,11 @@ define('test', [
   // The ability is this unit's then, but another card gave it.
   say(
     'this unit [stand] by an ability gotten from your vanguard this turn',
-    () => (c) =>
-      c.past('stood', (e) => e.uid === c.self && e.by !== null && e.by.def === c.def(c.vg).id).length > 0,
+    () => (c) => wasStood(c, (e) => e.by !== null && e.by.def === c.def(c.vg).id),
   ),
   say(
     'this unit was not placed this battle phase',
-    () => (c) => !c.past('placed', (e, { phase }) => e.uid === c.self && phase === 'battle').length,
+    () => (c) => !c.pastOf(c.self, 'placed', (_, { phase }) => phase === 'battle').length,
   ),
   say('you called a rear-guard only from hand this turn', () => (c) => {
     const called = c.past('placed', (e) => e.side === c.me && e.circle !== 'V');
@@ -207,7 +214,7 @@ define('test', [
   }),
   say(
     'this unit was placed this battle phase',
-    () => (c) => c.past('placed', (e, { phase }) => e.uid === c.self && phase === 'battle').length > 0,
+    () => (c) => c.pastOf(c.self, 'placed', (_, { phase }) => phase === 'battle').length > 0,
   ),
   say(
     'your vanguard <is|was> placed this turn by riding from {one}',
@@ -306,7 +313,7 @@ define('test', [
     'this unit <[stand]|was [stand]> by {bywhom} this turn',
     ({ bywhom }) =>
       (c, s) =>
-        c.past('stood', (e) => e.uid === c.self && bywhom(e.by, c, s)).length > 0,
+        wasStood(c, (e) => bywhom(e.by, c, s)),
   ),
   say(
     'this unit was placed by riding from {one} this turn',
@@ -318,7 +325,7 @@ define('test', [
     'this unit was chosen by the ability of <the |a |an >{card} <in|into> order zone this turn',
     ({ card }) =>
       (c, s) =>
-        c.past('chosen', (e, then) => e.uid === c.self && then.isBy(card(c, s))).length > 0,
+        c.pastOf(c.self, 'chosen', (_, then) => then.isBy(card(c, s))).length > 0,
   ),
 
   // ── Placed, ridden, played, revealed ──
@@ -371,7 +378,7 @@ define('test', [
     'this card was played from {place}',
     ({ place }) =>
       (c) =>
-        c.past('orderPlayed', (e) => e.uid === c.self && place.zones.includes(e.from)).length > 0,
+        place.zones.some((zone) => zone === c.past('orderPlayed', (e) => e.uid === c.self).at(-1)?.from),
   ),
   say(
     'your rear-guard was retired or put into soul during the main phase this turn',

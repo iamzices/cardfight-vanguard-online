@@ -2,7 +2,7 @@
 import type { Ctx } from '#engine/ctx.ts';
 import type { Query } from '#engine/query.ts';
 import { columnOf } from '#engine/types.ts';
-import { byVanguard, fromRear, isNewName, sameName } from '../scripts/phrases.ts';
+import { byVanguard, fromRear, isNewName, sameName, wasStood } from '../scripts/phrases.ts';
 import { both, PARTICIPLES, unitsOf } from './cards.ts';
 import { counting, justNow } from './conditions.ts';
 import { isBy } from './events.ts';
@@ -191,10 +191,8 @@ define('test', [
   ),
   say("an opponent's card is imprisoned in your prison", () => (c) => c.prisoners().length > 0),
   say('the attacking unit was placed other than from hand this turn', () => (c) => {
-    const attacker = c.battle?.attacker;
-    return (
-      attacker !== undefined && c.past('placed', (e) => e.uid === attacker && e.from !== 'hand').length > 0
-    );
+    const arrival = c.battle && c.arrival(c.battle.attacker);
+    return !!arrival && arrival.from !== 'hand';
   }),
   say('there are {n} or more units in front of this unit', ({ n }) => counting(inFront, (many) => many >= n)),
   say(
@@ -215,7 +213,7 @@ define('test', [
   ),
   say(
     'this ability was activated for the third time this turn',
-    () => (c) => c.past('custom', (e) => e.name === 'activated' && e.uid === c.self).length === 3,
+    () => (c) => c.pastOf(c.self, 'custom', (e) => e.name === 'activated').length === 3,
   ),
   say(
     'you have a vanguard with {names} in its card name or {tag} with {names2} in its card name on your (vc)',
@@ -312,15 +310,15 @@ define('test', [
     'this unit was placed<| on (rc)>{hows} this turn or [stand] by {bywhom} this turn',
     ({ hows, bywhom }) =>
       (c, s) =>
-        c.past('placed', (e, { phase }) => e.uid === c.self && fits(e, c, hows, phase)).length > 0 ||
-        c.past('stood', (e) => e.uid === c.self && bywhom(e.by, c, s)).length > 0,
+        c.pastOf(c.self, 'placed', (e, { phase }) => fits(e, c, hows, phase)).length > 0 ||
+        wasStood(c, (e) => bywhom(e.by, c, s)),
   ),
   say(
     'this unit was placed<| on (rc)>{hows} this battle phase',
     ({ hows }) =>
       (c) =>
-        c.past('placed', (e, { phase }) => e.uid === c.self && phase === 'battle' && fits(e, c, hows, phase))
-          .length > 0,
+        c.pastOf(c.self, 'placed', (e, { phase }) => phase === 'battle' && fits(e, c, hows, phase)).length >
+        0,
   ),
   say(
     'the boosted unit is on a (rc) with <a|an> {markername} marker',
@@ -487,7 +485,7 @@ define('test', [
   ),
   say(
     "this unit did not [stand] by a card's ability this turn",
-    () => (c) => !c.past('stood', (e) => e.uid === c.self && e.by !== null).length,
+    () => (c) => !wasStood(c, (e) => e.by !== null),
   ),
   say(
     'your opponent does not have a <rear-guard|rear-guards> in the same column as this unit',
@@ -535,7 +533,7 @@ define('test', [
     'this unit was chosen by the ability of {name} <in|into> order zone this turn',
     ({ name }) =>
       (c) =>
-        c.past('chosen', (e, then) => e.uid === c.self && then.isBy({ name })).length > 0,
+        c.pastOf(c.self, 'chosen', (_, then) => then.isBy({ name })).length > 0,
   ),
   say(
     "your vanguard's grade is greater than your opponent's vanguard<'s grade|>",

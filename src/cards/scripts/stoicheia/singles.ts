@@ -29,6 +29,7 @@ import {
   thisBattle,
   timesPlayed,
   vanguardPlaced,
+  wasStood,
 } from '../phrases.ts';
 
 const DEEPLANDS = 'Deeplands, Reguregnus';
@@ -303,11 +304,8 @@ export default defineCards({
     partly: true,
     abilities: [
       auto(when.attacks('RC'), { text: 2 }, function* (c) {
-        const stood = c.past(
-          'stood',
-          (e) => e.uid === c.self && byVanguard(e, c, { has: 'Nannaclir', minGrade: 3 }),
-        );
-        if (stood.length && c.criticalWithoutTriggers(c.self) <= (c.def(c.self).critical ?? 1)) {
+        const stood = wasStood(c, (e) => byVanguard(e, c, { has: 'Nannaclir', minGrade: 3 }));
+        if (stood && c.criticalWithoutTriggers(c.self) <= (c.def(c.self).critical ?? 1)) {
           c.give(c.self, { critical: 1 }, 'battle');
           c.later('battleEnd', 'rests', c.self);
         }

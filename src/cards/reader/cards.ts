@@ -316,10 +316,9 @@ define('tail', [
   say(
     ' chosen by the ability of <the |a |an |>{card} <in|into> order zone this turn',
     ({ card }) =>
-      (c, s) => {
-        const chosen = c.past('chosen', (_, then) => then.isBy(card(c, s))).map((e) => e.uid);
-        return { where: (uid) => chosen.includes(uid) };
-      },
+      (c, s) => ({
+        where: (uid) => c.pastOf(uid, 'chosen', (_, then) => then.isBy(card(c, s))).length > 0,
+      }),
   ),
   say(' with the same card name as the unit called by this effect', () => (c, s) => ({
     where: (uid) => s.cardsOf(c, 'call').some((called) => sameName(c, uid, called)),

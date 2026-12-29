@@ -600,7 +600,7 @@ define('test', [
     'this unit was chosen by the ability of your {unit} this turn',
     ({ unit }) =>
       (c, s) =>
-        past(c, 'chosen', (e) => e.uid === c.self && e.by.side === c.me && c.is(e.by.uid, unit.which(c, s))),
+        c.pastOf(c.self, 'chosen', (e, then) => e.by.side === c.me && then.isBy(unit.which(c, s))).length > 0,
   ),
   ...['first', 'second', 'third', 'fourth', 'fifth', 'sixth'].flatMap((nth, i) => [
     say(`it is the ${nth} battle of <this|the> turn or more`, (): Test => (c) => c.battleNumber >= i + 1),

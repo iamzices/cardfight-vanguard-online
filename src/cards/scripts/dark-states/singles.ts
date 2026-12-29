@@ -96,7 +96,7 @@ export default defineCards({
     cont(
       'soul',
       (c) => {
-        const came = c.past('moved', (e) => e.uid === c.self && e.from === 'deck' && e.by?.uid === c.vg);
+        const came = c.pastOf(c.self, 'moved', (e) => e.from === 'deck' && e.by?.uid === c.vg);
         if (came.length && c.vgIs(KHEIOS)) c.flag(c.self, 'countsAsNormal');
       },
       { text: 0 },

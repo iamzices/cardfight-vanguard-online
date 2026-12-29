@@ -141,9 +141,7 @@ export default defineCards({
     ],
     grants: {
       strengthenArrivals: cont('RC/GC', (c) => {
-        const guarding = (u: number): boolean =>
-          c.past('guarded', (e, at) => e.uid === u && at.life === c.card(u).life && e.from === 'bind')
-            .length > 0;
+        const guarding = (u: number): boolean => c.pastOf(u, 'guarded', (e) => e.from === 'bind').length > 0;
         c.give(
           [
             ...c.allUnits({ ...STEALTH, where: (u) => c.placedThisTurn(u, 'bind') }),

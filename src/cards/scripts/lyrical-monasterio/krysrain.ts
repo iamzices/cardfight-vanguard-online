@@ -30,8 +30,7 @@ const newcomers = (c: Query): number[] =>
 
 /** Whether this very unit was chosen on the field by your vanguard's ability this turn. */
 const wasChosen = (c: Query, uid: number, by: Filter = {}): boolean =>
-  c.past('chosen', (e, at) => e.uid === uid && at.life === c.card(uid).life && byVanguard(e, c, by)).length >
-  0;
+  c.pastOf(uid, 'chosen', (e) => byVanguard(e, c, by)).length > 0;
 
 // ── Krysrain herself ─────────────────────────────────────────────────────────────────────────────
 
