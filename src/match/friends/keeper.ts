@@ -1,7 +1,7 @@
 /** The room in which two friends play, and what it takes to open it again later. */
 import { problemsOf } from '#cards/restrictions.ts';
 import { other, type SavedMatch, type Side } from '#engine';
-import { type Contestant, type PlayerInfo, version } from '../protocol.ts';
+import { type Contestant, type PlayerInfo, type RoomRules, version } from '../protocol.ts';
 import { newSecret } from '../secret.ts';
 import type { Line } from './line.ts';
 import type { Friend } from './room.ts';
@@ -20,6 +20,7 @@ interface Seat {
 /** Plain data. */
 export interface SavedRoom {
   version: string;
+  rules: RoomRules;
   /** Whoever opened the room, and whoever joined. */
   seats: Seat[];
   /** Counts the matches played here. */
@@ -28,6 +29,7 @@ export interface SavedRoom {
 }
 
 type Hello = Extract<ToRoom, { t: 'hello' }>;
+type Knock = Hello | Extract<ToRoom, { t: 'look' }>;
 const OWNER: Side = 0;
 const GUEST: Side = 1;
 const SIDES = [OWNER, GUEST] as const;
@@ -38,6 +40,7 @@ const SIDES = [OWNER, GUEST] as const;
  */
 export class Keeper {
   private readonly onChange: (room: SavedRoom) => void;
+  private readonly rules: RoomRules;
   private readonly seats: Seat[];
   private match: number;
   private table: Table | null;
@@ -46,25 +49,32 @@ export class Keeper {
   /** How many of the table's messages each player has been sent. */
   private readonly told: [number, number] = [0, 0];
 
-  constructor(onChange: (room: SavedRoom) => void, before?: SavedRoom) {
+  constructor(onChange: (room: SavedRoom) => void, { rules, seats, match, saved }: SavedRoom) {
     this.onChange = onChange;
-    this.seats = before?.seats ?? [];
-    this.match = before?.match ?? 0;
-    this.table = before?.saved ? new Table(before.saved) : null;
+    this.rules = rules;
+    this.seats = seats;
+    this.match = match;
+    this.table = saved && new Table(saved);
   }
 
   // ── Coming and going ─────────────────────────────────────────────────────────────────────────
 
-  /** Somebody is at the door. Before anything else they say who they are. */
+  /** Somebody is at the door. They may look in first, and have to say who they are before anything else. */
   admit(line: Line): void {
-    line.onText = (text) => this.enter(line, JSON.parse(text));
+    line.onText = (text) => this.open(line, JSON.parse(text));
   }
 
-  private enter(line: Line, { version: theirs, token, me, seen }: Hello): void {
-    if (theirs !== version()) {
-      this.dismiss(line, 'outdated');
-      return;
-    }
+  private open(line: Line, knock: Knock): void {
+    if (knock.version !== version()) this.dismiss(line, 'outdated');
+    else if (knock.t === 'hello') this.enter(line, knock);
+    else line.send(JSON.stringify(this.sign));
+  }
+  /** What the room says of itself. */
+  private get sign(): FromRoom {
+    return { t: 'room', rules: this.rules };
+  }
+
+  private enter(line: Line, { token, me, seen }: Hello): void {
     const known = this.seats.findIndex((seat) => seat.token === token);
     if (known < 0 && this.lines[GUEST]) {
       this.dismiss(line, 'full');
@@ -75,7 +85,7 @@ export class Keeper {
     const cameByLink = known < 0 || (me !== undefined && !seen);
     // A running match goes on with the decks it was begun with. Without one they may have brought another.
     const who = (!this.isPlaying && cameByLink && me) || this.seats[side]!.who;
-    const problems = this.isPlaying ? [] : problemsOf(who.deck);
+    const problems = this.isPlaying ? [] : problemsOf(who.deck, this.rules.banList);
     if (problems.length) {
       const all = problems.map(({ message }) => message);
       this.dismiss(line, 'illegal', [`${who.deck.name} cannot be played.`, ...all].join(' '));
@@ -109,7 +119,7 @@ export class Keeper {
       this.show(side, seen);
       this.tell(other(side));
     } else if (this.lines[GUEST]) this.deal();
-    else this.send(side, { t: 'room' });
+    else this.send(side, this.sign);
   }
 
   private gone(side: Side): void {
@@ -159,7 +169,8 @@ export class Keeper {
       const standing = seen === 'dealt' ? { n: 0, view: null, decision: null } : table.standing(side);
       const [mine, theirs] = this.seats as [Seat, Seat];
       const players: [PlayerInfo, PlayerInfo] = [mine.who.info, theirs.who.info];
-      this.send(side, { t: 'match', match: this.match, table: table.id, you: side, players, ...standing });
+      const { match, rules } = this;
+      this.send(side, { t: 'match', match, table: table.id, rules, you: side, players, ...standing });
       this.told[side] = standing.n;
     }
     this.report(side);
@@ -234,7 +245,7 @@ export class Keeper {
 
   /** Has everything saved, before anybody is told what it has led to. */
   private changed(): void {
-    const { seats, match, table } = this;
-    this.onChange({ version: version(), seats, match, saved: table?.save() ?? null });
+    const { rules, seats, match, table } = this;
+    this.onChange({ version: version(), rules, seats, match, saved: table?.save() ?? null });
   }
 }

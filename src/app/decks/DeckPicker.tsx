@@ -24,6 +24,8 @@ interface DeckPickerProps {
   onClose: () => void;
   /** Offers to leave the choice open. */
   random?: boolean;
+  /** Only decks that the ban list allows can be chosen. */
+  banList?: boolean;
 }
 
 /** Every deck, for changing a choice without leaving the screen. Those that cannot be played as they are lead to the builder. */
@@ -35,7 +37,13 @@ export function DeckPicker({ open, title, ...props }: DeckPickerProps) {
   );
 }
 
-function Decks({ value, onPick, onClose, random = false }: Omit<DeckPickerProps, 'open' | 'title'>) {
+function Decks({
+  value,
+  onPick,
+  onClose,
+  random = false,
+  banList = false,
+}: Omit<DeckPickerProps, 'open' | 'title'>) {
   const [wanted, setWanted] = useState(ANYTHING);
   const own = findDecks(
     useOwnDecks((s) => s.decks),
@@ -48,7 +56,7 @@ function Decks({ value, onPick, onClose, random = false }: Omit<DeckPickerProps,
   };
   const tile = (deck: Deck) => (
     <li key={deck.id}>
-      {!isOwn(deck) || isPlayable(deck) ? (
+      {!isOwn(deck) || isPlayable(deck, banList) ? (
         <button
           type="button"
           className={styles.deck}

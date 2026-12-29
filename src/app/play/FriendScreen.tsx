@@ -1,18 +1,21 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { CODE_LENGTH, readCode } from '#match/friends/code.ts';
-import type { RoomState } from '#match/friends/room.ts';
+import type { Failure, Look } from '#match/friends/room.ts';
+import type { RoomRules } from '#match/protocol.ts';
 import { CardBack } from '../cards/CardFace.tsx';
 import { DeckCover } from '../cards/DeckCover.tsx';
 import { DeckPicker } from '../decks/DeckPicker.tsx';
 import { NAME } from '../name.ts';
 import { Notice } from '../page/Notice.tsx';
 import { PlayerName } from '../settings/PlayerName.tsx';
-import { type Deck, useFavourite, usePlayable } from '../state/decks.ts';
+import { RuleList, RuleSwitches } from '../settings/RoomRules.tsx';
+import { type Deck, isPlayable, useFavourite, usePlayable } from '../state/decks.ts';
 import { reload } from '../state/match.ts';
 import { usePlayer } from '../state/player.ts';
 import { PORTABLE } from '../state/portable.ts';
-import { invite, join, leaveRoom, resume, useRoom } from '../state/room.ts';
+import { consider, invite, join, leaveRoom, resume, useInvitation, useRoom } from '../state/room.ts';
 import { go, linkTo } from '../state/router.ts';
+import { useSettings } from '../state/settings.ts';
 import { Button, ButtonLink } from '../ui/Button.tsx';
 import { CopyButton } from '../ui/CopyButton.tsx';
 import { ShareLink } from '../ui/ShareLink.tsx';
@@ -32,11 +35,23 @@ export function FriendScreen({ code }: { code?: string }) {
   const favourite = useFavourite();
   const chosen = usePlayable(usePlayer((s) => s.friendDeck));
   const { state, deck: brought } = useRoom();
+  const invitation = useInvitation();
+  const { roomRules } = useSettings();
   const [choosing, setChoosing] = useState(false);
+  useEffect(() => {
+    if (code) void consider(code);
+  }, [code]);
+  const look = invitation.code === code ? invitation.look : null;
+  const rules = !code ? roomRules : look?.t === 'open' ? look.rules : null;
   // Whoever keeps a room open may still follow a link to another one.
   const room = state?.t === 'waiting' && code && code !== state.code ? null : state;
   const busy = room !== null && room.t !== 'failed';
   const deck = (busy && brought) || chosen || favourite;
+  // A seat from before comes first: a new room would cost it.
+  const enterAgain = (): void => {
+    if (code) join(code, deck);
+    else if (!resume()) invite(deck);
+  };
   return (
     <Duel
       nation={deck.nation}
@@ -56,11 +71,11 @@ export function FriendScreen({ code }: { code?: string }) {
       }
     >
       {room?.t === 'failed' ? (
-        <Failed state={room} deck={deck} code={code} />
+        <Failed state={room} deck={deck} code={code} onTryAgain={enterAgain} />
       ) : room?.t === 'waiting' ? (
-        <Waiting code={room.code} />
+        <Waiting code={room.code} rules={room.rules} />
       ) : code ? (
-        <Join code={code} deck={deck} busy={busy} />
+        <Join code={code} look={look} deck={deck} busy={busy} />
       ) : (
         <Start deck={deck} busy={busy} />
       )}
@@ -70,12 +85,14 @@ export function FriendScreen({ code }: { code?: string }) {
         value={deck.id}
         onPick={(picked) => picked && usePlayer.getState().set({ friendDeck: picked })}
         onClose={() => setChoosing(false)}
+        banList={rules?.banList}
       />
     </Duel>
   );
 }
 
 function Start({ deck, busy }: { deck: Deck; busy: boolean }) {
+  const { roomRules, set } = useSettings();
   const [typed, setTyped] = useState('');
   const code = readCode(typed);
   const submit = (event: FormEvent): void => {
@@ -85,9 +102,10 @@ function Start({ deck, busy }: { deck: Deck; busy: boolean }) {
   return (
     <>
       <PlayerName />
-      <Button look="primary" size="l" first onClick={() => invite(deck)} disabled={busy}>
-        {busy ? 'Connecting' : 'Create room'}
-      </Button>
+      <RuleSwitches rules={roomRules} onChange={(rules) => set({ roomRules: rules })} />
+      <Enter rules={roomRules} deck={deck} busy={busy} onEnter={() => invite(deck)}>
+        Create room
+      </Enter>
       <form className={styles.join} onSubmit={submit}>
         <TextField
           label="Room code"
@@ -106,14 +124,49 @@ function Start({ deck, busy }: { deck: Deck; busy: boolean }) {
   );
 }
 
-function Join({ code, deck, busy }: { code: string; deck: Deck; busy: boolean }) {
+interface JoinProps {
+  code: string;
+  /** `null` until the room has answered. */
+  look: Look | null;
+  deck: Deck;
+  busy: boolean;
+}
+
+function Join({ code, look, deck, busy }: JoinProps) {
+  if (look?.t === 'failed')
+    return <Failed state={look} deck={deck} code={code} onTryAgain={() => void consider(code)} />;
+  const rules = look?.rules ?? null;
   return (
     <>
       <RoomCode code={code} />
+      <RuleList rules={rules} />
       <PlayerName />
-      <Button look="primary" size="l" first onClick={() => join(code, deck)} disabled={busy}>
-        {busy ? 'Connecting' : 'Join'}
+      <Enter rules={rules} deck={deck} busy={busy} onEnter={() => join(code, deck)}>
+        Join
+      </Enter>
+    </>
+  );
+}
+
+interface EnterProps {
+  /** `null` as long as they are not known, and nobody can go in. */
+  rules: RoomRules | null;
+  deck: Deck;
+  busy: boolean;
+  onEnter: () => void;
+  children: ReactNode;
+}
+
+/** The way into a room, for a deck that its rules allow. */
+function Enter({ rules, deck, busy, onEnter, children }: EnterProps) {
+  const isRefused = rules !== null && !isPlayable(deck, rules.banList);
+  const isReady = rules !== null && !busy;
+  return (
+    <>
+      <Button look="primary" size="l" first={isReady} onClick={onEnter} disabled={!isReady || isRefused}>
+        {isReady ? children : 'Connecting'}
       </Button>
+      {isRefused && <p role="status">{deck.name} is not tournament legal.</p>}
     </>
   );
 }
@@ -131,10 +184,11 @@ function RoomCode({ code }: { code: string }) {
   );
 }
 
-function Waiting({ code }: { code: string }) {
+function Waiting({ code, rules }: { code: string; rules: RoomRules }) {
   return (
     <>
       <RoomCode code={code} />
+      <RuleList rules={rules} />
       <div className={styles.share}>
         {PORTABLE ? (
           // A link would need the website.
@@ -155,7 +209,6 @@ function Waiting({ code }: { code: string }) {
   );
 }
 
-type Failure = Extract<RoomState, { t: 'failed' }>;
 const TITLES: Record<Failure['reason'], string> = {
   notFound: 'Room not found',
   offline: 'No connection',
@@ -165,13 +218,15 @@ const TITLES: Record<Failure['reason'], string> = {
   broken: 'The room was interrupted',
 };
 
-function Failed({ state, deck, code }: { state: Failure; deck: Deck; code: string | undefined }) {
+interface FailedProps {
+  state: Failure;
+  deck: Deck;
+  code: string | undefined;
+  onTryAgain: () => void;
+}
+
+function Failed({ state, deck, code, onTryAgain }: FailedProps) {
   const { reason, message } = state;
-  // A seat from before comes first: a new room would cost it.
-  const tryAgain = (): void => {
-    if (code) join(code, deck);
-    else if (!resume()) invite(deck);
-  };
   const startOver = (): void => {
     leaveRoom();
     go({ screen: 'friend' }, { replace: true });
@@ -188,7 +243,7 @@ function Failed({ state, deck, code }: { state: Failure; deck: Deck; code: strin
               Reload
             </Button>
           ) : (
-            <Button look="primary" first onClick={tryAgain}>
+            <Button look="primary" first onClick={onTryAgain}>
               Try again
             </Button>
           )}

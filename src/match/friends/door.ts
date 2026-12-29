@@ -45,11 +45,16 @@ export class OwnDoor implements Door {
   /** There is something for this browser to come back to. */
   private isKept: boolean;
 
-  /** Opens a new room, or one that this browser has kept. */
-  constructor(token: string, onChange: (kept: KeptRoom) => void, before?: KeptRoom) {
+  /** Opens a new room, or one that this browser has kept under its code. */
+  constructor(
+    token: string,
+    onChange: (kept: KeptRoom) => void,
+    room: SavedRoom,
+    code: string | null = null,
+  ) {
     this.token = token;
-    this.code = before?.code ?? null;
-    this.isBack = before !== undefined;
+    this.code = code;
+    this.isBack = code !== null;
     this.isKept = this.isBack;
     this.worker = new Worker(new URL('./room.worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
@@ -71,7 +76,7 @@ export class OwnDoor implements Door {
         this.isElsewhere = true;
         this.breakOff();
       });
-    this.post({ t: 'open', before: before?.room ?? null });
+    this.post({ t: 'open', room });
   }
   private post(message: ToWorker): void {
     this.worker.postMessage(message);

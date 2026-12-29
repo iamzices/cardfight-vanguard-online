@@ -1,5 +1,6 @@
 import { LEVELS, type Level } from '#ai/level.ts';
-import { createKept, isFlag, isNumber, isOneOf, isText, readFields } from './keep.ts';
+import { type RoomRules, STANDARD_RULES } from '#match/protocol.ts';
+import { createKept, type Fits, isFlag, isNumber, isOneOf, isRecord, isText, readFields } from './keep.ts';
 
 export const SPEEDS = [1, 1.5, 2.5] as const;
 export const TURN_ORDERS = ['random', 'first', 'second'] as const;
@@ -22,7 +23,12 @@ interface Settings {
   autoOrder: boolean;
   /** Suggest guards, and show how likely triggers are to break them. */
   guardHelp: boolean;
+  /** For the next room this player opens. */
+  roomRules: RoomRules;
 }
+
+const areRules: Fits<RoomRules> = (value): value is RoomRules =>
+  isRecord(value) && isFlag(value.guardHelp) && isFlag(value.banList);
 
 export const useSettings = createKept<Settings & { set: (change: Partial<Settings>) => void }>(
   'vanguard.settings',
@@ -36,6 +42,7 @@ export const useSettings = createKept<Settings & { set: (change: Partial<Setting
     autoPay: false,
     autoOrder: false,
     guardHelp: true,
+    roomRules: STANDARD_RULES,
     set: (change) => set(change),
   }),
   {
@@ -51,6 +58,7 @@ export const useSettings = createKept<Settings & { set: (change: Partial<Setting
         autoPay: isFlag,
         autoOrder: isFlag,
         guardHelp: isFlag,
+        roomRules: areRules,
       });
       // In version 1 this was on from the start, so only those who had turned it off have made a choice.
       if (version === 1 && settings.autoOrder) delete settings.autoOrder;

@@ -102,11 +102,22 @@ export type ConnectionStatus =
   /** The match is no longer available. */
   | 'closed';
 
+/** What counts in a room besides the rules of the game. Whoever opens the room decides, and it stays that way. */
+export interface RoomRules {
+  /** Both players may have help with guarding, if they want it. */
+  guardHelp: boolean;
+  /** Only decks that the ban list allows can be played. */
+  banList: boolean;
+}
+export const STANDARD_RULES: Readonly<RoomRules> = { guardHelp: true, banList: true };
+
 export interface MatchClient {
   readonly mode: 'computer' | 'friend' | 'lesson';
   readonly players: [PlayerInfo, PlayerInfo];
   readonly you: Side;
   readonly status: ConnectionStatus;
+  /** Only against a friend: those of the room. */
+  readonly rules?: RoomRules;
   /** Nothing has happened in it yet, unlike in one that is continued. */
   readonly fresh?: boolean;
   /** Why the match is no longer available, if there is anything to say about it. */

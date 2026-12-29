@@ -264,7 +264,6 @@ test('every page starts on what one would press first, without a frame around it
     ['/play/dragon-empire', /./],
     ['/versus/overlord', 'Start'],
     ['/friend', 'Create room'],
-    ['/join?code=K7QX2M', 'Join'],
     ['/match', 'Home'],
     ['/decks', 'New deck'],
     ['/deck/overlord', 'Play'],

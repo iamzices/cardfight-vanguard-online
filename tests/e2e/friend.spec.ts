@@ -1,5 +1,6 @@
 /** Playing a friend through the real screens, over a real connection from browser to browser. */
 import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { cardNamed } from '#cards/pool.ts';
 import { drawHands } from './opening.ts';
 
 declare global {
@@ -176,9 +177,58 @@ test('a deck that breaks a rule is turned away with the reason, and another one 
   await ben.context().close();
 });
 
+test('the rules of a room are chosen by its owner, and known to the friend before they join', async ({
+  browser,
+}) => {
+  const rule = (page: Page, name: string) => page.locator('dl > div').filter({ hasText: name });
+  const banned = cardNamed('Defensing Roar')!.id;
+  const ann = await visitor(browser, '/friend');
+  const banList = ann.getByRole('checkbox', { name: /^Ban list/ });
+  await expect(banList).toBeChecked();
+  await ann.getByText('Ban list').click();
+  await ann.getByText('Guard help').click();
+  await expect(banList).not.toBeChecked();
+  const link = await openRoom(ann);
+  const ben = await visitor(browser, '/build/overlord');
+  await ben.getByRole('textbox', { name: 'Name of the deck' }).fill('Roar');
+  await expect(ben).toHaveURL(/\/build\/my-/);
+  await ben.evaluate((card) => {
+    const kept = JSON.parse(localStorage.getItem('vanguard.decks')!);
+    const { main } = kept.state.decks[0];
+    main[Object.keys(main).find((id) => main[id] === 4)!] = 3;
+    main[card] = 1;
+    localStorage.setItem('vanguard.decks', JSON.stringify(kept));
+  }, banned);
+
+  await test.step('a deck with a banned card gets into this room', async () => {
+    await ben.goto(link);
+    for (const page of [ann, ben])
+      for (const name of ['Guard help', 'Ban list']) await expect(rule(page, name)).toContainText('Off');
+    await expect(ben.getByRole('button', { name: 'Join', exact: true })).toBeFocused();
+    await ben.getByRole('button', { name: 'Change deck' }).first().click();
+    await ben.getByRole('dialog').getByRole('button', { name: 'Roar' }).click();
+    await join(ben);
+    await drawHands(ann, ben);
+    for (const page of [ann, ben]) {
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await expect(rule(page, 'Guard help')).toContainText('Off');
+    }
+  });
+  await test.step('and into none where the ban list counts', async () => {
+    const cleo = await visitor(browser, '/friend');
+    const strict = await openRoom(cleo);
+    const again = await newTab(ben.context(), strict);
+    await expect(rule(again, 'Ban list')).toContainText('On');
+    await again.getByRole('button', { name: 'Change deck' }).first().click();
+    await expect(again.getByRole('dialog').getByRole('link', { name: 'Roar' })).toBeVisible();
+    await cleo.context().close();
+  });
+  await ann.context().close();
+  await ben.context().close();
+});
+
 test('an invitation that leads nowhere says so', async ({ browser }) => {
   const page = await visitor(browser, '/join?code=ZZZZZZ');
-  await join(page);
   await expect(page.getByText('Room not found')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused();
   await page.getByRole('button', { name: 'Other code' }).click();

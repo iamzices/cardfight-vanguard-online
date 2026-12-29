@@ -1,7 +1,8 @@
 /** The room shared with a friend, as the screens see it. */
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { STARTER_DECKS } from '#cards/decks/index.ts';
-import type { Friend, Room, RoomState } from '#match/friends/room.ts';
+import type { Friend, Look, Room, RoomState } from '#match/friends/room.ts';
+import { STANDARD_RULES } from '#match/protocol.ts';
 import { Browser, FriendMatch, type Tab } from './browser.ts';
 
 /** A room whose state the test decides. */
@@ -20,7 +21,12 @@ class PretendRoom implements Room {
     this.listener(state);
   }
 }
-const remote = vi.hoisted(() => ({ hostRoom: vi.fn(), joinRoom: vi.fn(), resumeRoom: vi.fn() }));
+const remote = vi.hoisted(() => ({
+  hostRoom: vi.fn(),
+  joinRoom: vi.fn(),
+  lookAt: vi.fn(),
+  resumeRoom: vi.fn(),
+}));
 vi.mock('#match/friends/remote.ts', () => remote);
 
 const deck = STARTER_DECKS[0]!;
@@ -45,7 +51,7 @@ describe('a room for two friends', () => {
     app.invite(deck);
     expect(app.usePlayer.getState()).toMatchObject({ lastDeck: deck.id, friendDeck: null, matches: 0 });
     expect(app.useRoom.getState()).toMatchObject({ state: { t: 'connecting' }, deck: { id: deck.id } });
-    room.becomes({ t: 'waiting', code: 'K7QX2M' });
+    room.becomes({ t: 'waiting', code: 'K7QX2M', rules: STANDARD_RULES });
     expect(address.pathname).toBe('/friend');
     const match = new FriendMatch();
     room.becomes(ready(match));
@@ -55,16 +61,26 @@ describe('a room for two friends', () => {
     expect(app.isAtStake(app.useMatches.getState())).toBe(true);
   });
 
+  test('is opened with the rules the player has set, which are there again the next time', async () => {
+    const roomRules = { guardHelp: false, banList: false };
+    const browser = new Browser();
+    const { app } = await browser.open('/friend');
+    app.useSettings.getState().set({ roomRules });
+    const later = await browser.open('/friend');
+    later.app.invite(deck);
+    expect(remote.hostRoom).toHaveBeenLastCalledWith(expect.anything(), roomRules);
+  });
+
   test('is waited in where a reload opens it again, even by an owner who has come back through the link', () => {
     const { app, address } = tab;
     remote.joinRoom.mockReturnValue(room);
     Object.assign(address, { pathname: '/join', search: '?code=K7QX2M' });
     app.join('K7QX2M', deck);
-    room.becomes({ t: 'waiting', code: 'K7QX2M' });
+    room.becomes({ t: 'waiting', code: 'K7QX2M', rules: STANDARD_RULES });
     expect(address).toMatchObject({ pathname: '/friend', search: '' });
     // An invitation to another room stays open.
     Object.assign(address, { pathname: '/join', search: '?code=ZZZZZZ' });
-    room.becomes({ t: 'waiting', code: 'K7QX2M' });
+    room.becomes({ t: 'waiting', code: 'K7QX2M', rules: STANDARD_RULES });
     expect(address).toMatchObject({ pathname: '/join', search: '?code=ZZZZZZ' });
   });
 
@@ -132,5 +148,34 @@ describe('a room for two friends', () => {
     expect(room.leave).not.toHaveBeenCalled();
     app.leaveRoom();
     expect(room.leave).toHaveBeenCalledOnce();
+  });
+});
+
+describe('an invitation', () => {
+  const open: Look = { t: 'open', rules: STANDARD_RULES };
+
+  test('says what counts in the room, and leaves the one that is open here alone', async () => {
+    const { app } = await new Browser().open('/friend');
+    const room = new PretendRoom();
+    remote.hostRoom.mockReturnValue(room);
+    app.invite(deck);
+    remote.lookAt.mockResolvedValue(open);
+    const considered = app.consider('K7QX2M');
+    expect(app.useInvitation.getState()).toEqual({ code: 'K7QX2M', look: null });
+    await considered;
+    expect(app.useInvitation.getState()).toEqual({ code: 'K7QX2M', look: open });
+    expect(room.leave).not.toHaveBeenCalled();
+  });
+
+  test('is forgotten for a later one, even if its room answers last', async () => {
+    const { app } = await new Browser().open('/friend');
+    let answer: (look: Look) => void = () => {};
+    remote.lookAt.mockReturnValueOnce(new Promise((done) => (answer = done)));
+    const first = app.consider('K7QX2M');
+    remote.lookAt.mockResolvedValueOnce(open);
+    await app.consider('ZZZZZZ');
+    answer({ t: 'failed', reason: 'notFound' });
+    await first;
+    expect(app.useInvitation.getState()).toEqual({ code: 'ZZZZZZ', look: open });
   });
 });

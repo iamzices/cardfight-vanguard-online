@@ -5,7 +5,7 @@ import type { MatchClient } from '#match/protocol.ts';
 import type { Lights } from '../../fx/lights.ts';
 import { useSettings } from '../../state/settings.ts';
 import { Board } from '../core/board.ts';
-import type { MatchState, ShownMatch } from './shownMatch.ts';
+import { hasGuardHelp, type MatchState, type ShownMatch } from './shownMatch.ts';
 import type { Ui, UiState } from './ui.ts';
 
 interface MatchContextValue {
@@ -28,8 +28,10 @@ export const useMatchState = <T>(pick: (state: MatchState) => T): T =>
   useStore(useContextValue().match.store, pick);
 export const useUiState = <T>(pick: (state: UiState) => T): T => useStore(useContextValue().ui, pick);
 
-/** Whether the player is helped with guarding. */
-export const useGuardHelp = (): boolean => useSettings((s) => s.guardHelp);
+export function useGuardHelp(): boolean {
+  const client = useMatchClient();
+  return useSettings((s) => hasGuardHelp(s, client));
+}
 
 /** Answers that come sooner than this need no sign that somebody is thinking. */
 const PATIENCE = 700;

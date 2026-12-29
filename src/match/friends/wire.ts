@@ -4,7 +4,7 @@
  * During a match a player sees a long series of nearly identical `PlayerView`s, so only the differences are sent.
  */
 import type { Answer, Beat, Decision, PlayerView, Side } from '#engine';
-import type { Contestant, PlayerInfo, Update } from '../protocol.ts';
+import type { Contestant, PlayerInfo, RoomRules, Update } from '../protocol.ts';
 import { diff, type Patch, patch } from './patch.ts';
 import type { Friend } from './room.ts';
 
@@ -12,7 +12,9 @@ import type { Friend } from './room.ts';
 
 /** From a player to the room. */
 export type ToRoom =
-  /** Always the first message. Whoever has the token of a seat returns to it. */
+  /** Asks what counts in the room, without going in. */
+  | { t: 'look'; version: string }
+  /** Comes before all that follow. Whoever has the token of a seat returns to it. */
   | {
       t: 'hello';
       version: string;
@@ -29,13 +31,14 @@ export type ToRoom =
 
 /** From the room to a player. */
 export type FromRoom =
-  /** The room is open and has a free seat. */
-  | { t: 'room' }
+  /** The room is open, for whoever looks at it, and for its owner as long as they wait for a friend. */
+  | { t: 'room'; rules: RoomRules }
   /** A match begins, or continues after update `n`, in which case `view` and `decision` are as of then. */
   | {
       t: 'match';
       match: number;
       table: string;
+      rules: RoomRules;
       you: Side;
       players: [PlayerInfo, PlayerInfo];
       n: number;

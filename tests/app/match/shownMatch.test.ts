@@ -4,7 +4,7 @@ import { ShownMatch } from '#app/match/state/shownMatch.ts';
 import { useSettings } from '#app/state/settings.ts';
 import type { Answer, Circle } from '#engine';
 import type { Flag } from '#engine/state.ts';
-import type { ConnectionStatus, MatchClient, PlayerInfo, Step, Update } from '#match/protocol.ts';
+import type { ConnectionStatus, MatchClient, PlayerInfo, RoomRules, Step, Update } from '#match/protocol.ts';
 import { type Scenario, type Setup, scenario } from '../../support/scenario.ts';
 
 const RINO = 'D-SD01/003';
@@ -23,6 +23,7 @@ class SlowMatch implements MatchClient {
     { name: 'Kai', nation: 'keter-sanctuary', deckName: '', cover: '' },
   ];
   readonly answers: Answer[] = [];
+  rules?: RoomRules;
   undo?: () => void;
   readonly scene: Scenario;
   private listener: (update: Update) => void = () => {};
@@ -71,7 +72,7 @@ function begin(setup: Setup): void {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-  useSettings.setState({ speed: 1, autoPay: false, autoOrder: false });
+  useSettings.setState({ speed: 1, autoPay: false, autoOrder: false, guardHelp: true });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -401,6 +402,23 @@ describe('guarding', () => {
     client.reply();
     expect(client.answers.at(-1)).toEqual({ kind: 'guard', do: 'done' });
     expect(state().decision).toBeNull();
+  });
+
+  test('goes on without guard help, whether it is the player or the room that has turned it off', () => {
+    for (const [own, inRoom] of [
+      [true, true],
+      [false, true],
+      [true, false],
+    ] as const) {
+      useSettings.setState({ guardHelp: own });
+      attacked([CRITICAL, RINO]);
+      client.rules = { guardHelp: inRoom, banList: true };
+      match.tap(state().view!.sides[0].hand[0]!);
+      match.pressMain();
+      client.reply();
+      expect(client.answers).toHaveLength(own && inRoom ? 2 : 1);
+      expect(state().decision?.kind).toBe(own && inRoom ? undefined : 'guard');
+    }
   });
 
   test('goes on while the attack still gets through, which takes a second press', () => {

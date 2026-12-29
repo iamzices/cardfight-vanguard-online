@@ -3,8 +3,8 @@ import { Keeper, type SavedRoom } from './keeper.ts';
 import type { Line } from './line.ts';
 
 export type ToWorker =
-  /** Always the first message: opens a new room, or one that this browser has kept. */
-  | { t: 'open'; before: SavedRoom | null }
+  /** Always the first message. */
+  | { t: 'open'; room: SavedRoom }
   /** Somebody is at the door. */
   | { t: 'line'; id: number }
   | { t: 'text'; id: number; text: string }
@@ -21,7 +21,7 @@ export function runRoom(post: (message: FromWorker) => void): (message: ToWorker
   let keeper: Keeper;
   return (message) => {
     if (message.t === 'open') {
-      keeper = new Keeper((room) => post({ t: 'changed', room }), message.before ?? undefined);
+      keeper = new Keeper((room) => post({ t: 'changed', room }), message.room);
       return;
     }
     const { id } = message;

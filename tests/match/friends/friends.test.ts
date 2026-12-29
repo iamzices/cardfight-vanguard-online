@@ -1,11 +1,12 @@
 /** Two friends in two browser tabs, from opening a room to playing again, and everything that can come between them. */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { cardDb } from '#cards';
+import { cardNamed, findCard } from '#cards/pool.ts';
 import { type Answer, type DeckList, Match } from '#engine';
 import { seedRng } from '#engine/rng.ts';
 import type { SavedRoom } from '#match/friends/keeper.ts';
-import type { Room, RoomState } from '#match/friends/room.ts';
-import type { MatchClient, Update } from '#match/protocol.ts';
+import type { Look, Room, RoomState } from '#match/friends/room.ts';
+import { type MatchClient, type RoomRules, STANDARD_RULES, type Update } from '#match/protocol.ts';
 import { contestant, someDeck } from '../../support/contestant.ts';
 import { randomAnswer } from '../../support/randomPlayer.ts';
 import { Net, pass, roomOf, Tab } from './tabs.ts';
@@ -16,7 +17,7 @@ vi.mock('#match/friends/peers.ts', () => ({
   dial: (...args: Parameters<Net['dial']>) => net.dial(...args),
 }));
 vi.stubGlobal('self', {});
-const { hostRoom, joinRoom, resumeRoom } = await import('#match/friends/remote.ts');
+const { hostRoom, joinRoom, lookAt, resumeRoom } = await import('#match/friends/remote.ts');
 const { runRoom } = await import('#match/friends/room.worker.ts');
 
 beforeEach(() => {
@@ -61,8 +62,11 @@ class Player {
     });
     return this;
   }
-  host(): this {
-    return this.enter(() => hostRoom(contestant(this.name)));
+  host(rules: RoomRules = STANDARD_RULES, deck?: DeckList): this {
+    return this.enter(() => hostRoom(contestant(this.name, deck), rules));
+  }
+  look(code: string): Promise<Look> {
+    return this.tab.run(() => lookAt(code));
   }
   join(code: string, deck?: DeckList): this {
     return this.enter(() => joinRoom(code, contestant(this.name, deck)));
@@ -89,8 +93,8 @@ class Player {
 }
 
 /** Two who have just met. */
-async function together(): Promise<{ ann: Player; ben: Player; code: string }> {
-  const ann = new Player('Ann').host();
+async function together(rules?: RoomRules): Promise<{ ann: Player; ben: Player; code: string }> {
+  const ann = new Player('Ann').host(rules);
   await pass();
   const { code } = ann.state as Extract<RoomState, { t: 'waiting' }>;
   const ben = new Player('Ben').join(code);
@@ -199,7 +203,7 @@ describe('a room', () => {
     await pass(3_600_000);
     ann.reload();
     await pass(100);
-    expect(ann.state).toEqual({ t: 'waiting', code });
+    expect(ann.state).toEqual({ t: 'waiting', code, rules: STANDARD_RULES });
     const ben = new Player('Ben').join(code);
     await pass(100);
     expect([ann.state.t, ben.state.t]).toEqual(['ready', 'ready']);
@@ -230,7 +234,7 @@ describe('a deck that breaks a rule', () => {
     await pass(100);
     expect(ben.state).toEqual(refusal);
     expect(ben.tab.run(resumeRoom)).toBeNull();
-    expect(ann.state).toEqual({ t: 'waiting', code });
+    expect(ann.state).toEqual({ t: 'waiting', code, rules: STANDARD_RULES });
     ben.join(code, fair);
     await pass(100);
     expect([ann.state.t, ben.state.t]).toEqual(['ready', 'ready']);
@@ -239,7 +243,7 @@ describe('a deck that breaks a rule', () => {
 
   test('opens no room', async () => {
     const ann = new Player('Ann');
-    ann.enter(() => hostRoom(contestant('Ann', unfair)));
+    ann.host(STANDARD_RULES, unfair);
     await pass(5000);
     expect(ann.state).toEqual(refusal);
     expect(ann.tab.run(resumeRoom)).toBeNull();
@@ -286,6 +290,125 @@ describe('a deck that breaks a rule', () => {
     await pass(5000);
     expect(ann.state.t).toBe('waiting');
     expect(ben.state).toEqual(refusal);
+  });
+});
+
+describe('the rules of a room', () => {
+  const rules: RoomRules = { guardHelp: false, banList: false };
+  /** What somebody finds who looks at a room. */
+  const seenBy = async (player: Player, code: string): Promise<Look> => {
+    const look = player.look(code);
+    await pass(100);
+    return look;
+  };
+
+  test('can be seen by a friend before they join, who takes no seat with that', async () => {
+    const ann = new Player('Ann').host(rules);
+    await pass();
+    const { code } = ann.state as { code: string };
+    const ben = new Player('Ben');
+    for (const player of [ben, new Player('Cleo'), ben])
+      expect(await seenBy(player, code)).toEqual({ t: 'open', rules });
+    expect(ann.states).toEqual([{ t: 'connecting' }, { t: 'waiting', code, rules }]);
+    expect(ben.tab.run(resumeRoom)).toBeNull();
+    ben.join(code);
+    await pass(100);
+    agree(ann, ben);
+    // Nor does it disturb a match.
+    expect(await seenBy(new Player('Cleo'), code)).toEqual({ t: 'open', rules });
+    expect([ann.match.status, ben.match.status]).toEqual(['live', 'live']);
+    expect([friendOf(ann), friendOf(ben)]).toEqual(['here', 'here']);
+  });
+
+  test('cannot be seen where the room cannot be reached', async () => {
+    const ben = new Player('Ben');
+    expect(await seenBy(ben, 'K7QX2M')).toMatchObject({ t: 'failed', reason: 'notFound' });
+    net.trouble = 'blocked';
+    expect(await seenBy(ben, 'K7QX2M')).toMatchObject({ t: 'failed', reason: 'offline' });
+    net.trouble = null;
+    const { code } = await together();
+    net.loses = (text) => text.includes('"t":"look"');
+    expect(await seenBy(ben, code)).toMatchObject({ t: 'failed', reason: 'offline' });
+    net.loses = () => false;
+    // This page is older than the friend's.
+    vi.stubEnv('VITE_RULES', 'older');
+    const look = ben.look(code);
+    await pass(10);
+    vi.unstubAllEnvs();
+    await pass(100);
+    expect(await look).toMatchObject({ t: 'failed', reason: 'outdated' });
+  });
+
+  test('can be seen by the owner in another tab, which leaves the room where it is', async () => {
+    const ann = new Player('Ann').host(rules);
+    await pass();
+    const { code } = ann.state as { code: string };
+    expect(await seenBy(new Player('Ann', ann), code)).toEqual({ t: 'open', rules });
+    expect(ann.state.t).toBe('waiting');
+    expect(net.workers).toHaveLength(1);
+  });
+
+  test('stay the same for both through page reloads and rematches', async () => {
+    const { ann, ben } = await together(rules);
+    const both = () => [ann.match.rules, ben.match.rules];
+    expect(both()).toEqual([rules, rules]);
+    for (const player of [ann, ben]) {
+      player.reload();
+      await pass(5000);
+      expect(both()).toEqual([rules, rules]);
+    }
+    const first = ann.match;
+    ben.tab.run(() => ben.match.concede());
+    await pass();
+    for (const { tab, room } of [ann, ben]) tab.run(() => room.rematch());
+    await pass(100);
+    expect(ann.match).not.toBe(first);
+    expect(both()).toEqual([rules, rules]);
+  });
+
+  test('let a deck with a banned card in only where the ban list does not count', async () => {
+    const fair = someDeck('Ben');
+    const [some, n] = Object.entries(fair.main).find(([id, n]) => n > 1 && !findCard(id)!.trigger)!;
+    const banned = cardNamed('Defensing Roar')!.id;
+    const deck = { ...fair, name: 'Roar', main: { ...fair.main, [some]: n - 1, [banned]: 1 } };
+    const refusal = {
+      t: 'failed',
+      reason: 'illegal',
+      message: 'Roar cannot be played. Defensing Roar is banned.',
+    };
+    for (const banList of [true, false]) {
+      const open = async (player: Player): Promise<string> => {
+        player.host({ ...STANDARD_RULES, banList });
+        await pass();
+        return (player.state as { code: string }).code;
+      };
+      const ann = new Player('Ann');
+      const ben = new Player('Ben').join(await open(ann), deck);
+      await pass(100);
+      if (banList) expect(ben.state).toEqual(refusal);
+      else agree(ann, ben);
+      // Whoever opens the room has to keep to them as well.
+      const cleo = new Player('Cleo').host({ ...STANDARD_RULES, banList }, deck);
+      await pass(100);
+      if (banList) expect(cleo.state).toEqual(refusal);
+      else expect(cleo.state.t).toBe('waiting');
+    }
+  });
+
+  test('are the standard ones in a room from before there were any', async () => {
+    const ann = new Player('Ann').host(rules);
+    await pass();
+    const { code } = ann.state as { code: string };
+    const { rules: _, ...before } = roomOf(ann.tab);
+    ann.tab.browser.storage.set(
+      'vanguard.rooms',
+      JSON.stringify([{ code, room: { ...before, version: 'older' } }]),
+    );
+    ann.tab.reload();
+    expect(await seenBy(new Player('Ann', ann), code)).toEqual({ t: 'open', rules: STANDARD_RULES });
+    ann.enter(() => resumeRoom());
+    await pass(100);
+    expect(ann.state).toEqual({ t: 'waiting', code, rules: STANDARD_RULES });
   });
 });
 
@@ -495,7 +618,7 @@ describe('a page reload', () => {
     await play(ann, ben, 3);
     second.reload();
     await pass(1000);
-    expect(second.state).toEqual({ t: 'waiting', code });
+    expect(second.state).toEqual({ t: 'waiting', code, rules: STANDARD_RULES });
   });
 
   test('does not lead back to an earlier position if there was no room to store the present one', async () => {
@@ -618,7 +741,7 @@ describe('the link', () => {
     const deck = someDeck('another');
     const again = new Player('Ann', ann).join(code, deck);
     await pass(100);
-    expect(again.state).toEqual({ t: 'waiting', code });
+    expect(again.state).toEqual({ t: 'waiting', code, rules: STANDARD_RULES });
     const ben = new Player('Ben').join(code);
     await pass(100);
     expect(roomOf(again.tab).seats[0]!.who.deck).toEqual(deck);
@@ -686,7 +809,7 @@ describe('the link', () => {
     net.trouble = 'blocked';
     const second = new Player('Ann', ann).join(code);
     await pass(5000);
-    expect(second.state).toEqual({ t: 'waiting', code });
+    expect(second.state).toEqual({ t: 'waiting', code, rules: STANDARD_RULES });
     expect(ann.state).toEqual({ t: 'failed', reason: 'broken', message: 'It is open in another tab.' });
     net.trouble = null;
     await pass(5000);
@@ -795,7 +918,7 @@ describe('the link', () => {
     for (const code of kept) {
       const back = new Player('Ann', first).join(code);
       await pass(100);
-      expect(back.state).toEqual({ t: 'waiting', code });
+      expect(back.state).toEqual({ t: 'waiting', code, rules: STANDARD_RULES });
       back.tab.reload();
     }
     const back = new Player('Ann', first).join(forgotten!);
@@ -812,7 +935,7 @@ describe('the link', () => {
     next.tab.reload();
     const back = new Player('Ann', ann).join(code);
     await pass(100);
-    expect(back.state).toEqual({ t: 'waiting', code });
+    expect(back.state).toEqual({ t: 'waiting', code, rules: STANDARD_RULES });
   });
 
   test('does not let anybody take a seat from somebody who is there', async () => {
@@ -921,7 +1044,7 @@ describe('afterwards', () => {
     ann.tab.browser.storage.set('vanguard.rooms', older);
     ann.reload();
     await pass(1000);
-    expect(ann.state).toEqual({ t: 'waiting', code });
+    expect(ann.state).toEqual({ t: 'waiting', code, rules: STANDARD_RULES });
     ben.join(code);
     await pass(100);
     expect([friendOf(ann), friendOf(ben)]).toEqual(['here', 'here']);

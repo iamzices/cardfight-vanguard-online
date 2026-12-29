@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Glossary } from '../../cards/Glossary.tsx';
+import { RuleList } from '../../settings/RoomRules.tsx';
 import { isAtStake, useMatches } from '../../state/match.ts';
 import { go } from '../../state/router.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -15,7 +16,7 @@ import styles from './Menu.module.css';
 /** Undo, log and menu, in the corner nothing else needs. */
 export function Menu({ frame, onLeave }: { frame: Frame; onLeave: () => void }) {
   const match = useShownMatch();
-  const { mode, undo } = useMatchClient();
+  const { mode, rules, undo } = useMatchClient();
   const ui = useUi();
   const panel = useUiState((s) => s.panel);
   const over = useMatchState((s) => s.view?.winner !== null);
@@ -64,6 +65,7 @@ export function Menu({ frame, onLeave }: { frame: Frame; onLeave: () => void }) 
         />
       </nav>
       <Dialog open={panel === 'menu'} onClose={close} title="Menu">
+        {rules && <RuleList rules={rules} />}
         <div className={styles.items} data-arrows>
           {slim && undo && (
             <Button disabled={!undoable} onClick={then(() => match.undo())}>

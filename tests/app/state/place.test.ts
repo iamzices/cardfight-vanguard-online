@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Place, Whereabouts } from '#app/state/place.ts';
 import { STARTER_DECKS } from '#cards/decks/index.ts';
 import type { RoomState } from '#match/friends/room.ts';
+import { STANDARD_RULES } from '#match/protocol.ts';
 import { Browser, FriendMatch, PretendWorker, type Tab } from './browser.ts';
 
 const HOME: Place = { screen: 'home' };
@@ -62,7 +63,7 @@ describe('moving between pages', () => {
   };
 
   test('keeps the room open for the friend until something else is played', () => {
-    const waiting: RoomState = { t: 'waiting', code: 'K7QX2M' };
+    const waiting: RoomState = { t: 'waiting', code: 'K7QX2M', rules: STANDARD_RULES };
     for (const place of [HOME, { screen: 'friend' }, { screen: 'decks' }] as const)
       expect(roomAfter(waiting, place)).toEqual(waiting);
     app.playComputer(STARTER_DECKS[0]!);

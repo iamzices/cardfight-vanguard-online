@@ -11,6 +11,7 @@ import { MuteIcon, SoundIcon, TrashIcon } from '../ui/icons.tsx';
 import { times } from '../ui/numbers.ts';
 import { Switch } from '../ui/Switch.tsx';
 import { PlayerName } from './PlayerName.tsx';
+import { RULES } from './RoomRules.tsx';
 import styles from './SettingsDialog.module.css';
 
 /** Everything that can be adjusted, on top of whatever was open. */
@@ -60,12 +61,7 @@ export function SettingsDialog({ open }: { open: boolean }) {
           checked={autoOrder}
           onChange={(on) => set({ autoOrder: on })}
         />
-        <Switch
-          label="Guard help"
-          hint="Suggested guards and trigger odds"
-          checked={guardHelp}
-          onChange={(on) => set({ guardHelp: on })}
-        />
+        <Switch {...RULES.guardHelp} checked={guardHelp} onChange={(on) => set({ guardHelp: on })} />
       </div>
       <div className={styles.last}>
         <Button icon={<TrashIcon />} onClick={() => setResetting(true)}>

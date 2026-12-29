@@ -10,6 +10,8 @@ import {
   cardsOf,
   type MatchClient,
   type PlayerInfo,
+  type RoomRules,
+  STANDARD_RULES,
   type Update,
   version,
 } from '../protocol.ts';
@@ -17,7 +19,7 @@ import { newSecret } from '../secret.ts';
 import { type Door, type KeptRoom, OwnDoor } from './door.ts';
 import type { Line } from './line.ts';
 import { dial, type Unreachable } from './peers.ts';
-import type { Friend, Room, RoomState } from './room.ts';
+import type { Failure, Friend, Look, Room, RoomState } from './room.ts';
 import {
   type Farewell,
   type FromRoom,
@@ -28,8 +30,27 @@ import {
 } from './wire.ts';
 
 /** Opens a room in this browser and waits for somebody to join it. */
-export function hostRoom(me: Contestant): Room {
-  return new RemoteRoom(new OwnDoor(newSecret(), keepRoom), { me });
+export function hostRoom(me: Contestant, rules: RoomRules): Room {
+  const room = { version: version(), rules, seats: [], match: 0, saved: null };
+  return new RemoteRoom(new OwnDoor(newSecret(), keepRoom, room), { me });
+}
+
+/** Looks at a friend's room without going in. Nobody in there hears of it. */
+export async function lookAt(code: string): Promise<Look> {
+  // Opening a room of this browser would take it from the tab that has it.
+  const own = ownRoom(code);
+  if (own) return { t: 'open', rules: own.room.rules };
+  const line = await dial(code);
+  if (typeof line === 'string') return UNREACHABLE[line];
+  return new Promise((done) => {
+    line.onText = (text) => {
+      const answer: FromRoom = JSON.parse(text);
+      line.end();
+      done(answer.t === 'room' ? { t: 'open', rules: answer.rules } : OUTDATED);
+    };
+    line.onEnd = () => done(UNREACHABLE.offline);
+    line.send(JSON.stringify({ t: 'look', version: version() } satisfies ToRoom));
+  });
 }
 
 /** Joins a friend's room, or returns to one that this tab is in already, or that this browser keeps itself. */
@@ -68,7 +89,7 @@ function reopen(code: string | null): Door | null {
   const { room } = own;
   // Under other rules a match would not go on as it has begun. The two get a new one instead.
   if (room.version !== version()) Object.assign(room, { version: version(), saved: null });
-  return new OwnDoor(room.seats[0]!.token, keepRoom, own);
+  return new OwnDoor(room.seats[0]!.token, keepRoom, room, own.code);
 }
 
 // ── Remembering the seat and the rooms ───────────────────────────────────────────────────────────
@@ -106,7 +127,11 @@ const ownRooms = stored<KeptRoom[]>('vanguard.rooms', () => localStorage);
 /** Of more than these, the one that has not changed for the longest is forgotten. */
 const MOST_ROOMS = 5;
 
-const ownRoom = (code: string | null) => ownRooms.read()?.find((own) => own.code === code);
+function ownRoom(code: string | null): KeptRoom | undefined {
+  const kept = ownRooms.read()?.find((own) => own.code === code);
+  // One that was opened before rooms had rules has the standard ones.
+  return kept && { ...kept, room: { ...kept.room, rules: { ...STANDARD_RULES, ...kept.room.rules } } };
+}
 const allBut = (code: string | null) => ownRooms.read()?.filter((own) => own.code !== code) ?? [];
 const keepRoom = (kept: KeptRoom): void => ownRooms.write([kept, ...allBut(kept.code)].slice(0, MOST_ROOMS));
 
@@ -122,7 +147,6 @@ const SECOND = 1000;
 /** The longest pause between two attempts to return to a seat. */
 const LONGEST_PAUSE = 4 * SECOND;
 
-type Failure = Extract<RoomState, { t: 'failed' }>;
 const failed = (reason: Failure['reason'], message?: string): Failure => ({
   t: 'failed',
   reason,
@@ -258,7 +282,7 @@ class RemoteRoom implements Room {
     switch (message.t) {
       case 'room':
         this.settle();
-        this.become({ t: 'waiting', code: this.door.code! });
+        this.become({ t: 'waiting', code: this.door.code!, rules: message.rules });
         break;
       case 'match':
         this.settle();
@@ -355,6 +379,7 @@ class RemoteMatch extends Feed implements MatchClient {
   readonly number: number;
   readonly you: Side;
   readonly players: [PlayerInfo, PlayerInfo];
+  readonly rules: RoomRules;
   /** Only this player's own. What the friend plays is for them to show. */
   readonly cards: readonly string[] | undefined;
   readonly fresh: boolean;
@@ -365,7 +390,7 @@ class RemoteMatch extends Feed implements MatchClient {
   private readonly room: RemoteRoom;
   private reader: UpdateReader;
   /** What this player has said last, until something has come of it. It may have got lost on the way. */
-  private said: Exclude<ToRoom, { t: 'hello' | 'leave' }> | null = null;
+  private said: Exclude<ToRoom, { t: 'look' | 'hello' | 'leave' }> | null = null;
 
   constructor(room: RemoteRoom, message: Extract<FromRoom, { t: 'match' }>, cards?: readonly string[]) {
     super();
@@ -374,6 +399,7 @@ class RemoteMatch extends Feed implements MatchClient {
     this.number = message.match;
     this.you = message.you;
     this.players = toldApart(message.players, message.you);
+    this.rules = message.rules;
     this.fresh = !message.view;
     this.table = message.table;
     this.reader = new UpdateReader(message.n, message.view);

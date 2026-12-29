@@ -97,6 +97,10 @@ function planOf({ d, board }: Q, answer: Answer): MatchState['plan'] {
   return option ? { held: option.uid, target, attack: forecast(board, option, target, boost).attack } : null;
 }
 
+/** Whether the player is helped with guarding: if they want to be, and the room they play in allows it. */
+export const hasGuardHelp = ({ guardHelp }: { guardHelp: boolean }, { rules }: MatchClient): boolean =>
+  guardHelp && rules?.guardHelp !== false;
+
 /** A note that asks for nothing has to be read before anything else can be done. */
 export const isInTheWay = (note: Note | undefined): note is Note => note !== undefined && !note.task;
 
@@ -204,9 +208,7 @@ export class ShownMatch {
     const board = new Board(view, this.client.players);
     // Whoever has come back to a decision wants to make it themselves.
     const settled =
-      decision && !refused && !undone && !notes?.length
-        ? automatic(decision, board, useSettings.getState())
-        : null;
+      decision && !refused && !undone && !notes?.length ? this.settledAnswer(decision, board) : null;
     const page = this.turnPage(update);
     this.store.setState((s) => ({
       ...page,
@@ -239,6 +241,12 @@ export class ShownMatch {
     if (decision && early && early.kind === decision.kind && performance.now() < early.until) early.redo();
   }
 
+  /** The answer to a question that is settled without the player. `null` if they have to decide. */
+  private settledAnswer(decision: Decision, board: Board): Answer | null {
+    const settings = useSettings.getState();
+    return automatic(decision, board, { ...settings, guardHelp: hasGuardHelp(settings, this.client) });
+  }
+
   // ── Reading ──────────────────────────────────────────────────────────────────────────────────
 
   /** The open question with everything needed to work on it, unless something else has to be done first. */
@@ -252,7 +260,7 @@ export class ShownMatch {
     const { ahead } = this.playback;
     if (!ahead?.decision || ahead.notes?.length) return null;
     const board = new Board(ahead.view, this.client.players);
-    if (automatic(ahead.decision, board, useSettings.getState())) return null;
+    if (this.settledAnswer(ahead.decision, board)) return null;
     return { d: ahead.decision, draft: startDraft(ahead.decision, board), board };
   }
   /**
