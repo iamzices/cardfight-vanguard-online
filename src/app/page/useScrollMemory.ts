@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { attempt } from '../state/keep.ts';
 import type { Place } from '../state/place.ts';
 import { thisStep } from '../state/router.ts';
@@ -26,6 +26,8 @@ export function useScrollMemory(place: Place): void {
   const last = useRef(place);
   /** The step of the page on show. The history is ahead of it while the next page is on its way. */
   const shown = useRef(0);
+  /** The place whose page has its full height. */
+  const [settled, setSettled] = useState<Place | null>(null);
   useEffect(() => {
     window.history.scrollRestoration = 'manual';
     const remember = (): void => void positions.set(shown.current, window.scrollY);
@@ -48,7 +50,19 @@ export function useScrollMemory(place: Place): void {
     const stays = place !== last.current && isList(place) && isList(last.current);
     last.current = place;
     shown.current = step();
-    if (stays) positions.set(shown.current, window.scrollY);
-    else window.scrollTo({ top: positions.get(shown.current) ?? 0, behavior: 'instant' });
+    if (stays) {
+      positions.set(shown.current, window.scrollY);
+      return;
+    }
+    const top = positions.get(shown.current) ?? 0;
+    // A grid of cards has no height before it has measured its width, so the page is held open until then.
+    document.documentElement.style.minHeight = `${top + window.innerHeight}px`;
+    window.scrollTo({ top, behavior: 'instant' });
+    // Comes with the same update as the height of the grid.
+    setSettled(place);
   }, [place]);
+
+  useLayoutEffect(() => {
+    if (settled === place) document.documentElement.style.removeProperty('min-height');
+  }, [settled, place]);
 }

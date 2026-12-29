@@ -524,6 +524,21 @@ test('Back and a reload lead to where a page was left, even from one that is sti
   expect(await scrolled()).toBe(6000);
 });
 
+test('Back leads to where a short list was left', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/cards');
+  await page.getByRole('searchbox').fill('Aurora Battle Princess');
+  await expect(page.getByText('51 cards')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 3000));
+  await expect(page.getByRole('listitem').first()).not.toHaveAttribute('aria-posinset', '1');
+  await linkTo(page, 'Decks').dispatchEvent('click');
+  await expect(page.getByRole('link', { name: 'New deck' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText('51 cards')).toBeVisible();
+  expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(3000);
+  expect(await page.evaluate(() => document.documentElement.style.minHeight)).toBe('');
+});
+
 test('from a card in one deck to another deck that has it', async ({ page }) => {
   await page.goto('/deck/overlord');
   await page.getByRole('button', { name: /Bellicosity Dragon/ }).click();
