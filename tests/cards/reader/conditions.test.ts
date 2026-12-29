@@ -351,6 +351,23 @@ test('a unit that was placed from the soul counts even if it is back in there: M
   expect(remains).toEqual([false, true]);
 });
 
+test('an order that was played this turn counts even if it has been shuffled into the deck: Romana', () => {
+  const [ROMANA, RUBY, SAPPHIRE] = ['D-LBT01/065', 'D-LBT01/055', 'D-LBT01/116'];
+  // Allows both orders in one turn, and then hides them in the deck.
+  const helper = card([
+    inMainPhase('RC', {}, (c) => {
+      if (!c.soul().length) return c.rule('me', { ordersPerTurn: 2 }, 'turn');
+      c.toBottom(c.soul());
+      c.shuffle();
+    }),
+  ]);
+  const me = { V: G3, FL: ROMANA, FR: helper, hand: [RUBY, SAPPHIRE], damage: 1 };
+  const t = through(through(act(scenario({ me }), 'FR').play(SAPPHIRE)).play(RUBY));
+  const before = power(t);
+  expect([before, power(act(t, 'FR'))]).toEqual([before, before]);
+  expect(t.me.count('soul')).toBe(0);
+});
+
 test('Mischief Sticker goes into the soul if its attack does not hit', () => {
   const STICKER = 'DZ-BT13/113';
   const souls = [[], [G0, G0]].map((guards) => {

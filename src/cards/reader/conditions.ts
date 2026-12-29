@@ -1,5 +1,6 @@
 /** What has to be true: everything that can follow "if". */
 import type { Ctx } from '#engine/ctx.ts';
+import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
 import type { Cause, EventOf } from '#engine/state.ts';
 import {
@@ -37,11 +38,9 @@ export const counting =
 const tallied = (c: Query, units: number[]): number =>
   c.is(c.self, { has: 'Mythiarq' }) ? c.tally(units) : units.length;
 
-const past = <T extends 'retired' | 'orderPlayed' | 'stood' | 'soulCharged' | 'placed' | 'hit' | 'chosen'>(
-  c: Query,
-  type: T,
-  test: (e: EventOf<T>) => boolean,
-): boolean => c.past(type, test).length > 0;
+/** Whether you played such an order this turn, wherever it is by now. */
+const played = (c: Query, order: Filter): boolean =>
+  c.past('orderPlayed', (e, then) => e.side === c.me && then.is(order)).length > 0;
 
 /** What a player has done, and to which cards. */
 const DEEDS: [string, Cards][] = [
@@ -698,7 +697,7 @@ define('test', [
     'you played <a |an |>{name} this turn',
     ({ name }) =>
       (c) =>
-        past(c, 'orderPlayed', (e) => e.side === c.me && c.is(e.uid, { name })),
+        played(c, { name }),
   ),
   say(
     "your opponent's attacking unit is a rear-guard",
@@ -708,9 +707,7 @@ define('test', [
     'you played {name} and {name2} this turn',
     ({ name, name2 }) =>
       (c) =>
-        [name, name2].every((one) =>
-          past(c, 'orderPlayed', (e) => e.side === c.me && c.is(e.uid, { name: one })),
-        ),
+        [name, name2].every((one) => played(c, { name: one })),
   ),
   say('it got {stat} +{digits} by this effect', () => justNow((_, s) => s.amended.size > 0)),
   say('you drew<| a card| cards>', () => justNow((c, s) => s.cardsOf(c, 'draw').length > 0)),
