@@ -73,7 +73,8 @@ export class Scene {
   declared: number | undefined;
   /** What the last gift was in numbers, for "if it gets [Power] +10000 or more". */
   given: Stats = {};
-  /** How long the last gift lasts, for "it also gets …". */
+  /** Who got the last gift and how long it lasts, for "it also gets …". */
+  gifted: number[] | undefined;
   until: Until = 'turn';
   private count: Counted | undefined;
   /** How many events this turn already had when the ability began to resolve. */

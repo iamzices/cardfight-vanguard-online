@@ -211,3 +211,21 @@ describe("a unit of the opponent's moves to a circle that is open on the opponen
     expect(t.to('BC').opp.at('BC')).toBe(G2);
   });
 });
+
+describe('"it also gets …" speaks of the unit that got something before, not of a card chosen in between', () => {
+  test('Regrain Researcher, Hendrina discards a card and gets [Power] +2000 more', () => {
+    const me = { V: 'D-BT01/009', BC: 'DZ-BT13/042', soul: 1, deck: [G0, G1, G2] };
+    const t = scenario({ me, opp: { V: G3, hand: [G1] } }).battle();
+    const before = t.me.power('BC');
+    t.attack('V', 'V', true).yes().pick(G1);
+    expect(t.me.power('BC') - before).toBe(7000);
+  });
+  test('Dancing Princess of Resonating Rock, Crushuna chooses two orders and gets [Power] +5000 more', () => {
+    const order = ['D-BT01/043', 'D-BT01/043'];
+    const me = { V: G3, FL: 'DZ-BT10/003', order };
+    const t = scenario({ me, opp: { V: G3, hand: [G1] } })
+      .battle()
+      .attack('FL', 'V');
+    expect(t.until('guard').me.power('FL')).toBe(15_000);
+  });
+});

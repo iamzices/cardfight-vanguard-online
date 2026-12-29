@@ -172,10 +172,15 @@ export function giving(them: Group, gifts: Gift[], until: Until): Step {
       const uids = them.of(c, s);
       hand(c, s, after, uids, gifts, until);
       s.it = uids;
+      s.gifted = uids;
       s.until = until;
     },
   };
 }
+
+/** "It also gets …" speaks of whatever got something before, not of a card that was chosen in between. */
+export const givingAlso = (them: Group, gifts: Gift[], until: Until): Step =>
+  giving(them.spokenOf ? { ...them, of: (c, s) => s.gifted ?? them.of(c, s) } : them, gifts, until);
 
 /** "+10000 instead of +5000". If its condition came true only now, the difference is made up for. */
 export function replacing(stat: keyof Stats, from: number, to: number): Step {
@@ -183,7 +188,7 @@ export function replacing(stat: keyof Stats, from: number, to: number): Step {
     instead: { stat, from, to },
     adds: true,
     run(c, s) {
-      if (!s.amended.has(step)) c.give(s.it, { [stat]: to - from }, s.until);
+      if (!s.amended.has(step)) c.give(s.gifted ?? s.it, { [stat]: to - from }, s.until);
       s.amended.add(step);
     },
   };

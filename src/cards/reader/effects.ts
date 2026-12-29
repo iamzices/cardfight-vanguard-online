@@ -13,7 +13,7 @@ import {
   topOrSoul,
 } from '../scripts/phrases.ts';
 import { both, either, unitsOf } from './cards.ts';
-import { giving, hand, over, replacing } from './gifts.ts';
+import { giving, givingAlso, hand, over, replacing } from './gifts.ts';
 import { define, say } from './phrases.ts';
 import {
   forEvery,
@@ -198,7 +198,7 @@ define('lasting', [
     '{them} also {gifts}',
     ({ them, gifts }) =>
       (until, times) =>
-        giving(them, gifts.map(over(times)), until),
+        givingAlso(them, gifts.map(over(times)), until),
   ),
   say(
     '{whose} drive becomes {digits}',
@@ -653,7 +653,7 @@ define('step', [
   // As long as what it got before
   say('{them} also {gifts}', ({ them, gifts }) => ({
     fate: fate('help', 'help'),
-    run: (c, s, after) => giving(them, gifts, s.until).run(c, s, after),
+    run: (c, s, after) => givingAlso(them, gifts, s.until).run(c, s, after),
   })),
 
   say('it gets +{digits} instead of +{digits2}', ({ digits, digits2 }) =>
