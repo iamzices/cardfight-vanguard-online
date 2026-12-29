@@ -452,15 +452,7 @@ define('event', [
     ),
   ),
   say('when a rear-guard in the {statename} state is retired during your end phase', ({ statename }) =>
-    on(
-      'retired',
-      false,
-      null,
-      (e, c) =>
-        e.side === c.me &&
-        c.phase === 'end' &&
-        c.past('custom', (past) => past.name === `entered ${statename}` && past.uid === e.uid).length > 0,
-    ),
+    on('retired', false, null, (e, c) => e.side === c.me && c.phase === 'end' && c.inState(statename, e.uid)),
   ),
   say('when this unit becomes {statename} state{hows}', ({ statename, hows }) =>
     more(

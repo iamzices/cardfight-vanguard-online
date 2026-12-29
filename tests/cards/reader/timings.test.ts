@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { cardDb } from '#cards';
 import { act, auto, when } from '#engine/abilities.ts';
-import { card } from '../../support/card.ts';
+import { card, RECALLER } from '../../support/card.ts';
 import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
 
 const BLANKS = [G0, G0, G1, G2];
@@ -126,6 +126,22 @@ test('a card that is drawn is not "revealed from deck and put into hand": Cead M
     return asker(t);
   });
   expect(asked).toEqual([null, FAILTE]);
+});
+
+test('a unit that has been called again is in no state any more: Sybilt', () => {
+  const SYBILT = 'DZ-BT09/001';
+  const mortal = card([auto(when.phaseStarts('end', 'RC'), (c) => void c.retire(c.self))]);
+  const asked = [false, true].map((back) => {
+    const me = { V: SYBILT, FL: mortal, FR: RECALLER, soul: 1 };
+    const t = scenario({ me, opp: { V: G3 } })
+      .act('V')
+      .pick('FL');
+    if (back) t.act('FR').until('main');
+    t.battle().endTurn();
+    expect(t.me.at('FL')).toBe(null);
+    return asker(t);
+  });
+  expect(asked).toEqual([SYBILT, null]);
 });
 
 // "When a set order you played from hand is put into order zone", "when your … is played from hand and put into …"
