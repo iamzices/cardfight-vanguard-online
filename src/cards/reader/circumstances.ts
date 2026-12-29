@@ -68,7 +68,7 @@ define('test', [
   ),
   say(
     'your rear-guard was put on the bottom of the deck this turn',
-    () => (c) => c.past('moved', (e) => e.side === c.me && e.to === 'deck' && fromRear(e)).length > 0,
+    () => (c) => c.past('moved', (e) => e.side === c.me && !!e.bottom && fromRear(e)).length > 0,
   ),
   say(
     '{n} or more of your {unit} were put into soul at the same time{hows} this turn',
@@ -492,7 +492,7 @@ define('test', [
   ),
   say(
     "any player's rear-guard was put on the bottom of the deck or bound this turn",
-    () => (c) => c.past('moved', (e) => fromRear(e) && (e.to === 'deck' || e.to === 'bind')).length > 0,
+    () => (c) => c.past('moved', (e) => fromRear(e) && (!!e.bottom || e.to === 'bind')).length > 0,
   ),
   say('it was an [overdress]', () => (c) => {
     const { event } = c as Ctx;

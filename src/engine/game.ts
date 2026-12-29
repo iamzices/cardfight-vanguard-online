@@ -797,6 +797,7 @@ export class Game {
         circle: from.circle,
         ...(kind && { gauge: kind }),
         ...(why === 'draw' && { drawn: true as const }),
+        ...(zone === 'deck' && at === 'bottom' && { bottom: true as const }),
         ...(outerRetired && { outerRetired: true as const }),
       });
       if (from.circle === 'V' && this.s.players[from.side].circles.V === null)

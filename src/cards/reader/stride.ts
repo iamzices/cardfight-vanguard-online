@@ -165,7 +165,7 @@ define('test', [
   ),
   say(
     "any <player's|players'> rear-guard was put on the bottom of their deck this turn",
-    () => (c) => c.past('moved', (e) => fromRear(e) && e.to === 'deck').length > 0,
+    () => (c) => c.past('moved', (e) => fromRear(e) && !!e.bottom).length > 0,
   ),
   say(
     'crest zone has no cards other than {name}',

@@ -160,6 +160,26 @@ test('a unit that has been called again is in no state any more: Sybilt', () => 
   expect(asked).toEqual([SYBILT, null]);
 });
 
+test('the top of the deck is not its bottom: Cowlina and Sylphia', () => {
+  const [COWLINA, SYLPHIA] = ['D-LBT03/049', 'D-LBT03/040'];
+  const leaving = [
+    card([auto(when.attacks('RC'), (c) => c.toTop(c.self))]),
+    card([auto(when.attacks('RC'), (c) => c.toBottom(c.self))]),
+  ];
+  const answers = leaving.map((FL) => {
+    const me = { V: card([], { grade: 3, name: 'Haseritt' }), FL, soul: 1 };
+    const left = [COWLINA, SYLPHIA].map((FR) =>
+      scenario({ phase: 'battle', me: { ...me, FR }, opp: { V: G3 } }).attack('FL', 'V'),
+    );
+    expect(left.map((t) => t.me.at('FL'))).toEqual([null, null]);
+    return [left[0]!.me.power('FR'), asker(left[1]!)];
+  });
+  expect(answers).toEqual([
+    [6000, null],
+    [11_000, SYLPHIA],
+  ]);
+});
+
 // "When a set order you played from hand is put into order zone", "when your … is played from hand and put into …"
 test.each(['DZ-BT09/009', 'DZ-BT11/045'])('%s comes back for no order played from the drop zone', (id) => {
   const [JUSTINA, SPRINGS] = ['DZ-BT02/021', 'DZ-BT06/050'];

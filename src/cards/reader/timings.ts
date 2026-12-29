@@ -4,7 +4,7 @@ import type { Ctx } from '#engine/ctx.ts';
 import type { Query } from '#engine/query.ts';
 import type { Battle, Cause, EventOf, EventType, GameEvent } from '#engine/state.ts';
 import type { Phase, Zone } from '#engine/types.ts';
-import { byVanguard } from '../scripts/phrases.ts';
+import { byVanguard, fromRear } from '../scripts/phrases.ts';
 import { unitsOf } from './cards.ts';
 import { define, say } from './phrases.ts';
 import { type EventTest, Scene, type Time, type Units, type Which } from './slots.ts';
@@ -305,12 +305,7 @@ define('event', [
   ),
   say('when your other rear-guard is put on the bottom of the deck{hows}', ({ hows }) =>
     more(
-      on(
-        'moved',
-        false,
-        null,
-        (e, c) => e.side === c.me && e.uid !== c.self && e.circle !== null && e.to === 'deck',
-      ),
+      on('moved', false, null, (e, c) => e.side === c.me && e.uid !== c.self && fromRear(e) && !!e.bottom),
       hows,
     ),
   ),

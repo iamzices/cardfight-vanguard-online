@@ -134,7 +134,7 @@ define('event', [
   ),
   say('when your rear-guard is put on the bottom of the deck{hows}', ({ hows }) =>
     more(
-      on('moved', false, null, (e, c) => e.side === c.me && fromRear(e) && e.to === 'deck'),
+      on('moved', false, null, (e, c) => e.side === c.me && fromRear(e) && !!e.bottom),
       hows,
     ),
   ),
@@ -752,7 +752,7 @@ define('happening', [
   ),
   say('put from (rc) on the bottom of the deck{hows}', ({ hows }) =>
     more(
-      on('moved', true, 'anywhere', (e) => fromRear(e) && e.to === 'deck'),
+      on('moved', true, 'anywhere', (e) => fromRear(e) && !!e.bottom),
       hows,
     ),
   ),

@@ -493,6 +493,8 @@ export type GameEvent =
       gauge?: string;
       /** It has been drawn, which no text calls "put into hand". */
       drawn?: true;
+      /** It went to the bottom of the deck, and not to the top. */
+      bottom?: true;
       /** It lay beneath a unit that was retired: its outerDress. */
       outerRetired?: true;
       by: Cause | null;
