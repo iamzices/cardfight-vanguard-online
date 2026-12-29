@@ -1,6 +1,6 @@
 /** When the reader's conditions are asked, and what they have counted. */
 import { describe, expect, test } from 'vitest';
-import { act as inMainPhase } from '#engine/abilities.ts';
+import { auto, act as inMainPhase, when } from '#engine/abilities.ts';
 import { card, RECALLER } from '../../support/card.ts';
 import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
 import { act, attack, CRITICALS, cards, endTurn, power, through } from './support.ts';
@@ -326,6 +326,29 @@ test('rear-guards that were placed this turn count even if they have gone again'
     return t.battle().attack('FR', 'V').me.power('FR');
   });
   expect(power).toEqual([10_000, 20_000]);
+});
+
+test('a vanguard that rides from the deck is not placed on (RC) from there: Dianna', () => {
+  const [LEUHAN, LEUHANMARIS, MARRIS, DIANNA] = ['D-SS12/030', 'D-SS12/031', 'D-SS12/073', 'DZ-BT02/097'];
+  const me = { V: LEUHAN, FL: DIANNA, BL: MARRIS, deck: [G1, G1, LEUHANMARIS], damage: 1 };
+  const t = attack(scenario({ phase: 'battle', me, opp: { V: G3 } }), false, 'V');
+  expect([t.me.at('V'), power(t)]).toEqual([LEUHANMARIS, 10_000]);
+});
+
+test('a unit that was placed from the soul counts even if it is back in there: Maika', () => {
+  const [GRHYAUNDRA, AUNDRA, GRHY, MAIKA] = ['DZ-BT02/001', 'DZ-BT02/068', 'DZ-BT02/070', 'DZ-BT08/022'];
+  const visitor = card([
+    auto(when.attacks('RC'), function* (c) {
+      c.toSoul(yield* c.call(c.soul({ grade: 2 }), { to: ['BC'] }));
+    }),
+  ]);
+  const remains = [false, true].map((visited) => {
+    const me = { V: GRHYAUNDRA, FL: MAIKA, BL: G1, FR: visitor, soul: [AUNDRA, GRHY], damage: 1 };
+    const t = scenario({ phase: 'battle', me, opp: { V: G3 } });
+    if (visited) through(through(t.attack('FR', 'V')).noGuard());
+    return attack(t, false, 'V').me.at('FL') === MAIKA;
+  });
+  expect(remains).toEqual([false, true]);
 });
 
 test('Mischief Sticker goes into the soul if its attack does not hit', () => {

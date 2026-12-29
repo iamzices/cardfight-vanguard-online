@@ -4,7 +4,7 @@ import type { Query } from '#engine/query.ts';
 import { columnOf } from '#engine/types.ts';
 import { byVanguard, fromRear, isNewName, sameName, wasStood } from '../scripts/phrases.ts';
 import { both, PARTICIPLES, unitsOf } from './cards.ts';
-import { counting, justNow } from './conditions.ts';
+import { counting, justNow, placements } from './conditions.ts';
 import { isBy } from './events.ts';
 import { fits } from './past.ts';
 import { define, say } from './phrases.ts';
@@ -42,17 +42,9 @@ define('test', [
     "any player's rear-guard was bound this turn",
     () => (c) => c.past('moved', (e) => e.to === 'bind' && fromRear(e)).length > 0,
   ),
-  say('{n} or more of your {unit} were placed<| on (rc)>{hows} this turn', ({ n, unit, hows }) =>
+  say('{n} or more of your {unit} were placed<| on (rc)>{hows} this turn', ({ n, unit, hows }, _, said) =>
     counting(
-      (c, s) =>
-        c.past(
-          'placed',
-          (e, then) =>
-            e.side === c.me &&
-            (unit.rank === 'units' || (unit.rank === 'vanguard') === (e.circle === 'V')) &&
-            then.is(unit.which(c, s)) &&
-            fits(e, c, hows, then.phase),
-        ).length,
+      (c, s) => placements(c, s, unit, hows, said).length,
       (many) => many >= n,
     ),
   ),

@@ -59,15 +59,24 @@ const DEEDS: [string, Cards][] = [
 const OBJECT =
   '<it|them|a card|a unit|one card|that card|a rear-guard|one or more cards|that unit|this unit|any cards|any rear-guards>';
 
-const wasPlaced = (c: Query, s: Scene, { rank, which }: Units, hows: EventTest[]): boolean =>
-  c.past(
+/** How such units of yours were placed this turn, not counting the vanguard if the text says "on (RC)". */
+export const placements = (
+  c: Query,
+  s: Scene,
+  { rank, which }: Units,
+  hows: EventTest[],
+  said: string,
+): EventOf<'placed'>[] => {
+  const anywhere = rank === 'units' && !/ on \(rc\)/i.test(said);
+  return c.past(
     'placed',
     (e, then) =>
       e.side === c.me &&
-      (rank === 'units' || (rank === 'vanguard') === (e.circle === 'V')) &&
+      (anywhere || (rank === 'vanguard') === (e.circle === 'V')) &&
       then.is(which(c, s)) &&
       hows.every((how) => how(e, c as Ctx, then.phase)),
-  ).length > 0;
+  );
+};
 /** Whether an ability belongs to a card with the name of this one. */
 const isNamesake = (c: Query, by: Cause | null): boolean =>
   by !== null && by.side === c.me && c.g.db.def(by.def).name === c.name(c.self);
@@ -105,9 +114,9 @@ define('test', [
   ),
   say(
     'your vanguard was placed{hows} this turn',
-    ({ hows }) =>
+    ({ hows }, _, said) =>
       (c, s) =>
-        wasPlaced(c, s, { rank: 'vanguard', which: ANY }, hows),
+        placements(c, s, { rank: 'vanguard', which: ANY }, hows, said).length > 0,
   ),
   say("your rear-guard did not [stand] by a card's ability this turn", () => (c) => !rearStood(c)),
   say('your rear-guard did not [stand] this battle phase', () => (c) => !rearStood(c, 'battle')),
@@ -179,15 +188,15 @@ define('test', [
   ),
   say(
     'your {unit} was placed<| on (rc)>{hows} this turn',
-    ({ unit, hows }) =>
+    ({ unit, hows }, _, said) =>
       (c, s) =>
-        wasPlaced(c, s, unit, hows),
+        placements(c, s, unit, hows, said).length > 0,
   ),
   say(
     'your {unit} was not placed<| on (rc)>{hows} this turn',
-    ({ unit, hows }) =>
+    ({ unit, hows }, _, said) =>
       (c, s) =>
-        !wasPlaced(c, s, unit, hows),
+        !placements(c, s, unit, hows, said).length,
   ),
   say('this unit was placed<| on (rc)>{hows} this turn', ({ hows }) => (c) => {
     const e = c.arrival(c.self);

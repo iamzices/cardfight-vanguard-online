@@ -16,7 +16,7 @@ import {
   wasStood,
 } from '../scripts/phrases.ts';
 import { unitsOf } from './cards.ts';
-import { justNow } from './conditions.ts';
+import { justNow, placements } from './conditions.ts';
 import { define, say } from './phrases.ts';
 import type { EventTest } from './slots.ts';
 import { printedOn, wasRidden } from './timings.ts';
@@ -335,15 +335,9 @@ define('test', [
   }),
   say(
     'your {unit} was not placed<| on (rc)>{hows} during this battle phase',
-    ({ unit, hows }) =>
+    ({ unit, hows }, _, said) =>
       (c, s) =>
-        !c.past(
-          'placed',
-          (e, { phase }) =>
-            phase === 'battle' &&
-            unitsOf(unit.rank, unit.which, 'me')(c, s).includes(e.uid) &&
-            fits(e, c, hows, phase),
-        ).length,
+        !placements(c, s, unit, [...hows, (_e, _c, phase) => phase === 'battle'], said).length,
   ),
   say(
     'you rode <a |an |>{card} this turn',
