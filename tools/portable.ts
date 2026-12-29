@@ -2,13 +2,11 @@
  * Makes the portable version: the whole site in a single file. A page that is opened from somebody's disk may not load
  * other files, so everything stands in the page itself.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
 
 const FILE = 'cardfight-vanguard-online-portable.html';
-/** The large ones alone, which are sharp at every size. `src/app/cards/art.ts` finds them by these names. */
-const PICTURES = 'pictures/500';
 
 const NEW_WORKER = /new Worker\(new URL\('([^']+)', import\.meta\.url\), \{ type: 'module' \}\)/g;
 
@@ -54,9 +52,9 @@ export function portable(): Plugin {
         const head = `<link rel="icon" href="data:image/svg+xml;base64,${read('favicon.svg')}" /><style>${all('.css')}</style>`;
         const body = [
           `<script type="module">${all('.js').replaceAll('</script', '<\\/script')}</script>`,
-          ...readdirSync(join(publicDir, PICTURES)).map(
-            (name) =>
-              `<script type="image/avif" id="${PICTURES}/${name}">${read(`${PICTURES}/${name}`)}</script>`,
+          // `src/app/cards/art.ts` finds them by these names.
+          ...globSync('pictures/*/*', { cwd: publicDir }).map(
+            (file) => `<script type="image/avif" id="${file.replaceAll('\\', '/')}">${read(file)}</script>`,
           ),
         ].join('\n');
         const source = all('index.html')

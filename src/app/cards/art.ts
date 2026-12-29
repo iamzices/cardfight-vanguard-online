@@ -8,7 +8,7 @@ import { PORTABLE } from '../state/portable.ts';
 /** Height of a printed card divided by its width. */
 export const RATIO = 729 / 500;
 
-const WIDTHS = PORTABLE ? [500] : [240, 500];
+const WIDTHS = [240, 500] as const;
 /** The id of the card that a picture is of. One that has lost its text looks as it was printed. */
 export const printOf = ({ id, printed = id }: CardDef): string => printed;
 const address = (card: CardDef, width: number): string => {
@@ -37,13 +37,13 @@ interface Picture {
 
 /** What an `<img>` needs to show a card. `sizes` says how wide it will be, as in HTML. */
 export const cardPicture = (card: CardDef, sizes: string): Picture => ({
-  src: address(card, WIDTHS.at(-1)!),
+  src: address(card, WIDTHS[1]),
   srcSet: WIDTHS.map((width) => `${address(card, width)} ${width}w`).join(', '),
   sizes,
 });
 
 /** The small picture. It comes quickly, and is often there already from the list that a card was picked in. */
-export const smallPicture = (card: CardDef): string => address(card, WIDTHS[0]!);
+export const smallPicture = (card: CardDef): string => address(card, WIDTHS[0]);
 
 /** Pictures of the match in progress by card id. Holding on to them keeps them in the browser's memory. */
 const kept = new Map<string, HTMLImageElement>();
