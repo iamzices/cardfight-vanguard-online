@@ -169,8 +169,8 @@ define('state', [
     "your opponent's intercept does not activate [auto] abilities, and all of your opponent's units put on (gc) from (rc) lose all of their [cont] and [auto] abilities",
     (): State => (c) => {
       c.rule('opp', { quietIntercepts: true });
-      const intercepted = c.past('guarded', (e) => e.side === c.opp && e.circle !== null).map((e) => e.uid);
-      c.flag(c.oppGuardians({ where: (uid) => intercepted.includes(uid) }), 'noCont', 'noAuto');
+      const fromRear = (uid: number) => c.pastOf(uid, 'guarded', (e) => e.circle !== null).length > 0;
+      c.flag(c.oppGuardians({ where: fromRear }), 'noCont', 'noAuto');
     },
   ),
   say(

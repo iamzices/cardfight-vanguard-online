@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { act } from '#engine/abilities.ts';
 import { card } from '../../support/card.ts';
-import { G0, G1, G2, G3, type Scenario, scenario } from '../../support/scenario.ts';
+import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
 
 test('a card in the soul can pay for the ride in place of a discard', () => {
   // Rising Star, Vyrgilla
@@ -146,6 +146,28 @@ describe('a unit that attacks a rear-guard battles the units in the same column 
     const ORDER = 'D-BT02/067';
     const me = { V: G3, FL: 'DZ-BT16/075', hand: [ORDER], damage: 2 };
     expect(battled(scenario({ me, opp }).play(ORDER).battle().yes().attack('FL', target))).toEqual(units);
+  });
+});
+
+describe('units put on (GC) from (RC) lose their abilities: Elegant Fiend of Ice Petals, Mafuyu', () => {
+  // Has [Shield] +5000 on (GC) against a grade 3 vanguard
+  const BELLIGEACRO = 'DZ-BT12/003';
+  // Fluctuate Buster Barrage, which calls it to (GC) from the drop zone
+  const BARRAGE = 'D-BT11/FR23';
+  const attacked = (opp: SideSetup): Scenario =>
+    scenario({ me: { V: G3, FL: 'DZ-BT04/020', FR: G2 }, opp: { V: G3, damage: 3, energy: 9, ...opp } })
+      .battle()
+      .attack('FR', 'V');
+
+  test('when they intercept', () => {
+    expect(attacked({ FL: BELLIGEACRO, hand: [G1] }).guard('FL').opp.shield).toBe(5000);
+  });
+  test('but not when they are called there from drop, even after they have intercepted', () => {
+    const t = attacked({ FL: BELLIGEACRO, hand: [BARRAGE, G1] })
+      .guard('FL')
+      .noGuard()
+      .until('battle');
+    expect(t.attack('V', 'V').blitz(BARRAGE).pick(BELLIGEACRO).opp.shield).toBe(10_000);
   });
 });
 
