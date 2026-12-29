@@ -2,3 +2,7 @@
   color: var(--digit);
   line-height: 1;
 }
+/* Like the numbers that can stand here instead, wherever the name above them is. */
+.progress svg {
+  display: inline;
+}
