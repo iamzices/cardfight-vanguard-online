@@ -14,6 +14,12 @@ function saying(words: string): number {
   return cards.filter(({ text }) => text.join().includes(words)).length;
 }
 
+test('the search looks the same, whatever screen was open before', async ({ page }) => {
+  await page.goto('/friend');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Decks' }).click();
+  await expect(page.getByRole('searchbox')).toHaveCSS('padding-left', '12px');
+});
+
 test('no letter gets lost in the search, however quickly it is typed on a slow computer', async ({
   page,
 }) => {

@@ -16,6 +16,7 @@ import { consider, invite, join, leaveRoom, resume, useInvitation, useRoom } fro
 import { go, linkTo } from '../state/router.ts';
 import { useSettings } from '../state/settings.ts';
 import { Button, ButtonLink } from '../ui/Button.tsx';
+import field from '../ui/field.module.css';
 import { ShareLink } from '../ui/ShareLink.tsx';
 import { TextField } from '../ui/TextField.tsx';
 import { Duel, Seat } from './Duel.tsx';
@@ -172,7 +173,7 @@ function Enter({ rules, deck, busy, onEnter, children }: EnterProps) {
 /** Large enough to be read out over the phone. Screen readers spell it. */
 function RoomCode({ code }: { code: string }) {
   return (
-    <p className={styles.room}>
+    <p className={field.label}>
       <span aria-hidden="true">Room code</span>
       <span className={`${styles.code} num`} aria-hidden="true">
         {code}

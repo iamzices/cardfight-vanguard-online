@@ -1,6 +1,3 @@
-.room {
-  composes: label from '../ui/field.module.css';
-}
 /* As large as the panel allows, whatever its letters. */
 .code {
   color: var(--digit);
