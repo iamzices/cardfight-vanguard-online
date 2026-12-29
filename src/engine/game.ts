@@ -740,7 +740,7 @@ export class Game {
     const retired: { uid: number; side: Side; circle: Circle | null }[] = [];
     const discarded: number[] = [];
     const leaving: [number, { card?: CardState; values: Values }][] = [];
-    const relocate = (uid: number, to: ListZone, up: boolean): void => {
+    const relocate = (uid: number, to: ListZone, up: boolean, outerRetired = false): void => {
       const card = this.card(uid);
       const from = options.from ?? this.spot(uid);
       const { stride } = this.def(uid);
@@ -762,7 +762,8 @@ export class Game {
       const kind = gauge?.name ?? card.gauge?.name;
       const kept = staysOnField ? [] : this.gaugesOf(uid);
       // From the field to the drop zone is retiring, and from hand to it discarding, whatever a text calls it.
-      if (target === 'drop' && onField) retired.push({ uid, side: card.side, circle: card.circle });
+      const isRetired = target === 'drop' && onField;
+      if (isRetired) retired.push({ uid, side: card.side, circle: card.circle });
       if (target === 'drop' && card.zone === 'hand') discarded.push(uid);
       // From one circle to another it stays the same card, and all that applies to it goes on (4.1.8).
       const same = staysOnField && card.zone === 'circle';
@@ -796,6 +797,7 @@ export class Game {
         circle: from.circle,
         ...(kind && { gauge: kind }),
         ...(why === 'draw' && { drawn: true as const }),
+        ...(outerRetired && { outerRetired: true as const }),
       });
       if (from.circle === 'V' && this.s.players[from.side].circles.V === null)
         for (const heart of this.s.players[from.side].heart.slice()) {
@@ -807,7 +809,7 @@ export class Game {
           this.s.players[from.side].circles.V = heart;
         }
       if (staysOnField) return;
-      for (const u of stack) relocate(u, change?.under?.(u) ?? wanted, up);
+      for (const u of stack) relocate(u, change?.under?.(u) ?? wanted, up, isRetired);
       for (const u of kept) relocate(u, 'drop', true);
     };
     for (const uid of at === 'top' && to === 'deck' ? uids.toReversed() : uids) relocate(uid, to, up);

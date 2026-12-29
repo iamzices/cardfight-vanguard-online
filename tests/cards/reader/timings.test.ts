@@ -128,6 +128,22 @@ test('a card that is drawn is not "revealed from deck and put into hand": Cead M
   expect(asked).toEqual([null, FAILTE]);
 });
 
+test('an outerDress that is bound has not been retired: Bilskil', () => {
+  // Judgment Blades Equip, Ars Vairina puts its originalDress into drop when it goes anywhere else.
+  const [BILSKIL, VAIRINA] = ['D-BT06/037', 'DZ-BT11/001'];
+  const vanguard = card(
+    [act('VC', {}, (c) => void c.retire(c.oppRears())), act('VC', {}, (c) => c.toBind(c.oppRears()))],
+    { grade: 3 },
+  );
+  const asked = ['1', '2'].map((way) => {
+    const me = { V: G3, FL: VAIRINA, under: { FL: [BILSKIL] }, soul: 2 };
+    const t = scenario({ active: 'opp', me, opp: { V: vanguard } }).act('V', way);
+    expect([t.me.at('FL'), t.me.zone('drop').includes(BILSKIL)]).toEqual([null, true]);
+    return asker(t);
+  });
+  expect(asked).toEqual([BILSKIL, null]);
+});
+
 test('a unit that has been called again is in no state any more: Sybilt', () => {
   const SYBILT = 'DZ-BT09/001';
   const mortal = card([auto(when.phaseStarts('end', 'RC'), (c) => void c.retire(c.self))]);

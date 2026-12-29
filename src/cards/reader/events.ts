@@ -470,7 +470,7 @@ define('event', [
   ),
   say("when this card's outerdress is retired from (rc) or (gc){hows}", ({ hows }) =>
     more(
-      on('moved', true, 'anywhere', (e) => e.from === 'under' && e.to === 'drop'),
+      on('moved', true, 'anywhere', (e) => !!e.outerRetired),
       hows,
     ),
   ),
