@@ -199,6 +199,7 @@ export type Flag =
   | 'foundAsUnit' // an order that can be found in the deck where the text asks for a unit card
   | 'countsAsToken' // a unit regarded as a token unit
   | 'countsTwice' // as two cards when an ability counts them
+  | 'countsAsTwoDragons' // as two cards when an ability counts the cards with <Dragon> in their races in drop
   | 'countsAsItself' // a name of its own for every copy when an ability counts names
   | 'discardedAsOrder' // may be discarded where the text asks for an order
   | 'doubleDiscard' // may count as two cards when discarded for a cost

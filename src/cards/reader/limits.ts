@@ -289,7 +289,7 @@ define('state', [
   ),
   say(
     'when you would count the number of cards in drop with <dragon> in their races for your ability, this card is counted as two cards',
-    (): State => (c) => c.flag(c.self, 'countsTwice'),
+    (): State => (c) => c.flag(c.self, 'countsAsTwoDragons'),
   ),
   say(
     "when you would count the number of different card name in soul for your card's ability, all {name} in soul each count as a different card name",

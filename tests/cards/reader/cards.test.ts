@@ -172,6 +172,23 @@ describe('<Dinodragon>', () => {
   });
 });
 
+describe('Vandalism Dragon counts as two of the cards with <Dragon> in their races in drop', () => {
+  const [VANDALISM, DRAGON] = ['DZ-BT14/073', 'D-BT02/028'];
+  test('for Uathaach, who asks for five', () => {
+    const intercepts = [
+      [VANDALISM, DRAGON, DRAGON],
+      [VANDALISM, DRAGON, DRAGON, DRAGON],
+    ].map((drop) => scenario({ me: { V: G3, FL: 'DZ-BT14/004', drop } }).me.has('FL', 'intercept'));
+    expect(intercepts).toEqual([false, true]);
+  });
+  test('for Youthberk, who gets [Power] +1000 for each', () => {
+    // Furyshot Dragon is a <Dinodragon>
+    const me = { V: 'DZ-BT14/001', drop: [VANDALISM, DRAGON, 'DZ-BT10/044', G1] };
+    const t = scenario({ phase: 'ride', me, opp: { V: G3, hand: [G1] } }).until('main');
+    expect(t.battle().attack('V', 'V').attacking).toBe(13_000 + 4000);
+  });
+});
+
 test('cards of two nations are of the one that a card asks for', () => {
   // Servant Falcracia: "choose up to one <Dark States> from your drop"
   const [FALCRACIA, MARGARS, ROVEENA] = ['DZ-SS01/Re08', 'DZ-BT15/026', 'DZ-SS15/031'];

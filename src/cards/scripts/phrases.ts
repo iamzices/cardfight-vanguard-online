@@ -67,6 +67,18 @@ export const byVanguard = (e: { by: Cause | null }, c: Query, vanguard: Filter =
 export const paidToVanguard = (e: { by: Cause | null }, c: Query, vanguard: Filter = {}): boolean =>
   e.by?.cost === true && byVanguard(e, c, vanguard);
 
+/** "With <Dragon> in its race", as a <Dinodragon> has as well. */
+export const hasInRace =
+  (race: string) =>
+  (c: Query, uid: number): boolean =>
+    c.def(uid).race?.toLowerCase().includes(race.toLowerCase()) ?? false;
+
+/** How many cards with <Dragon> in their races there are in your drop, where some count as two. */
+export const dragonsInDrop = (c: Query): number => {
+  const dragons = c.drop({ where: (uid) => hasInRace('Dragon')(c, uid) });
+  return dragons.length + dragons.filter((uid) => c.g.has(uid, 'countsAsTwoDragons')).length;
+};
+
 /** "From (RC)". */
 export const fromRear = (e: EventOf<'moved'>): boolean => e.circle !== null && e.circle !== 'V';
 

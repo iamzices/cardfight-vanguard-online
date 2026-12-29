@@ -6,7 +6,7 @@ import type { Cause } from '#engine/state.ts';
 import { hasAbility } from '#engine/text.ts';
 import { columnOf, FACING, isInName } from '#engine/types.ts';
 import { FACES } from '../pool.ts';
-import { byVanguard, notRegalis, otherName, sameName } from '../scripts/phrases.ts';
+import { byVanguard, hasInRace, notRegalis, otherName, sameName } from '../scripts/phrases.ts';
 import { define, say, spell } from './phrases.ts';
 import {
   type Cards,
@@ -355,10 +355,7 @@ define('tail', [
     has: names,
     where: otherName(c, [c.vg]),
   })),
-  say(' with {race} in <its race|their race|its races|their races>', ({ race }) =>
-    // A <Dinodragon> has "Dragon" in its race as well.
-    where((c, uid) => c.def(uid).race?.toLowerCase().includes(race.toLowerCase()) ?? false),
-  ),
+  say(' with {race} in <its race|their race|its races|their races>', ({ race }) => where(hasInRace(race))),
   say(' <other than|except> this <card|unit>', is({ other: true })),
   say(' <other than|except> <a|an> {card}', ({ card }) => (c, s) => ({
     where: (uid) => !c.is(uid, card(c, s)),

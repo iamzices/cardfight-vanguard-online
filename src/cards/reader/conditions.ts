@@ -6,6 +6,7 @@ import type { Cause, EventOf } from '#engine/state.ts';
 import {
   byVanguard,
   counterCharged,
+  dragonsInDrop,
   hasWings,
   isNewName,
   oppRevealedTrigger,
@@ -527,6 +528,9 @@ define('test', [
         c.is(c.self, { marked: markername }),
   ),
   // ── Zones ──
+  say('<your |>drop has {n} or more cards with <dragon> in their races', ({ n }) =>
+    counting(dragonsInDrop, (many) => many >= n),
+  ),
   say('{place} has {n} or more {card}', ({ place, n, card }) => lying(place, card, (many) => many >= n)),
   // What the condition before has counted: "if your bind zone has …. If it has three or more …"
   ...[

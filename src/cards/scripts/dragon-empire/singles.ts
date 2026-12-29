@@ -12,7 +12,7 @@ import {
 import type { Filter } from '#engine/filter.ts';
 import { payable } from '#engine/paying.ts';
 import { columnOf } from '#engine/types.ts';
-import { byVanguard, sameName } from '../phrases.ts';
+import { byVanguard, dragonsInDrop, sameName } from '../phrases.ts';
 
 const RADYLINA: Filter = { has: 'Radylina' };
 const MOMOKKE: Filter = { name: 'Momokke', token: true };
@@ -366,8 +366,7 @@ export default defineCards({
         if (arms !== undefined) c.ride(arms, { rest: true });
       }),
       hunt: auto(when.vanguardAttacks('VC'), (c) => {
-        const dragons = c.drop({ where: (uid) => c.def(uid).race?.includes('Dragon') ?? false });
-        c.give(c.vg, { power: 1000 * c.tally(dragons) }, 'battle');
+        c.give(c.vg, { power: 1000 * dragonsInDrop(c) }, 'battle');
       }),
     },
   },
