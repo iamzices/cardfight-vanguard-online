@@ -141,6 +141,10 @@ export class Query {
     const { battle } = this;
     return battle?.attacker === uid && !battle.attackerLeft ? this.g.attackPower() : this.g.power(uid);
   }
+  /** The printed [Power], unless an effect has put another number in its place. */
+  originalPower(uid: number): number {
+    return this.g.values(uid).original.power ?? this.def(uid).power;
+  }
   critical(uid: number): number {
     return this.g.critical(uid);
   }

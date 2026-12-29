@@ -256,10 +256,10 @@ define('tail', [
   say(' not named {names}', ({ names }) => where((c, uid) => !c.is(uid, { name: names }))),
   say(' and [power] {digits} or less', ({ digits }) => where((c, uid) => c.power(uid) <= digits)),
   say(' with original [power] {digits} or <greater|more>', ({ digits }) =>
-    where((c, uid) => c.def(uid).power >= digits),
+    where((c, uid) => c.originalPower(uid) >= digits),
   ),
   say(' with original [power] {digits} or less', ({ digits }) =>
-    where((c, uid) => c.def(uid).power <= digits),
+    where((c, uid) => c.originalPower(uid) <= digits),
   ),
   say(' with the same card name as that played order', () => (c, s) => ({
     where: (uid) => s.about.some((order) => sameName(c, uid, order)),
@@ -539,7 +539,7 @@ const ofIt =
 define('number', [
   say(
     "that unit's original [power]",
-    ofIt((c, uid) => c.def(uid).power),
+    ofIt((c, uid) => c.originalPower(uid)),
   ),
   say(
     "that unit's [power]",
@@ -549,7 +549,7 @@ define('number', [
     'the original [power] of {paidcards}',
     ({ paidcards }) =>
       (c, s) =>
-        paidcards(c, s).reduce((sum, uid) => sum + c.def(uid).power, 0),
+        paidcards(c, s).reduce((sum, uid) => sum + c.originalPower(uid), 0),
   ),
   say(
     'the original [shield] of {paidcards}',

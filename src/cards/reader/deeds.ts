@@ -272,7 +272,7 @@ define('lasting', [
     ({ whose }) =>
       (until) =>
         simply((c, s) => {
-          for (const uid of whose.of(c, s)) c.give(uid, { power: -(c.def(uid).power ?? 0) }, until);
+          for (const uid of whose.of(c, s)) c.give(uid, { power: -c.originalPower(uid) }, until);
         }),
   ),
   say('you cannot call cards from drop', () => () => simply((c) => c.count('noCallsFromDrop'))),

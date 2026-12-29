@@ -110,7 +110,7 @@ export default defineCards({
         const most: Record<number, number> = { 1: 7000, 2: 9000, 3: 12_000 };
         const units = c.units({
           where: (uid) =>
-            c.is(uid, { has: 'Haseritt' }) || (c.def(uid).power ?? 0) <= (most[c.grade(uid)] ?? -1),
+            c.is(uid, { has: 'Haseritt' }) || c.originalPower(uid) <= (most[c.grade(uid)] ?? -1),
         });
         c.flag(units, 'attacksFromCenterBack', 'turn');
         c.give(units, { power: 5000 }, 'turn');

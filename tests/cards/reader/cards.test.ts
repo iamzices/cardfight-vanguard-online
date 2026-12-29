@@ -1,7 +1,9 @@
 /** Which cards a description means. */
 import { describe, expect, test } from 'vitest';
 import { cardDb } from '#cards';
+import { act } from '#engine/abilities.ts';
 import { isOfRace } from '#engine/types.ts';
+import { card } from '../../support/card.ts';
 import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
 import { CRITICALS } from './support.ts';
 
@@ -179,6 +181,29 @@ test('cards of two nations are of the one that a card asks for', () => {
   // Mythisch of Zero, Grivardhy, from Dark States: "This card is also from <Keter Sanctuary>."
   const nations = ['Dark States', 'Keter Sanctuary', 'Brandt Gate'];
   expect(nations.map((nation) => isOfRace(cardDb.def('DZ-BT14/007'), nation))).toEqual([true, true, false]);
+});
+
+describe('"original [Power]" is what an effect has made of it', () => {
+  /** Makes the original [Power] of the other rear-guards 15000. */
+  const helper = card([
+    act('RC', {}, (c) => c.original(c.rears({ other: true }), { power: 15_000 }, 'turn')),
+  ]);
+  const [BUDS, POMPILIDIO] = ['D-BT12/056', 'DZ-BT03/038'];
+
+  test('for all units with 5000 or less: Blessing to the Flowering Buds', () => {
+    const small = card([], { power: 5000 });
+    const powers = [false, true].map((raised) => {
+      const t = scenario({ me: { V: G3, FL: small, FR: helper, hand: [BUDS] } });
+      if (raised) t.act('FR');
+      return t.play(BUDS).me.power('FL');
+    });
+    expect(powers).toEqual([15_000, 15_000]);
+  });
+  test('for a unit that loses as much: Hurtful Pompilidio', () => {
+    const opp = { V: G3, FL: G2, FR: helper };
+    const t = scenario({ active: 'opp', me: { V: G3, FL: POMPILIDIO }, opp }).act('FR');
+    expect(t.battle().attack('FL', 'V').yes().pick('FL').opp.power('FL')).toBe(0);
+  });
 });
 
 describe('units that a card counts', () => {
