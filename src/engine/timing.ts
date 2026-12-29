@@ -121,7 +121,7 @@ const paragraphOf = (p: Pending): string => (p.cards ? `${p.uid}.${p.def}.${p.te
 /** Whether a waiting ability can be used now. */
 function isReady(g: Game, p: Pending): boolean {
   const ability = g.ability(p);
-  if (ability?.kind === 'later') return !p.cards?.length || targetsOf(g, p).length > 0;
+  if (ability?.kind === 'later') return ability.regardless || !p.cards?.length || targetsOf(g, p).length > 0;
   return ability?.kind === 'auto' && usable(g, contextFor(g, p), ability.options);
 }
 const isIdle = (g: Game, p: Pending): boolean => !!g.ability(p)?.options.idle?.(contextFor(g, p));

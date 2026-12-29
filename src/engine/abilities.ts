@@ -154,6 +154,8 @@ interface OverAbility extends Common {
 export interface LaterAbility extends Common {
   kind: 'later';
   run: Run;
+  /** It is about more than those cards, and happens even if none of them is left. */
+  regardless: boolean;
 }
 /** Printed text with nothing to script, such as deck-building limits. Keeps numbering and audits honest. */
 interface NoteAbility extends Common {
@@ -212,7 +214,12 @@ export const xoverDress = (onto: (c: Query) => number[][]): DressAbility => ({
 });
 export const stride = (...cost: Cost[]): StrideAbility => ({ ...common({ cost }), kind: 'stride' });
 export const additionalEffect = (run: Run): OverAbility => ({ ...common(), kind: 'over', run });
-export const later = (run: Run): LaterAbility => ({ ...common(), kind: 'later', run });
+export const later = (run: Run, regardless = false): LaterAbility => ({
+  ...common(),
+  kind: 'later',
+  run,
+  regardless,
+});
 export const note = (options: AbilityOptions = {}): NoteAbility => ({ ...common(options), kind: 'note' });
 
 /** Where the card has to be for an ability to work, if the ability says so. */

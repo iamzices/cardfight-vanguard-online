@@ -147,3 +147,43 @@ describe('a question says what becomes of the card', () => {
     expect(t.expect('cards')).toMatchObject({ verb: 'Reveal', intent: 'arrange' });
   });
 });
+
+describe.each([
+  ['is still there', false],
+  ['has left', true],
+])('"at the end of that turn, …" comes true if the unit that the text spoke of before %s', (_, leaves) => {
+  test('Feline Whim, Vuja is retired', () => {
+    const VUJA = 'DZ-BT13/054';
+    const t = scenario({ me: { V: 'DZ-BT04/016', BL: VUJA, FL: G1, hand: [G2] } })
+      .act('BL')
+      .pick('FL');
+    if (leaves) t.call(G2, 'FL');
+    t.endTurn();
+    expect([t.me.at('FL'), t.me.at('BL')]).toEqual([leaves ? G2 : G1, null]);
+  });
+  test('Reception of the Famed Demonic Mansion comes back to hand', () => {
+    const RECEPTION = 'D-BT11/FR16';
+    const t = scenario({ me: { hand: [RECEPTION, G2, G1, G0], FL: G1 } })
+      .play(RECEPTION)
+      .no()
+      .pick('FL');
+    if (leaves) t.call(G2, 'FL');
+    t.endTurn().yes().pick(G1);
+    expect(t.me.zone('hand')).toContain(RECEPTION);
+  });
+  test('Sword Saint Knight Dragon Emperor, Gramgrace Sieg draws a card', () => {
+    // Tanya, whose [Soul-Blast 1] takes the unit that Sieg has put into soul
+    const TANYA = 'D-BT02/029';
+    const me = { V: 'DZ-BT06/013', BC: G1, FL: TANYA, BL: G0, soul: 1, deck: [G2] };
+    const t = scenario({ me, opp: { V: G3 } })
+      .act('V')
+      .battle()
+      .attack('BC', 'V');
+    expect(t.me.zone('soul')).toEqual([G1]);
+    t.attack('FL', 'V');
+    if (leaves) t.yes();
+    else t.no();
+    expect(t.me.count('soul')).toBe(leaves ? 0 : 1);
+    expect(t.endTurn().me.zone('hand')).toEqual([G2]);
+  });
+});

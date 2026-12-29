@@ -1156,7 +1156,7 @@ export class Ctx extends Query {
   }
   /**
    * "At the end of that battle/turn, …": runs `grants[ability]` with `uids` as `c.targets`. If cards are given but
-   * none is left, there is nothing to come back to.
+   * none is left, there is nothing to come back to, unless the ability happens regardless.
    */
   later(
     at: 'battleEnd' | 'turnEnd',
@@ -1165,7 +1165,9 @@ export class Ctx extends Query {
     data: Record<string, number> | undefined = this.ref.data,
   ): void {
     const cards = this.within(uids ?? []);
-    if (uids !== undefined && !cards.length) return;
+    const effect = this.g.ability({ def: this.ref.def, key: ability });
+    const regardless = effect?.kind === 'later' && effect.regardless;
+    if (uids !== undefined && !cards.length && !regardless) return;
     // "At the end of that battle" means nothing without a battle (11.3.1.2.1), be it one that is yet to come.
     const { ordered } = this.g.s;
     if (at === 'battleEnd' && !this.battle && !ordered.length) return;

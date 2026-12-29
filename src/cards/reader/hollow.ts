@@ -14,7 +14,7 @@ define('entry', [
   say('[auto]:hollow<.|>', (_, text) => {
     const leaves = atTheEnd(
       'turnEnd',
-      [done({ whose: 'me', of: (_c, s) => s.it }, fate('lose', 'lose'), (c, uids) => void c.retire(uids))],
+      [done(spoken(), fate('lose', 'lose'), (c, uids) => void c.retire(uids))],
       text,
     );
     return [

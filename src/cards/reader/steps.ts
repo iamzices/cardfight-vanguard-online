@@ -258,12 +258,14 @@ export function atTheEnd(
   text: Text,
   others: readonly Sentence[] = [],
 ): Step {
+  // It is over with the cards that the text spoke of only if it does nothing but something to them.
+  const regardless = others.length > 0 || !steps.every(({ them }) => them?.spokenOf);
   const name = text.grant(
     later((c) => {
-      const scene = beginning(c, c.targets.length ? c.targets : [c.self]);
-      if (c.ref.data?.nobody) scene.it = [];
+      const scene = beginning(c, c.data.spoken ? c.targets : [c.self]);
+      scene.hasSpoken = !!c.data.spoken;
       return inSentences(c, scene, [{ steps }, ...others]);
-    }),
+    }, regardless),
   );
   const spoken = [...unfolded(steps)].find(([{ them }]) => them?.spokenOf)?.[0].them;
   return {
@@ -271,9 +273,9 @@ export function atTheEnd(
     run: (c, s) => {
       // "That called unit" is looked up now, because nothing will tell it then.
       const uids = spoken ? spoken.of(c, s) : s.it;
-      if (uids.length) c.later(at, name, uids);
-      // It may still be about this unit, but not about one that was never chosen.
-      else c.later(at, name, undefined, s.hasSpoken ? { nobody: 1 } : undefined);
+      // It may still be about this unit, but not about one that was never chosen or has left.
+      const hasSpoken = uids.length > 0 || s.hasSpoken;
+      c.later(at, name, hasSpoken ? uids : undefined, { ...c.data, spoken: hasSpoken ? 1 : 0 });
     },
   };
 }
