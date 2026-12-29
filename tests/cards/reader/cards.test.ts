@@ -256,6 +256,15 @@ describe('a card that lies face down has no name, grade, or trigger icon', () =>
   });
 });
 
+test('a token is no normal unit: Erosion Fantôme Cage', () => {
+  // "All of your <Fantôme> normal units … get "Intercept" and "Boost", and can intercept from the back row."
+  const [CAGE, UNIT, TOKEN] = ['DZ-BT17/T02', 'DZ-BT14/110', 'TOKEN/zerith-fantome'];
+  const intercepts = [UNIT, TOKEN].map((BC) =>
+    scenario({ me: { V: G3, BC, order: [CAGE] } }).me.has('BC', 'intercept'),
+  );
+  expect(intercepts).toEqual([true, false]);
+});
+
 describe('units that a card counts', () => {
   test('"your units" are guardians, too: Utilizing Wizard makes a pair with the vanguard', () => {
     const [BASTION, WIZARD] = ['D-BT12/010', 'DZ-BT04/031'];
