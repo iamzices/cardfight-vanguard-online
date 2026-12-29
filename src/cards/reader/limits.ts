@@ -331,7 +331,7 @@ define('state', [
     (): State => (c) =>
       c.flag(
         c.oppColumn(c.self).filter((uid) => uid !== c.oppVg),
-        'cannotIntercept',
+        'cannotMoveToGuard',
         'cannotMove',
       ),
   ),

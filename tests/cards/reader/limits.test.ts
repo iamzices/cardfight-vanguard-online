@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { act } from '#engine/abilities.ts';
 import { card } from '../../support/card.ts';
-import { G0, G1, G2, G3, scenario } from '../../support/scenario.ts';
+import { G0, G1, G2, G3, type Scenario, scenario } from '../../support/scenario.ts';
 
 test('a card in the soul can pay for the ride in place of a discard', () => {
   // Rising Star, Vyrgilla
@@ -132,4 +132,48 @@ test('a unit that cannot attack from the front row stays out of battles there', 
   // Sylvan Horned Beast, Barometz
   const t = scenario({ phase: 'battle', me: { V: G3, FL: 'D-BT03/112' }, opp: { V: G3 } });
   expect(t.ids(t.expect('battle').attackers.map(({ uid }) => uid))).toEqual([G3]);
+});
+
+describe('units that cannot be moved', () => {
+  const TRIUMPH = card([], { grade: 3, name: 'Triumph Dragon' });
+  const [RASHAD, HOLLY] = ['DZ-BT04/069', 'D-PR/109'];
+  const source = (t: Scenario): string | null =>
+    'source' in t.asking && t.asking.source ? t.asking.source.def : null;
+
+  test.each([
+    ['in another column does so', 'FR', null],
+    ['in the same column as Dragritter, Rashad stays', 'FL', 'DZ-BT16/092'],
+  ] as const)('a unit that would move itself to (GC) %s', (_, circle, left) => {
+    // PiCKeR 1-Q, on the opponent's right
+    const PICKER = 'DZ-BT16/092';
+    const opp = { V: G3, FR: PICKER, drop: [PICKER] };
+    const t = scenario({ me: { V: TRIUMPH, [circle]: RASHAD }, opp })
+      .battle()
+      .attack('V', 'V');
+    expect(source(t)).toBe(PICKER);
+    expect(t.yes().opp.at('FR')).toBe(left);
+  });
+  test.each([
+    ['in other columns do so', 'BC', [G2, G1]],
+    ['of which one is in the same column as Rashad stay', 'FL', [G1, G2]],
+  ] as const)('two units that would swap positions %s', (_, circle, front) => {
+    // Enjoy Summer Days! Holly
+    const me = { V: G3, BC: HOLLY, FL: G1, FR: G2, soul: 2 };
+    const t = scenario({ me, opp: { V: TRIUMPH, [circle]: RASHAD } })
+      .act('BC')
+      .pick(G1)
+      .pick('FL', 'FR');
+    expect([t.me.at('FL'), t.me.at('FR')]).toEqual(front);
+  });
+  test.each([
+    ['Blast', 'DZ-SS10/T01'],
+    ['Noblesserose', 'D-BT09/T01'],
+    ['Noblesserose "Rosarossa"', 'DZ-BT10/T01'],
+  ])('%s is not moved to (GC) either', (_, token) => {
+    // Sylvan Horned Beast, Aftir
+    const AFTIR = 'DZ-BT08/107';
+    const t = scenario({ me: { V: G3, FL: AFTIR, damage: 2 }, opp: { V: G3, FL: token } });
+    t.battle().attack('FL', 'V').yes();
+    expect(t.opp.at('FL')).toBe(token);
+  });
 });

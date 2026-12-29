@@ -96,7 +96,7 @@ export default defineCards({
   ],
   // The Blast token
   'DZ-SS10/T01': [
-    cont('RC', (c) => c.flag(c.self, 'cannotMove')),
+    cont('RC', (c) => c.flag(c.self, 'cannotMove', 'cannotMoveToGuard')),
     cont('RC', (c) => {
       if (c.vgIs(ESTACION)) c.flag(c.self, 'immune');
     }),

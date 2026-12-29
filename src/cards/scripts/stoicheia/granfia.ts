@@ -43,7 +43,7 @@ function payWithPlants(c: Ctx, cards: number[]): void {
 /** Every rose stays where it is, gathers the plant gauges and grows with them. */
 const takesRoot = () =>
   cont('RC', (c) => {
-    c.flag(c.self, 'cannotMove');
+    c.flag(c.self, 'cannotMove', 'cannotMoveToGuard');
     if (!c.vgIs(GRANFIA)) return;
     c.flag(c.self, 'gathersPlants');
     c.give(c.self, { power: 5000 * c.gaugesOf(c.self).length });

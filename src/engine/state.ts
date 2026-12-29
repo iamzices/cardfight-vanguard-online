@@ -165,7 +165,7 @@ export type Flag =
   | 'cannotBeCalled'
   | 'cannotBeCalledToRear' // which leaves the guardian circle
   | 'noNormalCall' // from hand to a rear-guard circle in the main phase
-  | 'cannotMove'
+  | 'cannotMove' // to another rear-guard circle
   | 'immovable' // the opponent's card effects cannot put it anywhere but on a rear-guard circle
   | 'gathersPlants' // Plant tokens become its gauges instead of units, and pay for costs from there
   | 'cannotStride' // a G unit that has a condition of its own

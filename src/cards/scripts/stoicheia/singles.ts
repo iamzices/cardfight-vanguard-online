@@ -110,7 +110,7 @@ export default defineCards({
       function* (c) {
         const idle = c.oppRears({ maxGrade: 2, where: (uid) => !c.battle?.targets.includes(uid) });
         const [unit] = yield* c.choose(idle, { intent: 'harm', verb: 'Move' });
-        if (unit !== undefined && !c.g.has(unit, 'cannotMove')) yield* c.asOpponent().toGuard(unit);
+        if (unit !== undefined) yield* c.asOpponent().toGuard(unit);
         if (unit === undefined || c.card(unit).zone !== 'gc') c.give(c.self, { power: 5000 }, 'turn');
       },
     ),

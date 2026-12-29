@@ -1127,16 +1127,20 @@ export class Ctx extends Query {
   rest(uids: number | number[]): number[] {
     return this.g.setRest(this.within(uids), true, this.cause);
   }
+  private staysPut(uid: number | null): boolean {
+    return uid !== null && this.g.has(uid, 'cannotMove');
+  }
   /** "Swap their positions". */
   swap(a: number, b: number): void {
-    if (this.within([a, b]).length < 2) return;
+    if (this.within([a, b]).length < 2 || this.staysPut(a) || this.staysPut(b)) return;
     const [x, y] = [this.g.card(a), this.g.card(b)];
     if (x.circle && y.circle && x.side === y.side) this.g.swap(x.side, x.circle, y.circle);
   }
   /** Moves a unit to another of your rear-guard circles, trading places with a unit already there. */
   shift(uid: number, circle: RearCircle): void {
     const card = this.g.card(uid);
-    if (!this.g.mayStandOn(uid, card.side, circle)) return;
+    if (!this.g.mayStandOn(uid, card.side, circle) || this.staysPut(uid)) return;
+    if (this.staysPut(this.g.s.players[card.side].circles[circle])) return;
     if (this.within(uid).length && card.circle && card.circle !== 'V' && card.circle !== circle)
       this.g.swap(card.side, card.circle, circle);
   }

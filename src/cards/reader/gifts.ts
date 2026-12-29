@@ -43,7 +43,6 @@ const FLAGS: [string, Flag, 'harm'?][] = [
   ['cannot move from (rc) to (gc)', 'cannotMoveToGuard', 'harm'],
   ['cannot [stand] during the stand phase', 'doesNotStand', 'harm'],
   ['cannot move to <another|other> (rc)', 'cannotMove', 'harm'],
-  ['cannot be moved to other circles', 'cannotMove', 'harm'],
   ['can attack from the back row', 'attacksFromBack'],
   ['can intercept from the back row', 'interceptsFromBack'],
   ['<get |gets |><"boost"|[boost]|boost>', 'boost'],
