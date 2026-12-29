@@ -224,6 +224,9 @@ const RACES: Record<string, string> = {
   'D-BT08/014': 'Alien',
   'D-PR/009': 'Forest Dragon',
   'D-PR/1030': 'Abyss Dragon',
+  'D-PR/1002': 'Dinodragon',
+  'DZ-BT10/044': 'Dinodragon',
+  'DZ-BT10/070': 'Dinodragon',
 };
 /** Cards about people or a season, which are of no race. */
 const WITHOUT_RACE: Numbers = { 'D-PR': '159 168 332 392 470 506 720 900 1010' };

@@ -134,6 +134,7 @@ const TYPOS: [RegExp, string][] = [
   [/\bplaced on by your\b/, 'placed by your'],
   [/\bgrade 3 Mermaid,/, 'grade 3 <Mermaid>,'],
   [/(?<!<)\bDinodragon from\b/g, '<Dinodragon> from'],
+  [/<Dino Dragon>/g, '<Dinodragon>'],
   [/(?<=[a-z])\.\.(?=\n|$| )/g, '.'],
   [/\bCounter Blast (?=cost\b)/g, '[Counter-Blast] '],
   [/(?<=\bcost (?:for|of) |\bG unit )Stride\b/g, '[Stride]'],

@@ -148,6 +148,26 @@ describe('"original card names" are the printed ones', () => {
   });
 });
 
+describe('<Dinodragon>', () => {
+  const FURYSHOT = 'DZ-BT10/044';
+  test('is the race of Furyshot Dragon, too, which is printed as a "Dino Dragon"', () => {
+    // Iron Emperor Dragon, Gargrex: "all of your front row <Dinodragon> rear-guards get [Power] +5000"
+    const t = scenario({ me: { V: 'DZ-BT12/042', FL: FURYSHOT }, opp: { V: G3, hand: [G0] } });
+    expect(t.me.power('FL')).toBe(15_000);
+    // "If you have a grade 3 or greater <Dinodragon> vanguard, …, this unit gets [Power] +5000"
+    expect(t.battle().attack('FL', 'V').attacking).toBe(20_000);
+  });
+  test('has <Dragon> in it: Uathaach', () => {
+    const intercepts = [4, 5].map((dinos) =>
+      scenario({ me: { V: G3, FL: 'DZ-BT14/004', drop: Array(dinos).fill('D-BT01/059') } }).me.has(
+        'FL',
+        'intercept',
+      ),
+    );
+    expect(intercepts).toEqual([false, true]);
+  });
+});
+
 describe('units that a card counts', () => {
   test('"your units" are guardians, too: Utilizing Wizard makes a pair with the vanguard', () => {
     const [BASTION, WIZARD] = ['D-BT12/010', 'DZ-BT04/031'];

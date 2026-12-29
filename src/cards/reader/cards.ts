@@ -355,7 +355,8 @@ define('tail', [
     where: otherName(c, [c.vg]),
   })),
   say(' with {race} in <its race|their race|its races|their races>', ({ race }) =>
-    where((c, uid) => c.def(uid).race?.includes(race) ?? false),
+    // A <Dinodragon> has "Dragon" in its race as well.
+    where((c, uid) => c.def(uid).race?.toLowerCase().includes(race.toLowerCase()) ?? false),
   ),
   say(' <other than|except> this <card|unit>', is({ other: true })),
   say(' <other than|except> <a|an> {card}', ({ card }) => (c, s) => ({
