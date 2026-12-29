@@ -4,6 +4,7 @@ import { classes } from '../../ui/classes.ts';
 import { CheckIcon, SentinelIcon, ShieldIcon, TriggerIcon } from '../../ui/icons.tsx';
 import { amount } from '../../ui/numbers.ts';
 import { type GuardSum, odds, scaleFor } from '../core/guard.ts';
+import { useGuardHelp } from '../state/context.ts';
 import styles from './Meter.module.css';
 
 /** Closer together than this, the odds would run into each other. */
@@ -13,12 +14,14 @@ const LEGIBLE = 0.16;
  * Attack against defence. The bar is the defence and has to grow past the attack; behind that stand the marks
  * the attack would reach with one trigger, two triggers and so on, each with its odds, and at the very end an over
  * trigger, which no shield keeps up with. What is still missing and how safe it would be can be seen without
- * calculating anything.
+ * calculating anything. Without guard help nothing is said about how likely any trigger is.
  */
 export function Meter({ sum }: { sum: GuardSum }) {
   const [explained, setExplained] = useState(false);
-  const { attack, defence, total, missing, checks, triggerPower, unseen, over, untouchable } = sum;
-  const scale = scaleFor(sum);
+  const helped = useGuardHelp();
+  const { attack, defence, total, missing, checks, triggerPower, unseen, untouchable } = sum;
+  const over = helped ? sum.over : 0;
+  const scale = scaleFor({ ...sum, over });
   const at = (value: number): string => `${scale.at(value) * 100}%`;
   const stopped = untouchable || missing === 0;
   const gap = stopped || missing === Number.POSITIVE_INFINITY ? '' : amount(missing);
@@ -26,7 +29,7 @@ export function Meter({ sum }: { sum: GuardSum }) {
   const digits = (text: string): number => text.length * 0.47;
   const plate = (n: number): number => Math.max(3, 0.8 + digits(amount(n)));
   const length = plate(attack) + plate(total) + 0.68 * (1.1 + digits(gap)) + 0.6;
-  const hasOdds = checks > 0 && !untouchable && scale.spread > LEGIBLE;
+  const hasOdds = helped && checks > 0 && !untouchable && scale.spread > LEGIBLE;
   const isOpen = hasOdds || over > 0;
   return (
     <div className={classes(styles.meter, isOpen && explained && styles.explained)}>

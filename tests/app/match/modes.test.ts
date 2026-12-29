@@ -498,7 +498,7 @@ describe('choosing cards', () => {
   });
 
   test('is done for you where a cost is paid, but not where an effect asks', () => {
-    const settings = { autoPay: true, autoOrder: false };
+    const settings = { autoPay: true, autoOrder: false, guardHelp: true };
     const answered = (d: Partial<DecisionOf<'cards'>>) =>
       automatic(pick({ suggest: [hand[0]!], ...d }).d, new Board(table, PLAYERS), settings);
     expect(answered({ paying: true })).toEqual({ kind: 'cards', cards: [hand[0]] });

@@ -20,6 +20,8 @@ interface Settings {
   autoPay: boolean;
   /** Resolve abilities that trigger together in the listed order instead of asking. */
   autoOrder: boolean;
+  /** Suggest guards, and show how likely triggers are to break them. */
+  guardHelp: boolean;
 }
 
 export const useSettings = createKept<Settings & { set: (change: Partial<Settings>) => void }>(
@@ -33,6 +35,7 @@ export const useSettings = createKept<Settings & { set: (change: Partial<Setting
     volume: 0.6,
     autoPay: false,
     autoOrder: false,
+    guardHelp: true,
     set: (change) => set(change),
   }),
   {
@@ -47,6 +50,7 @@ export const useSettings = createKept<Settings & { set: (change: Partial<Setting
         volume: isNumber,
         autoPay: isFlag,
         autoOrder: isFlag,
+        guardHelp: isFlag,
       });
       // In version 1 this was on from the start, so only those who had turned it off have made a choice.
       if (version === 1 && settings.autoOrder) delete settings.autoOrder;

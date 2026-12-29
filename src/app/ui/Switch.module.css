@@ -9,6 +9,11 @@
 .label {
   flex: 1;
 }
+.hint {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--t-s);
+}
 .track {
   composes: frame from './frame.module.css';
   --cut: var(--cut-s);

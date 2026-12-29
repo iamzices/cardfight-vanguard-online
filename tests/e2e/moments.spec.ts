@@ -65,6 +65,18 @@ test('the guard meter says what its odds come from, and that no shield stops an 
   );
 });
 
+test('without guard help the meter keeps to the sum, and nothing is suggested', async ({ page }) => {
+  const odds = page.getByRole('button', { name: 'What the percentages mean' });
+  const suggest = page.getByRole('button', { name: 'Suggest what to do' });
+  await show(page, 'even');
+  await expect(odds).toBeVisible();
+  await expect(suggest).toBeVisible();
+  await show(page, 'even&guardHelp=0');
+  await expect(page.getByLabel('Shield still missing')).toBeVisible();
+  await expect(odds).toBeHidden();
+  await expect(suggest).toBeHidden();
+});
+
 test('what it means to put abilities in order is explained once', async ({ page }) => {
   const hint = page.locator('[data-lesson="abilityOrder"]');
   await show(page, 'stack');

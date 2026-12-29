@@ -3,7 +3,7 @@ import { IdeaIcon } from '../../ui/icons.tsx';
 import { isBearable, suggestGuards } from '../core/guard.ts';
 import { ADVISED, guardTarget } from '../modes/battle.ts';
 import type { Q } from '../modes/types.ts';
-import { useShownMatch } from '../state/context.ts';
+import { useGuardHelp, useShownMatch } from '../state/context.ts';
 
 const key = (cards: number[]): string => cards.toSorted((a, b) => a - b).join();
 
@@ -13,8 +13,9 @@ const key = (cards: number[]): string => cards.toSorted((a, b) => a - b).join();
  */
 export function SuggestButton({ q, live }: { q: Q<'guard'>; live: boolean }) {
   const match = useShownMatch();
+  const helped = useGuardHelp();
   const { d, draft, board } = q;
-  if (draft.held !== null) return null;
+  if (!helped || draft.held !== null) return null;
   const target = guardTarget(q);
   const ideas = suggestGuards(d, board, target);
   const waits = !draft.cards.length && draft.aim !== ADVISED && isBearable(board, target);

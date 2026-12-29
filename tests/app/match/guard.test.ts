@@ -346,11 +346,16 @@ describe('odds', () => {
 });
 
 describe('what could still break a guard', () => {
-  const settings = { autoPay: false, autoOrder: false };
+  const settings = { autoPay: false, autoOrder: false, guardHelp: true };
   /** Whether the guard step ends by itself once these cards have been called. */
   const endsWith = (t: Scenario, ...cards: string[]): boolean => {
     const { d, board } = asked(t.guard(...cards));
     return automatic(d, board, settings) !== null;
+  };
+  /** The same for somebody who plays without guard help. */
+  const endsUnaided = (t: Scenario, ...cards: string[]): boolean => {
+    const { d, board } = asked(t.guard(...cards));
+    return automatic(d, board, { ...settings, guardHelp: false }) !== null;
   };
   const SAFE = [CRITICAL, CRITICAL]; // 43,000 against 13,000 with two checks
   /** More than one trigger can add, but not more than two. */
@@ -387,6 +392,17 @@ describe('what could still break a guard', () => {
   test('is nothing if the attacker performs no drive check', () => {
     const boosted = attack({ hand: [DRAW, CRITICAL, HALBE] }, { from: 'FL', boost: true });
     expect(endsWith(boosted, CRITICAL)).toBe(true);
+  });
+
+  test('is given away to nobody who plays without guard help', () => {
+    const seen = { drop: [OVER] };
+    expect(endsUnaided(attack({ hand: [...SAFE, DRAW] }, seen), ...SAFE)).toBe(false);
+    const last = { ...seen, deck: ['BLANK/1', CRITICAL] };
+    expect(endsUnaided(attack({ hand: [...NEARLY, DRAW] }, last), ...NEARLY)).toBe(false);
+    // No trigger has a say in these.
+    expect(endsUnaided(attack({ hand: [PERFECT, DRAW] }), PERFECT)).toBe(true);
+    const unchecked = attack({ hand: [DRAW, CRITICAL, HALBE] }, { from: 'FL', boost: true });
+    expect(endsUnaided(unchecked, CRITICAL)).toBe(true);
   });
 
   test('matters for every unit that is attacked', () => {

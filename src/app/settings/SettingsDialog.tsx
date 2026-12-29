@@ -15,7 +15,7 @@ import styles from './SettingsDialog.module.css';
 
 /** Everything that can be adjusted, on top of whatever was open. */
 export function SettingsDialog({ open }: { open: boolean }) {
-  const { speed, sound, volume, autoPay, autoOrder, set } = useSettings();
+  const { speed, sound, volume, autoPay, autoOrder, guardHelp, set } = useSettings();
   const [resetting, setResetting] = useState(false);
   const level = sound ? volume : 0;
   return (
@@ -59,6 +59,12 @@ export function SettingsDialog({ open }: { open: boolean }) {
           label="Put abilities in order automatically"
           checked={autoOrder}
           onChange={(on) => set({ autoOrder: on })}
+        />
+        <Switch
+          label="Guard help"
+          hint="Suggested guards and trigger odds"
+          checked={guardHelp}
+          onChange={(on) => set({ guardHelp: on })}
         />
       </div>
       <div className={styles.last}>

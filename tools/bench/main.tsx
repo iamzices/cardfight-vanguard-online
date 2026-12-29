@@ -29,6 +29,7 @@ const settings: Partial<ReturnType<typeof useSettings.getState>> = {
   speed: Number(text('speed', '1')) as 1,
   autoPay: text('autoPay', '0') === '1',
   autoOrder: text('autoOrder', '0') === '1',
+  guardHelp: text('guardHelp', '1') === '1',
   sound: text('sound', '0') === '1',
 };
 useSettings.setState(settings);
