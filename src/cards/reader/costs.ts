@@ -131,10 +131,7 @@ define('cost', [
   say('reveal {n} {card} from ride deck', ({ n, card }) => [paidWith(card, (f) => reveal(n, 'rideDeck', f))]),
 ]);
 
-/** Some cards can only be bound for the cost of a [Fantôme Skill] ability. */
-const BINDABLE: Which = (c) => ({
-  where: (uid) => !c.g.has(uid, 'cannotBeBound') || uid === c.self || (c as Ctx).isFantomeSkill,
-});
+const BINDABLE: Which = (c) => ({ where: (uid) => (c as Ctx).mayBind(uid, true) });
 /** Cards from a pile, or from any of several places. */
 function sent(n: number, card: Which, place: Place, home: Home, faceDown = false): Cost[] | undefined {
   if (place.whose !== 'me' || place.among) return undefined;

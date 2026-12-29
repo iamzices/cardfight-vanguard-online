@@ -415,19 +415,12 @@ export function send(c: Ctx, uids: number[], to: Home, faceDown = false): void {
   else c.g.move(uids, to === 'bottom' ? 'deck' : to, { by: c.cause, at: 'bottom', up: !faceDown });
 }
 
-/** "You cannot bind cards with the same card name as this card from drop until end of turn." */
-const staysPut = (c: Ctx, uid: number): boolean => {
-  const { staysInDrop, noBind } = c.g.rules(c.me);
-  const names = [...noBind, ...(c.card(uid).zone === 'drop' ? staysInDrop : [])];
-  return names.some((name) => c.g.names(uid).includes(name));
-};
-
 /** "Put this unit into soul", "bind this card" and so on: the card whose ability it is leaves. */
 export const moveSelf = (to: Home, options: { faceDown?: boolean } = {}): Cost => ({
   label: SENDING[to].says('this card'),
   needs: () => ({ itself: 1 }),
   // Once the card has gone somewhere else, it can no longer be used as payment.
-  can: (c) => c.unmoved && !(to === 'bind' && staysPut(c, c.self)),
+  can: (c) => c.unmoved && (to !== 'bind' || c.mayBind(c.self)),
   pay: (c) => send(c, [c.self], to, options.faceDown),
 });
 

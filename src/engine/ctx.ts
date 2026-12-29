@@ -833,8 +833,18 @@ export class Ctx extends Query {
   toDrop(uids: number | number[]): void {
     this.g.drop(this.within(uids), this.cause);
   }
+  /**
+   * Whether this ability can bind a card. Some "cannot be bound other than by this card's ability", or than for the cost
+   * of a [Fantôme Skill], and others say "you cannot bind cards with the same card name as this card".
+   */
+  mayBind(uid: number, forCost = false): boolean {
+    const { staysInDrop, noBind } = this.g.rules(this.me);
+    const names = [...noBind, ...(this.card(uid).zone === 'drop' ? staysInDrop : [])];
+    if (names.some((name) => this.g.names(uid).includes(name))) return false;
+    return !this.g.has(uid, 'cannotBeBound') || uid === this.self || (forCost && this.isFantomeSkill);
+  }
   toBind(uids: number | number[], options: { faceDown?: boolean } = {}): void {
-    const free = this.within(uids).filter((u) => u === this.self || !this.g.has(u, 'cannotBeBound'));
+    const free = this.within(uids).filter((u) => this.mayBind(u));
     this.g.move(free, 'bind', { by: this.cause, up: !options.faceDown });
   }
   toTop(uids: number | number[]): void {

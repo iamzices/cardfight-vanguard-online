@@ -474,8 +474,8 @@ const CRIMSON_MOON: Filter = { tag: 'crimson moon' };
 /** "Bind one or more, up to two Crimson Moon cards in total from hand, soul, or drop". */
 export const bindMoons = (min = 1, max = min): Cost => {
   const from = (c: Ctx): number[] =>
-    [...c.hand(CRIMSON_MOON), ...c.soul(CRIMSON_MOON), ...c.drop(CRIMSON_MOON)].filter(
-      (uid) => c.isFantomeSkill || !c.g.has(uid, 'cannotBeBound'),
+    [...c.hand(CRIMSON_MOON), ...c.soul(CRIMSON_MOON), ...c.drop(CRIMSON_MOON)].filter((uid) =>
+      c.mayBind(uid, true),
     );
   return custom(
     sending(howMany('card', min, max), 'bind', ['hand', 'soul', 'drop']),

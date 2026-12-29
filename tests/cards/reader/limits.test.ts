@@ -1,5 +1,7 @@
 /** What cards may not do, or need not do, for cards that have no script of their own. */
 import { describe, expect, test } from 'vitest';
+import { act } from '#engine/abilities.ts';
+import { card } from '../../support/card.ts';
 import { G0, G1, G2, G3, scenario } from '../../support/scenario.ts';
 
 test('a card in the soul can pay for the ride in place of a discard', () => {
@@ -47,6 +49,30 @@ describe('calling', () => {
       'ride',
     );
   });
+});
+
+test('cards that you cannot bind from drop stay there, whoever would bind them: Mutawalli', () => {
+  const [DRACONIS, MUTAWALLI] = ['DZ-BT10/010', 'DZ-BT17/021'];
+  const helper = card(
+    [act('RC', {}, (c) => void c.retire(c.oppRears())), act('RC', {}, (c) => c.toBind(c.drop()))],
+    { trigger: 'draw' },
+  );
+  const me = {
+    V: DRACONIS,
+    FL: helper,
+    soul: ['D-BT01/077'],
+    energy: 4,
+    hand: 1,
+    drop: [MUTAWALLI, MUTAWALLI],
+  };
+  const t = scenario({ me, opp: { V: G3, FL: G2 } });
+  // "[COST][Energy-Blast 4 & bind a normal unit from (RC) or drop]"
+  expect(t.canAct('V')).toBe(true);
+  t.act('FL', '1').until('main');
+  expect(t.me.zone('bind')).toEqual([MUTAWALLI]);
+  expect(t.canAct('V')).toBe(false);
+  t.act('FL', '2');
+  expect(t.me.zone('drop').filter((id) => id === MUTAWALLI)).toEqual([MUTAWALLI]);
 });
 
 test('an order can be played from the soul where it says so', () => {
