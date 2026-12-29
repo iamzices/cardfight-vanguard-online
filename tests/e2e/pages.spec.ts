@@ -214,11 +214,7 @@ test('the start page and every page that search engines list have a title and a 
   page,
 }) => {
   for (const [address, title, words] of [
-    [
-      '/',
-      'Cardfight!! Vanguard Online | Free simulator',
-      /^Cardfight!! Vanguard Online is .* the computer or friends\.$/,
-    ],
+    ['/', 'Cardfight!! Vanguard Online', /^Cardfight!! Vanguard Online is .* the computer or friends\.$/],
     ['/play', 'Play | Cardfight!! Vanguard Online', /^Practice against the computer/],
     [
       '/play/stoicheia',

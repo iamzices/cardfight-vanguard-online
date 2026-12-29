@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
-import { START_TITLE, tabTitle } from '../name.ts';
+import { NAME, tabTitle } from '../name.ts';
 import { PARTS } from '../state/pages.ts';
 import { useRoute } from '../state/router.ts';
 import { isFree } from '../ui/focus.ts';
@@ -27,7 +27,7 @@ export function Title({ tab, hidden = false, className, children = tab }: TitleP
   // The settings have an address of their own, but open on top of the screen that is there.
   const name = useRoute().screen === 'settings' ? PARTS.settings : tab;
   useEffect(() => {
-    document.title = name ? tabTitle(name) : START_TITLE;
+    document.title = name ? tabTitle(name) : NAME;
   }, [name]);
   useEffect(() => {
     if (started && isFree()) ref.current?.focus({ preventScroll: true });
