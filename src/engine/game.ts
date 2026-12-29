@@ -916,7 +916,6 @@ export class Game {
     const riding = circle === 'V' && resident !== null;
     const successors = new Map<number, Successor>(resident === null ? [] : [[resident, { uid, by }]]);
     const previous = options.previous ?? resident;
-    const byVanguard = by !== null && by.uid === this.vanguard(by.side);
     const was = riding ? this.values(resident) : null;
     const leaving =
       resident !== null && !riding && !onto.includes(resident)
@@ -964,7 +963,6 @@ export class Game {
       ...(previous !== null && { previous }),
       ...(was?.states.length && { previousStates: was.states }),
       ...(options.muted && { muted: true as const }),
-      ...(byVanguard && { byVanguard: true as const }),
     };
     if (was) {
       const spot: Spot = { zone: 'circle', side, circle };

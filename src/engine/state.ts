@@ -400,6 +400,8 @@ export interface Cause extends AbilityRef {
   uid: number;
   /** The player whose ability it is. */
   side: Side;
+  /** The card was that player's vanguard when it used the ability. */
+  vanguard?: true;
   cost?: true;
 }
 
@@ -420,8 +422,6 @@ export type GameEvent =
       previousStates?: string[];
       /** The unit's own abilities do not react to this. */
       muted?: true;
-      /** By an ability of what was then that player's vanguard. */
-      byVanguard?: true;
     }
   | { type: 'rodeUpon'; uid: number; side: Side; by: number }
   | {

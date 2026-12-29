@@ -1,7 +1,7 @@
 import { act, auto, defineCards, play, when } from '#engine/abilities.ts';
 import { counterBlast, custom, energyBlast, moveSelf, retireSelf, soulBlast } from '#engine/costs.ts';
 import type { Filter } from '#engine/filter.ts';
-import { anyOf, moveFrom, notRegalis, sameName } from '../phrases.ts';
+import { anyOf, byVanguard, moveFrom, notRegalis, sameName } from '../phrases.ts';
 import { SET_ORDER } from './common.ts';
 
 const BLITZ: Filter = { order: 'blitz' };
@@ -153,7 +153,7 @@ export default defineCards({
     partly: true,
     abilities: [
       auto(
-        when.chosen('RC', (e, c) => e.by.uid === c.vg && c.vgIs({ has: 'Aelquilibra', minGrade: 3 })),
+        when.chosen('RC', (e, c) => byVanguard(e, c, { has: 'Aelquilibra', minGrade: 3 })),
         {
           text: 3,
           limit: 'fight',

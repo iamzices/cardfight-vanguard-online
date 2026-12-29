@@ -2,7 +2,7 @@ import { auto, defineCards, when } from '#engine/abilities.ts';
 import { counterBlast, either, energyBlast, soulBlast } from '#engine/costs.ts';
 import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
-import { rearStood, retireOne } from '../phrases.ts';
+import { byVanguard, rearStood, retireOne } from '../phrases.ts';
 
 const REN = { tag: 'ren icon' } satisfies Filter;
 const led = (c: Query): boolean => c.vgIs(REN);
@@ -33,10 +33,7 @@ export default defineCards({
         },
         (c) => {
           const stood = c.stand(c.self).length > 0;
-          const retired = c.past(
-            'retired',
-            (e) => e.circle !== null && e.by?.side === c.me && e.by.uid === c.vg,
-          );
+          const retired = c.past('retired', (e) => e.circle !== null && byVanguard(e, c));
           if (stood && retired.length >= 2) c.flag(c.self, 'drives', 'turn');
         },
       ),

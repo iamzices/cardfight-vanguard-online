@@ -1,7 +1,7 @@
 import { auto, cont, defineCards, when } from '#engine/abilities.ts';
 import { discard } from '#engine/costs.ts';
 import type { Filter } from '#engine/filter.ts';
-import { chooseAmong, notRegalis, onlyRiddenFrom, perform } from '../phrases.ts';
+import { byVanguard, chooseAmong, notRegalis, onlyRiddenFrom, perform } from '../phrases.ts';
 
 /** The two that Animus can become. */
 const GRADE_3S: Filter = { grade: 3, has: ['Odium', 'Amorta'] };
@@ -69,11 +69,7 @@ export default defineCards({
       auto(
         when.own(
           'moved',
-          (e, c) =>
-            (e.to === 'bind' || e.to === 'gauge') &&
-            e.by?.side === c.me &&
-            e.by.uid === c.vg &&
-            c.vgIs({ has: 'Liael', minGrade: 3 }),
+          (e, c) => (e.to === 'bind' || e.to === 'gauge') && byVanguard(e, c, { has: 'Liael', minGrade: 3 }),
         ),
         { if: (c) => !c.turn('own luael') },
         function* (c) {

@@ -16,8 +16,7 @@ export const calledByVanguard = (c: Query, vanguard: Filter, phase?: Phase): Pla
     (e, then) =>
       e.side === c.me &&
       e.circle !== 'V' &&
-      !!e.byVanguard &&
-      e.by !== null &&
+      !!e.by?.vanguard &&
       then.isBy(vanguard) &&
       (!phase || then.phase === phase),
   );

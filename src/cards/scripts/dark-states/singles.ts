@@ -5,6 +5,7 @@ import type { Query } from '#engine/query.ts';
 import type { Stats } from '#engine/state.ts';
 import {
   bindMoons,
+  byVanguard,
   fromRear,
   isFused,
   moveFrom,
@@ -96,7 +97,7 @@ export default defineCards({
     cont(
       'soul',
       (c) => {
-        const came = c.pastOf(c.self, 'moved', (e) => e.from === 'deck' && e.by?.uid === c.vg);
+        const came = c.pastOf(c.self, 'moved', (e) => e.from === 'deck' && byVanguard(e, c));
         if (came.length && c.vgIs(KHEIOS)) c.flag(c.self, 'countsAsNormal');
       },
       { text: 0 },

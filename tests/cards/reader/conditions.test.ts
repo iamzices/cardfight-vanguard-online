@@ -402,6 +402,26 @@ describe('a sentence that goes on from another one', () => {
   });
 });
 
+test('what the vanguard has done this turn stays its doing once another one is ridden', () => {
+  const [ROVANIA, MUNTAZHAR] = ['D-BT13/020', 'DZ-BT05/069'];
+  const vanguard = card(
+    [
+      inMainPhase('VC', {}, function* (c) {
+        c.retire(c.oppRears());
+        yield* c.callFrom(c.hand({ grade: 1 }), { to: ['BL'] });
+      }),
+      inMainPhase('VC', {}, (c) => c.ride(c.hand()[0]!)),
+    ],
+    { grade: 3 },
+  );
+  const me = { V: vanguard, BC: ROVANIA, FL: MUNTAZHAR, hand: [G1, G3] };
+  const t = through(scenario({ me, opp: { V: G3, FL: G2, FR: G2 } }).act('V', '1'));
+  const powers = (): unknown[] => [t.me.at('V'), power(t), t.me.power('BL')];
+  expect(powers()).toEqual([vanguard, 20_000, 13_000]);
+  through(t.act('V', '2'));
+  expect(powers()).toEqual([G3, 20_000, 13_000]);
+});
+
 describe('what was done to a unit this turn counts no more once the same card has been called again', () => {
   test('chosen by the vanguard: Raketenwerfer', () => {
     const [AELQUILIBRA, RAKETENWERFER] = ['DZ-BT04/002', 'DZ-BT04/074'];

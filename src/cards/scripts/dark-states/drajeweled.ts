@@ -5,6 +5,7 @@ import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
 import type { Flow } from '#engine/questions.ts';
 import {
+  byVanguard,
   duringMy,
   hasGrade3,
   isNewName,
@@ -103,7 +104,7 @@ export default defineCards({
     ],
     grants: {
       burnOut: later(function* (c) {
-        const spent = c.past('paid', (e) => e.what === 'soul' && e.cards.length >= 4 && e.uid === c.vg);
+        const spent = c.past('paid', (e) => e.what === 'soul' && e.cards.length >= 4 && byVanguard(e, c));
         if (spent.length && (yield* c.mayPay([retireSelf()]))) c.counterCharge(1);
       }),
     },

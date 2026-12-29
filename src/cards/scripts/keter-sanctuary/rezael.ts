@@ -160,7 +160,7 @@ export default defineCards({
       {
         if: (c) =>
           hasMoonGate(c) &&
-          c.arrival(c.self)?.byVanguard === true &&
+          !!c.arrival(c.self)?.by?.vanguard &&
           !c.past('stood', (e, at) => e.uid === c.vg && at.phase === 'battle').length,
         cost: [restSelf(), move(2, 'drop', 'bottom', MYTHISCH)],
         limit: 'turn',

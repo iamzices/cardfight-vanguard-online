@@ -58,10 +58,10 @@ export const boosting = (c: Query): boolean => c.battle?.boosters.includes(c.sel
 
 /**
  * "By the ability of your vanguard", which may have to be a particular one. Paying the cost of that ability is part of
- * it.
+ * it. What it has done stays that vanguard's doing after another one is ridden.
  */
 export const byVanguard = (e: { by: Cause | null }, c: Query, vanguard: Filter = {}): boolean =>
-  e.by?.side === c.me && e.by.uid === c.vg && c.vgIs(vanguard);
+  e.by?.side === c.me && !!e.by.vanguard && c.is(e.by.uid, vanguard);
 
 /** "For the cost of your vanguard's ability", which may have to be a particular one. */
 export const paidToVanguard = (e: { by: Cause | null }, c: Query, vanguard: Filter = {}): boolean =>

@@ -124,6 +124,8 @@ export class Ctx extends Query {
   readonly life: number;
   /** The player whose ability this is, even while the other one carries it out (3.2.2.5). */
   private readonly master: Side;
+  /** Whether it is an ability of that player's vanguard, which may ride another card in the middle of it. */
+  private readonly ofVanguard: boolean;
   /** This card or the one its event was about, if it has become something else since then (4.1.8, 6.3.5.1). */
   private lost: number[];
   /** The cards a delayed ability was set up for. */
@@ -154,9 +156,11 @@ export class Ctx extends Query {
     event: GameEvent | null = null,
     targets: number[] = [],
     master: Side = who.side,
+    ofVanguard: boolean = g.vanguard(master) === who.uid,
   ) {
     super(g, who.uid, who.side);
     this.master = master;
+    this.ofVanguard = ofVanguard;
     this.ref = { def: who.def, key: who.key, ...(who.data && { data: who.data }) };
     this.event = event;
     this.life = who.life ?? g.card(who.uid).life;
@@ -173,8 +177,8 @@ export class Ctx extends Query {
   }
   /** The same ability seen from the other side, for "your opponent may [COST]…". */
   asOpponent(): Ctx {
-    const { ref, self: uid, opp: side, life, master } = this;
-    return new Ctx(this.g, { ...ref, uid, side, life }, this.event, this.targets, master);
+    const { ref, self: uid, opp: side, life, master, ofVanguard } = this;
+    return new Ctx(this.g, { ...ref, uid, side, life }, this.event, this.targets, master, ofVanguard);
   }
   /** The event that triggered this ability, when its type is known. */
   on<T extends EventType>(type: T): EventOf<T> {
@@ -208,7 +212,13 @@ export class Ctx extends Query {
   }
   /** Whose ability does what is done now, and whether that is for the cost. */
   get cause(): Cause {
-    return { ...this.ref, uid: this.self, side: this.master, ...(this.paying && { cost: true }) };
+    return {
+      ...this.ref,
+      uid: this.self,
+      side: this.master,
+      ...(this.ofVanguard && { vanguard: true }),
+      ...(this.paying && { cost: true }),
+    };
   }
   get source(): Source {
     return { uid: this.self, def: this.ref.def, text: this.g.ability(this.ref)?.text ?? null };

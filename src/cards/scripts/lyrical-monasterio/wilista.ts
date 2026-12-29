@@ -1,6 +1,7 @@
 import { act, auto, defineCards, when } from '#engine/abilities.ts';
 import { counterBlast, move, soulBlast } from '#engine/costs.ts';
 import type { Query } from '#engine/query.ts';
+import { byVanguard } from '../phrases.ts';
 
 const RUBY = 'Truehearted Ruby';
 const SAPPHIRE = 'Everlasting Sapphire';
@@ -8,7 +9,7 @@ const SAPPHIRE = 'Everlasting Sapphire';
 /** "… according to the cards you [Soul-Blast] for your vanguard's ability or played this turn." */
 const used = (c: Query, name: string): boolean =>
   c.past('orderPlayed', (e, then) => e.side === c.me && then.is({ name })).length > 0 ||
-  c.past('paid', (e) => e.what === 'soul' && e.by?.uid === c.vg && e.cards.some((uid) => c.is(uid, { name })))
+  c.past('paid', (e) => e.what === 'soul' && byVanguard(e, c) && e.cards.some((uid) => c.is(uid, { name })))
     .length > 0;
 
 /** Wilista, who sings with her two gems. */
