@@ -313,7 +313,7 @@ export interface Time {
   where: Where | null;
   tests: EventTest[];
   /** The units it is about, if they are not the one the event is about. */
-  about?: (e: GameEvent) => number[];
+  about?: (e: GameEvent, c: Ctx) => number[];
 }
 export interface Head {
   where: Where | null;

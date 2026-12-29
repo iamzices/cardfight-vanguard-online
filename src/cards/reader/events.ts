@@ -16,6 +16,12 @@ export const isBy = (c: Query, by: Cause | null, { rank, which }: Units): boolea
     ? byVanguard({ by }, c, which(c, none))
     : by !== null && by.side === c.me && c.is(by.uid, which(c, none));
 
+/** The unit that is now on the circle where something happened. */
+const nowThere = (e: GameEvent, c: Query): number[] => {
+  const unit = 'circle' in e && e.circle ? c.g.unitAt(e.side, e.circle) : null;
+  return unit === null ? [] : [unit];
+};
+
 /** The ability that something happened by. */
 const causeOf = (e: GameEvent): Cause | null => ('by' in e && typeof e.by === 'object' ? e.by : null);
 /** Whether something happened by the ability of that name. */
@@ -263,15 +269,15 @@ define('event', [
     ),
   ),
   // It makes room for that unit, which is there already.
-  say('when this unit is retired from a (rc) with {one}{hows}', ({ one, hows }) =>
-    more(
-      on('retired', true, 'anywhere', (e, c) => {
-        const next = e.circle && c.g.unitAt(e.side, e.circle);
-        return !!next && next !== c.self && c.is(next, one(c, none));
-      }),
+  say('when this unit is retired from a (rc) with {one}{hows}', ({ one, hows }) => ({
+    ...more(
+      on('retired', true, 'anywhere', (e, c) =>
+        nowThere(e, c).some((uid) => uid !== c.self && c.is(uid, one(c, none))),
+      ),
       hows,
     ),
-  ),
+    about: nowThere,
+  })),
   say('when this unit is called at the same time as other cards and put on (gc){hows}', ({ hows }) =>
     more(
       on('guarded', true, 'GC', (e) => e.together.length > 1),

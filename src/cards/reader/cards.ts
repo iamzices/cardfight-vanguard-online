@@ -937,7 +937,7 @@ export const PARTICIPLES: [string, Deed][] = [
 ];
 define('that', [
   say(
-    '<it|them|they|that unit|those units|that card|those cards|that token unit|that rear-guard|those searched cards|the searched cards>',
+    '<it|them|they|that unit|those units|that card|those cards|that rear-guard|those searched cards|the searched cards>',
     () => (_, s) => s.it,
   ),
   say('<that|the|those> chosen <unit|units|card|cards>', () => (_, s) => (s.chosen.length ? s.chosen : s.it)),
@@ -950,7 +950,7 @@ define('that', [
   ),
   // The unit that the ability is about, whatever else has been spoken of since
   say(
-    '<that|the> <placed|attacked|attacking|boosted> <unit|units|card|rear-guard>',
+    '<that|the> <placed|attacked|attacking|boosted|token> <unit|units|card|rear-guard>',
     () => (c, s) => (s.about.length && !s.about.includes(c.self) ? s.about : s.it),
   ),
 ]);

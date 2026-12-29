@@ -260,9 +260,10 @@ export function automatic(
 ): Ability {
   const [options, run] = compile(
     sentences,
-    ({ self, event: e }) => {
+    (c) => {
+      const { self, event: e } = c;
       if (!e) return [self];
-      if (event.about) return event.about(e);
+      if (event.about) return event.about(e, c);
       return event.self && e.type !== 'boosted' && e.type !== 'rodeUpon' ? [self] : spokenOf(e);
     },
     'auto',

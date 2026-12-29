@@ -229,3 +229,11 @@ describe('"it also gets …" speaks of the unit that got something before, not o
     expect(t.until('guard').me.power('FL')).toBe(15_000);
   });
 });
+
+test('"that token unit" is the one that took the place of the unit: Peti Cute, Suloine', () => {
+  const me = { V: 'DZ-BT10/016', FL: 'DZ-BT11/040', soul: 1, energy: 3, deck: [G1] };
+  const t = scenario({ me }).act('V').choose(1).to('FL').yes();
+  expect([t.me.energy, t.me.zone('hand')]).toEqual([0, [G1]]);
+  // 5000, +5000 by Tuarina, +10000 by Suloine
+  expect(t.me.power('FL')).toBe(20_000);
+});
