@@ -1,5 +1,7 @@
 /** Which cards a description means. */
 import { describe, expect, test } from 'vitest';
+import { cardDb } from '#cards';
+import { isOfRace } from '#engine/types.ts';
 import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
 import { CRITICALS } from './support.ts';
 
@@ -166,6 +168,17 @@ describe('<Dinodragon>', () => {
     );
     expect(intercepts).toEqual([false, true]);
   });
+});
+
+test('cards of two nations are of the one that a card asks for', () => {
+  // Servant Falcracia: "choose up to one <Dark States> from your drop"
+  const [FALCRACIA, MARGARS, ROVEENA] = ['DZ-SS01/Re08', 'DZ-BT15/026', 'DZ-SS15/031'];
+  const t = scenario({ me: { V: G3, FL: FALCRACIA, drop: [MARGARS, ROVEENA, G2] }, opp: { V: G3 } });
+  t.battle().attack('FL', 'V');
+  expect(t.ids(t.expect('cards').from)).toEqual([MARGARS, ROVEENA]);
+  // Mythisch of Zero, Grivardhy, from Dark States: "This card is also from <Keter Sanctuary>."
+  const nations = ['Dark States', 'Keter Sanctuary', 'Brandt Gate'];
+  expect(nations.map((nation) => isOfRace(cardDb.def('DZ-BT14/007'), nation))).toEqual([true, true, false]);
 });
 
 describe('units that a card counts', () => {

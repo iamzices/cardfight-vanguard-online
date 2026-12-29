@@ -1,5 +1,5 @@
 /** What belongs in a deck, how many copies of it, and what is wrong with one that breaks a rule. */
-import { type CardDef, type Nation, racesOf, type TriggerKind } from './types.ts';
+import { type CardDef, isFrom, type Nation, racesOf, type TriggerKind } from './types.ts';
 
 export interface DeckList {
   name: string;
@@ -62,7 +62,6 @@ export const namesOf = (card: CardDef): string[] => [
   ...card.text.flatMap((entry) => entry.match(ALSO_NAMED)?.[1] ?? []),
 ];
 
-const ALSO_FROM = /^\[CONT\]: ?This card is also from <(.+)>\.?$/;
 /** What the rules say about a main deck beside a ride deck with all of these cards. No card says so itself. */
 interface Company {
   ride: readonly string[];
@@ -103,11 +102,7 @@ const companyOf = (ride: readonly CardDef[]): Company | undefined =>
  * the ride deck brings along.
  */
 export const belongsTo = (card: CardDef, nation: Nation, ride: readonly CardDef[] = []): boolean =>
-  !card.nation ||
-  card.nation === nation ||
-  card.secondNation === nation ||
-  card.text.some((entry) => entry.match(ALSO_FROM)?.[1]?.toLowerCase().replaceAll(' ', '-') === nation) ||
-  companyOf(ride)?.guests(card) === true;
+  !card.nation || isFrom(card, nation) || companyOf(ride)?.guests(card) === true;
 
 /** Whether there is a ride deck beside which a card has no text and icons. */
 export const canLoseText = (card: CardDef): boolean =>

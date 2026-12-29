@@ -61,6 +61,22 @@ export interface CardDef {
   lines: string[];
 }
 
+/** The nation of this name, which cards print like a race: "all <Dark States> in your soul". */
+const nationNamed = (name: string): Nation | undefined =>
+  NATIONS.find((nation) => nation === name.toLowerCase().replaceAll(' ', '-'));
+const ALSO_FROM = /^\[CONT\]: ?This card is also from <(.+)>\.?$/;
+/** Whether a card is from a nation: its own, the second one of a few cards, or one it is "also from". */
+export const isFrom = ({ nation, secondNation, text }: CardDef, of: Nation): boolean =>
+  nation === of ||
+  secondNation === of ||
+  text.some((entry) => nationNamed(entry.match(ALSO_FROM)?.[1] ?? '') === of);
+/** Whether what a card prints in angle brackets, a race or a nation, is true of another one. */
+export const isOfRace = (def: CardDef, race: string): boolean => {
+  if (racesOf(def).includes(race)) return true;
+  const nation = nationNamed(race);
+  return nation !== undefined && isFrom(def, nation);
+};
+
 /** A few cards have two races, printed with a stroke between them (2.3.4). */
 export const racesOf = ({ race }: CardDef): string[] => race?.split('/') ?? [];
 

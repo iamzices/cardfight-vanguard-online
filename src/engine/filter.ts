@@ -1,15 +1,7 @@
 /** Describing cards, and telling whether one of them is meant. */
 import type { Game } from './game.ts';
 import { circleOf, type Flag, isBlank } from './state.ts';
-import {
-  type CardDef,
-  type Circle,
-  isFront,
-  isInName,
-  type OrderKind,
-  racesOf,
-  type TriggerKind,
-} from './types.ts';
+import { type Circle, isFront, isInName, isOfRace, type OrderKind, type TriggerKind } from './types.ts';
 
 /**
  * Describes cards the way card text does. All conditions must hold.
@@ -65,9 +57,6 @@ const list = <T>(value: T | T[]): T[] => (Array.isArray(value) ? value : [value]
 const ALWAYS_KNOWN = new Set(['other', 'not', 'up', 'where']);
 
 const CRIMSON_MOON = 'crimson moon';
-/** Whether a card is of one of these races. The cards print nations the same way: "all <Dark States> in your soul". */
-const isOfRace = (def: CardDef, races: string[]): boolean =>
-  races.some((race) => racesOf(def).includes(race) || race.toLowerCase().replaceAll(' ', '-') === def.nation);
 /** A printed mark, or one that the card is "also regarded as" having. Only few say so, which saves looking. */
 const hasTag = (g: Game, uid: number, tag: string, self: number): boolean => {
   const { tags, text } = g.def(uid);
@@ -118,7 +107,7 @@ export function matchesFilter(g: Game, uid: number, f: Filter, self: number): bo
     if (typeof f.order === 'boolean' ? (order !== null) !== f.order : order !== f.order) return false;
   }
   if (f.tag !== undefined && !hasTag(g, uid, f.tag, self)) return false;
-  if (f.race !== undefined && !isOfRace(def, list(f.race))) return false;
+  if (f.race !== undefined && !list(f.race).some((race) => isOfRace(def, race))) return false;
   if (f.clan !== undefined) {
     const clan = g.clan(uid);
     if (!clan || !list(f.clan).includes(clan)) return false;
