@@ -5,7 +5,7 @@
 <h1 align="center">Cardfight!! Vanguard Online</h1>
 
 <p align="center">
-  A Cardfight!! Vanguard simulator. Try it <a href="https://vanguard.zices.com">here</a>.
+  A Cardfight!! Vanguard simulator. Try it <a href="https://vanguard.zices.com">here</a>, or download the <a href="https://github.com/iamzices/cardfight-vanguard-online/releases/download/portable/cardfight-vanguard-online-portable.html">portable version</a>.
 </p>
 
 <p align="center">

@@ -56,3 +56,24 @@ jobs:
         id: deployment
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+  portable:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: portable
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:portable
+        env:
+          VITE_SITE_URL: https://vanguard.zices.com
+      - run: gh release view portable || gh release create portable --title "Portable version" --notes ""
+      - run: gh release upload portable dist/cardfight-vanguard-online-portable.html --clobber

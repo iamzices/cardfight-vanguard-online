@@ -3,15 +3,31 @@
  * Only this file knows where they are.
  */
 import type { CardDef } from '#engine';
+import { PORTABLE } from '../state/portable.ts';
 
 /** Height of a printed card divided by its width. */
 export const RATIO = 729 / 500;
 
-const WIDTHS = [240, 500] as const;
+const WIDTHS = PORTABLE ? [500] : [240, 500];
 /** The id of the card that a picture is of. One that has lost its text looks as it was printed. */
 export const printOf = ({ id, printed = id }: CardDef): string => printed;
-const address = (card: CardDef, width: number): string =>
-  `${import.meta.env.BASE_URL}pictures/${width}/${printOf(card).replace('/', '-')}.avif`;
+const address = (card: CardDef, width: number): string => {
+  const file = `pictures/${width}/${printOf(card).replace('/', '-')}.avif`;
+  return PORTABLE ? unpacked(file) : import.meta.env.BASE_URL + file;
+};
+
+const urls = new Map<string, string>();
+/** The portable version has its pictures in the page, as text. */
+function unpacked(file: string): string {
+  let url = urls.get(file);
+  if (!url) {
+    const text = document.getElementById(file)?.textContent ?? '';
+    const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+    url = URL.createObjectURL(new Blob([bytes], { type: 'image/avif' }));
+    urls.set(file, url);
+  }
+  return url;
+}
 
 interface Picture {
   src: string;
@@ -21,13 +37,13 @@ interface Picture {
 
 /** What an `<img>` needs to show a card. `sizes` says how wide it will be, as in HTML. */
 export const cardPicture = (card: CardDef, sizes: string): Picture => ({
-  src: address(card, WIDTHS[1]),
+  src: address(card, WIDTHS.at(-1)!),
   srcSet: WIDTHS.map((width) => `${address(card, width)} ${width}w`).join(', '),
   sizes,
 });
 
 /** The small picture. It comes quickly, and is often there already from the list that a card was picked in. */
-export const smallPicture = (card: CardDef): string => address(card, WIDTHS[0]);
+export const smallPicture = (card: CardDef): string => address(card, WIDTHS[0]!);
 
 /** Pictures of the match in progress by card id. Holding on to them keeps them in the browser's memory. */
 const kept = new Map<string, HTMLImageElement>();

@@ -2,10 +2,12 @@ import { useSyncExternalStore } from 'react';
 import { NATIONS, type Nation } from '#engine/types.ts';
 import { readCode } from '#match/friends/code.ts';
 import { isOneOf } from './keep.ts';
+import { PORTABLE } from './portable.ts';
 
 /**
  * Every screen has an address of its own (`/decks`, `/deck/overlord`). Links that are sent to somebody carry a code
- * instead (`/join?code=K7QX2M`), so that a static host finds a file for them, and messengers a preview.
+ * instead (`/join?code=K7QX2M`), so that a static host finds a file for them, and messengers a preview. The portable
+ * version is one file and has one address, so there all of this stands behind a `#`.
  */
 export type Route =
   | { screen: 'home' }
@@ -78,7 +80,7 @@ export function parseRoute(address: string): Route {
   return isScreen(name) ? READ[name](code ?? rest.join('/')) : { screen: 'home' };
 }
 
-export function href(route: Route): string {
+export function pathTo(route: Route): string {
   switch (route.screen) {
     case 'home':
       return '/';
@@ -100,10 +102,16 @@ export function href(route: Route): string {
   }
 }
 
-/** The full address of a screen, for sharing. */
-export const linkTo = (route: Route): string => new URL(href(route), window.location.href).href;
+/** What a link to a screen names. */
+export const href = (route: Route): string => (PORTABLE ? '#' : '') + pathTo(route);
+/** The full address of a screen on the website, for sharing. */
+export const linkTo = (route: Route): string =>
+  new URL(pathTo(route), import.meta.env.VITE_SITE_URL || window.location.href).href;
 
-const address = (): string => window.location.pathname + window.location.search;
+/** The other way round: the part of an address that names a screen. */
+const pathIn = ({ pathname, search, hash }: Location | HTMLAnchorElement): string =>
+  PORTABLE ? hash.slice(1) : pathname + search;
+const address = (): string => pathIn(window.location);
 /** The screen the address bar names. */
 export const here = (): Route => parseRoute(address());
 
@@ -166,7 +174,7 @@ function press(event: MouseEvent): void {
   const link = event.target instanceof Element && event.target.closest('a');
   if (!link || link.target || link.download || link.origin !== window.location.origin) return;
   event.preventDefault();
-  go(parseRoute(link.pathname + link.search), { byLink: true });
+  go(parseRoute(pathIn(link)), { byLink: true });
 }
 
 /** Follows the browser's own buttons and every link. */

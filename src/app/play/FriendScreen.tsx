@@ -10,9 +10,11 @@ import { PlayerName } from '../settings/PlayerName.tsx';
 import { type Deck, useFavourite, usePlayable } from '../state/decks.ts';
 import { reload } from '../state/match.ts';
 import { usePlayer } from '../state/player.ts';
+import { PORTABLE } from '../state/portable.ts';
 import { invite, join, leaveRoom, resume, useRoom } from '../state/room.ts';
 import { go, linkTo } from '../state/router.ts';
 import { Button, ButtonLink } from '../ui/Button.tsx';
+import { CopyButton } from '../ui/CopyButton.tsx';
 import { ShareLink } from '../ui/ShareLink.tsx';
 import { TextField } from '../ui/TextField.tsx';
 import { Duel, Seat } from './Duel.tsx';
@@ -25,7 +27,7 @@ const typedCode = (text: string): string =>
     .toUpperCase()
     .slice(0, CODE_LENGTH);
 
-/** Playing a friend: opening a room and sending its link, or joining with the code they sent. */
+/** Playing a friend: opening a room and sending its link or code, or joining with the code they sent. */
 export function FriendScreen({ code }: { code?: string }) {
   const favourite = useFavourite();
   const chosen = usePlayable(usePlayer((s) => s.friendDeck));
@@ -134,7 +136,14 @@ function Waiting({ code }: { code: string }) {
     <>
       <RoomCode code={code} />
       <div className={styles.share}>
-        <ShareLink title={NAME} url={linkTo({ screen: 'join', code })} look="primary" size="l" first />
+        {PORTABLE ? (
+          // A link would need the website.
+          <CopyButton text={code} look="primary" size="l" first>
+            Copy code
+          </CopyButton>
+        ) : (
+          <ShareLink title={NAME} url={linkTo({ screen: 'join', code })} look="primary" size="l" first />
+        )}
         <Button look="quiet" onClick={leaveRoom}>
           Close room
         </Button>

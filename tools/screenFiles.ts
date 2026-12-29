@@ -10,7 +10,7 @@ import { FEATURES, LEAD } from '#app/about/text.ts';
 import { CHAPTERS } from '#app/learn/chapters.ts';
 import { NAME, tabTitle } from '#app/name.ts';
 import { PARTS } from '#app/state/pages.ts';
-import { href, SCREENS } from '#app/state/router.ts';
+import { pathTo, SCREENS } from '#app/state/router.ts';
 import { NATION_INFO } from '#app/world/nations.ts';
 import { STARTER_DECKS } from '#cards/decks/index.ts';
 import { CARDS } from '#cards/pool.ts';
@@ -36,18 +36,18 @@ const LISTED: PageFile[] = [
     const { title } = NATION_INFO[nation];
     const { length } = STARTER_DECKS.filter((deck) => deck.nation === nation);
     return {
-      address: href({ screen: 'play', nation }),
+      address: pathTo({ screen: 'play', nation }),
       name: title,
       words: `Choose from ${length} prebuilt ${title} decks or build your own.`,
     };
   }),
   ...STARTER_DECKS.map(({ id, name, pitch }) => ({
-    address: href({ screen: 'deck', id }),
+    address: pathTo({ screen: 'deck', id }),
     name,
     words: pitch,
   })),
   ...CARDS.map(({ id, name, text, grade, power }) => ({
-    address: href({ screen: 'card', id }),
+    address: pathTo({ screen: 'card', id }),
     name,
     // Units without an ability have no text.
     words: text.join(' ') || `Grade ${grade} unit with ${power} power.`,
@@ -57,7 +57,7 @@ const OTHERS: PageFile[] = [
   ...SCREENS.map((screen) => ({ address: `/${screen}` })).filter(
     ({ address }) => !LISTED.some((page) => page.address === address),
   ),
-  ...Object.entries(CHAPTERS).map(([topic, name]) => ({ address: href({ screen: 'learn', topic }), name })),
+  ...Object.entries(CHAPTERS).map(([topic, name]) => ({ address: pathTo({ screen: 'learn', topic }), name })),
 ];
 
 const escaped = (text: string): string => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
