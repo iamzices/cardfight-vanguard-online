@@ -6,6 +6,7 @@ import type { Cause, EventOf } from '#engine/state.ts';
 import {
   byVanguard,
   counterCharged,
+  hasWings,
   isNewName,
   oppRevealedTrigger,
   playedOrder,
@@ -233,11 +234,7 @@ define('test', [
     'you did not put a card into hand by the ability of a card with the same card name as this <unit|card> this turn',
     () => (c) => !c.past('moved', (e) => e.side === c.me && e.to === 'hand' && isNamesake(c, e.by)).length,
   ),
-  say('bind only has <even|odd> grades', (_, __, said) => (c) => {
-    const odd = /odd/i.test(said) ? 1 : 0;
-    if (c.g.rules(c.me).bothWings) return true;
-    return c.bind().length > 0 && c.bind().every((uid) => c.grade(uid) % 2 === odd);
-  }),
+  say('bind only has <even|odd> grades', (_, __, said) => (c) => hasWings(c, /odd/i.test(said) ? 1 : 0)),
   say(
     'you do not have another rear-guard with the same card name as this unit',
     () => (c) => !c.rears({ other: true }).some((uid) => sameName(c, uid, c.self)),

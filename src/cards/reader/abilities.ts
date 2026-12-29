@@ -22,7 +22,7 @@ import type { Ctx } from '#engine/ctx.ts';
 import { pricesOf } from '#engine/paying.ts';
 import type { Query } from '#engine/query.ts';
 import type { Flow } from '#engine/questions.ts';
-import { alsoRegardedAs, gladlyGiven } from '../scripts/phrases.ts';
+import { alsoRegardedAs, gladlyGiven, hasWings } from '../scripts/phrases.ts';
 import { allOf, unitsOf } from './cards.ts';
 import { followsUp } from './conditions.ts';
 import { statsOf } from './gifts.ts';
@@ -807,12 +807,7 @@ define('entry', [
     ] as const
   ).map(([name, odd]) =>
     say(`${name} - {ability}`, ({ ability }) => {
-      const own = given(ability, (c) => {
-        const cards = c.bind();
-        return (
-          c.g.rules(c.me).bothWings || (cards.length > 0 && cards.every((uid) => c.grade(uid) % 2 === odd))
-        );
-      });
+      const own = given(ability, (c) => hasWings(c, odd));
       return own && [own];
     }),
   ),

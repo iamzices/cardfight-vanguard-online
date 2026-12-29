@@ -220,6 +220,42 @@ test('"the unit retired by this effect" is none if that one cannot be retired: A
   ]);
 });
 
+describe('a card that lies face down has no name, grade, or trigger icon', () => {
+  test('that is one of a unit: Salvaar Dragon', () => {
+    const powers = (['boundFaceDown', 'bind'] as const).map((way) =>
+      scenario({ me: { V: G3, FL: 'DZ-BT02/055', FR: G2, [way]: [G2] } }).me.power('FL'),
+    );
+    expect(powers).toEqual([13_000, 23_000]);
+  });
+  test('that a rear-guard would have to differ from: Time Stamping Dragon', () => {
+    const offered = (['boundFaceDown', 'bind'] as const).map((way) => {
+      const me = { V: 'DZ-SS01/FFR03', FL: G2, FR: G3, BL: G1, damage: 1, [way]: [G2] };
+      const t = scenario({ me, opp: { V: G2, hand: [G0] } });
+      return t.ids(t.battle().attack('V', 'V').yes().expect('cards').from);
+    });
+    expect(offered).toEqual([
+      [G2, G3, G1],
+      [G3, G1],
+    ]);
+  });
+  test.each([
+    ['Misery Wing Dragon', 'D-BT12/021', 10_000, 20_000],
+    ['Cragbull Decoupler', 'DZ-BT11/078', 8000, 13_000],
+  ])('that counts as a type of trigger icon: %s', (_, id, without, more) => {
+    const triggers = ['D-BT01/077', 'D-BT01/078'];
+    const powers = (['boundFaceDown', 'bind'] as const).map((way) =>
+      scenario({ me: { V: G3, FL: id, [way]: triggers } }).me.power('FL'),
+    );
+    expect(powers).toEqual([without, more]);
+  });
+  test('that keeps "bind only has odd grades" from being true: Malibuel', () => {
+    const MALIBUEL = 'D-LBT01/097';
+    const wings = [{ boundFaceDown: [G2] }, { bind: [G1], boundFaceDown: [G2] }, { bind: [G1, G2] }];
+    const powers = wings.map((bound) => scenario({ me: { V: G3, FL: MALIBUEL, ...bound } }).me.power('FL'));
+    expect(powers).toEqual([5000, 15_000, 5000]);
+  });
+});
+
 describe('units that a card counts', () => {
   test('"your units" are guardians, too: Utilizing Wizard makes a pair with the vanguard', () => {
     const [BASTION, WIZARD] = ['D-BT12/010', 'DZ-BT04/031'];

@@ -2,16 +2,12 @@
 import type { Ctx } from '#engine/ctx.ts';
 import type { Query } from '#engine/query.ts';
 import { columnOf } from '#engine/types.ts';
-import { byVanguard, fromRear, isNewName, sameName, wasStood } from '../scripts/phrases.ts';
+import { byVanguard, fromRear, hasWings, isNewName, sameName, wasStood } from '../scripts/phrases.ts';
 import { both, PARTICIPLES, unitsOf } from './cards.ts';
 import { counting, justNow, placements } from './conditions.ts';
 import { isBy } from './events.ts';
 import { fits } from './past.ts';
 import { define, say } from './phrases.ts';
-
-/** How many kinds of triggers there are among some cards. */
-const iconsIn = (c: Query, uids: number[]): number =>
-  new Set(uids.flatMap((uid) => c.def(uid).trigger ?? [])).size;
 
 /** The units in front of one in the back row: every unit in the front row of any player, in its column. */
 const inFront = (c: Query): number =>
@@ -152,7 +148,7 @@ define('test', [
     '{place} has {n} or more types of trigger icons',
     ({ place, n }) =>
       (c, s) =>
-        iconsIn(c, place.cards(c, s, {})) >= n,
+        c.triggerIcons(place.cards(c, s, {})) >= n,
   ),
   say(
     "your vanguard's grade is <the same as|equal to> your opponent's vanguard<'s grade| grade|>",
@@ -239,7 +235,7 @@ define('test', [
     'there are {n} or more types of trigger icons in {place}',
     ({ n, place }) =>
       (c, s) =>
-        iconsIn(c, place.cards(c, s, {})) >= n,
+        c.triggerIcons(place.cards(c, s, {})) >= n,
   ),
   say(
     "it is your opponent's first rear-guard retired by your card's ability this turn",
@@ -348,11 +344,12 @@ define('test', [
       (many) => many >= n,
     ),
   ),
-  say('you have an {names} vanguard and only <odd|even> grades bound', ({ names }, _, said) => (c) => {
-    const rest = / odd /i.test(said) ? 1 : 0;
-    const fits = c.bind().length > 0 && c.bind().every((uid) => c.grade(uid) % 2 === rest);
-    return c.vgIs({ has: names }) && (fits || c.g.rules(c.me).bothWings);
-  }),
+  say(
+    'you have an {names} vanguard and only <odd|even> grades bound',
+    ({ names }, _, said) =>
+      (c) =>
+        c.vgIs({ has: names }) && hasWings(c, / odd /i.test(said) ? 1 : 0),
+  ),
   say(
     'this card is in the {statename} state',
     ({ statename }) =>

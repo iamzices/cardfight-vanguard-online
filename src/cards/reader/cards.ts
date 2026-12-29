@@ -331,7 +331,7 @@ define('tail', [
     where: otherName(c, paidcards(c, s)),
   })),
   say(' that do not have the same grade as the cards in {place}', ({ place }) => (c, s) => {
-    const grades = place.cards(c, s, {}).map((uid) => c.grade(uid));
+    const grades = c.known(place.cards(c, s, {})).map((uid) => c.grade(uid));
     return { where: (uid) => !grades.includes(c.grade(uid)) };
   }),
   say(' in another column', () => where((c, uid) => !c.sharesColumn(uid, c.self))),
@@ -1099,7 +1099,7 @@ define('count', [
     '<type of trigger icon|types of trigger icons> in {place}',
     ({ place }) =>
       (c, s) =>
-        new Set(place.cards(c, s, {}).flatMap((uid) => c.def(uid).trigger ?? [])).size,
+        c.triggerIcons(place.cards(c, s, {})),
   ),
   say('set order in order zone', () => (c) => c.orderZone({ order: 'set' }).length),
   say('units on your (vc) and (rc)', () => (c) => c.units().length),

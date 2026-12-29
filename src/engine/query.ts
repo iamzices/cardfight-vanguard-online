@@ -2,7 +2,15 @@
 import { besideVanguard } from './beside.ts';
 import { type Filter, gradesFor } from './filter.ts';
 import type { Game, PastTest } from './game.ts';
-import type { Battle, Beside, CardState, Counter, EventOf, EventType } from './state.ts';
+import {
+  type Battle,
+  type Beside,
+  type CardState,
+  type Counter,
+  type EventOf,
+  type EventType,
+  isBlank,
+} from './state.ts';
 import {
   type CardDef,
   CIRCLES,
@@ -350,11 +358,20 @@ export class Query {
   vgIs(filter: Filter): boolean {
     return this.vanguards.some((uid) => this.is(uid, filter));
   }
+  /** Those of these cards that have a name, a grade and so on: all but the ones that lie face down. */
+  known(uids: number[]): number[] {
+    return uids.filter((u) => !isBlank(this.card(u)));
+  }
   /** The number of different grades or card names among these cards. */
   distinct(uids: number[], by: 'name' | 'grade'): number {
+    const known = this.known(uids);
     return by === 'grade'
-      ? new Set(uids.map((u) => this.grade(u))).size
-      : unalike(uids.map((u) => (this.g.has(u, 'countsAsItself') ? [`#${u}`] : this.g.names(u))));
+      ? new Set(known.map((u) => this.grade(u))).size
+      : unalike(known.map((u) => (this.g.has(u, 'countsAsItself') ? [`#${u}`] : this.g.names(u))));
+  }
+  /** How many kinds of trigger icons there are among these cards. */
+  triggerIcons(uids: number[]): number {
+    return new Set(this.known(uids).flatMap((u) => this.def(u).trigger ?? [])).size;
   }
   /** The grades that a card may be chosen as. */
   grades(uid: number): number[] {

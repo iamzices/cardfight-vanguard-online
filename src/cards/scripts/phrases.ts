@@ -133,7 +133,7 @@ export const thisBattle = (c: Query): GameEvent[] => {
 
 /** Whether two cards have a card name in common, counting those they are also regarded as (12.6.2.2). */
 export const sameName = (c: Query, a: number, b: number): boolean =>
-  c.is(a, { name: c.name(b) }) || c.is(b, { name: c.name(a) });
+  c.known([a, b]).length === 2 && (c.is(a, { name: c.name(b) }) || c.is(b, { name: c.name(a) }));
 
 /** The same for the card of something that happened earlier this turn, or for the one that did it. */
 export const wasNamesake = (c: Query, then: Then): boolean =>
@@ -145,6 +145,12 @@ export const otherName =
   (c: Query, than: number | number[] = c.self) =>
   (uid: number): boolean =>
     ![than].flat().some((card) => sameName(c, uid, card));
+
+/** "White Wings (Active when bind only has odd grades)", and "Black Wings" with even ones. */
+export const hasWings = (c: Query, rest: 0 | 1): boolean => {
+  const cards = c.known(c.bind());
+  return c.g.rules(c.me).bothWings || (cards.length > 0 && cards.every((uid) => c.grade(uid) % 2 === rest));
+};
 
 /** "If you do not have a rear-guard with the same card name as this card". */
 export const isNewName = (c: Query): boolean => otherName(c, c.rears())(c.self);
