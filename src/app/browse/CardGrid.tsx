@@ -1,7 +1,8 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardDef } from '#engine';
 import { RATIO } from '../cards/art.ts';
 import styles from './CardGrid.module.css';
+import { CAPTION_FONT, LINE, linesOf } from './lines.ts';
 
 export interface CardGroup {
   /** Left out for the only or the main group. */
@@ -15,8 +16,10 @@ interface CardGridProps {
   groups: readonly CardGroup[];
   /** Smallest width of a card. As many as fit stand side by side. */
   min: number;
-  /** Height kept free under every card for its caption, at the usual size of letters. */
+  /** Height kept free under every card for a name of two lines, at the usual size of letters. */
   caption: number;
+  /** How much of a card's width its name has to leave to something else, at the usual size of letters. */
+  aside?: number;
   /** The element that scrolls, when it is not the page itself. `null` until it is there. */
   scroller?: HTMLElement | null;
   children: (card: CardDef) => ReactNode;
@@ -31,12 +34,17 @@ const MARGIN = 0.5;
  * Any number of cards in a grid. Only the cards in or near view exist, so a thousand are as quick as ten and
  * no picture is fetched before it is about to be seen.
  */
-export function CardGrid({ label, groups, min, caption, scroller, children }: CardGridProps) {
+export function CardGrid({ label, groups, min, caption, aside = 0, scroller, children }: CardGridProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   /** How much larger than usual the letters are, by the browser's own setting. */
   const [letters, setLetters] = useState(1);
   const [view, setView] = useState({ from: 0, to: 0 });
+  const [hasFont, setHasFont] = useState(() => document.fonts.check(CAPTION_FONT));
+
+  useLayoutEffect(() => {
+    if (!hasFont) document.fonts.load(CAPTION_FONT).then(() => setHasFont(true));
+  }, [hasFont]);
 
   useLayoutEffect(() => {
     const grid = ref.current!;
@@ -66,51 +74,58 @@ export function CardGrid({ label, groups, min, caption, scroller, children }: Ca
 
   const columns = Math.max(2, Math.floor((width + GAP) / (min + GAP)));
   const cell = (width - GAP * (columns - 1)) / columns;
-  const row = cell * RATIO + caption * letters + GAP;
-  let height = 0;
-  const placed = groups
-    .filter(({ cards }) => cards.length > 0)
-    .map((group) => {
-      const top = height + (group.title ? TITLE_HEIGHT * letters : 0);
-      height = top + Math.ceil(group.cards.length / columns) * row;
-      const from = Math.max(0, Math.floor((view.from - top) / row)) * columns;
-      const to = Math.max(0, Math.ceil((view.to - top) / row)) * columns;
-      const inView = group.cards.slice(from, to);
-      const shelves = Array.from(
-        { length: Math.ceil(inView.length / columns) },
-        (_, i) => from / columns + i,
-      );
-      return { ...group, top, from, inView, shelves };
-    });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: names are measured anew once their font is there
+  const { placed, height } = useMemo(() => {
+    let height = 0;
+    const placed = groups
+      .filter(({ cards }) => cards.length > 0 && cell > 0)
+      .map((group) => {
+        height += group.title ? TITLE_HEIGHT * letters : 0;
+        const top = height;
+        /** Where each row begins. It is as high as the longest of its names needs. */
+        const rows: number[] = [];
+        for (let i = 0; i < group.cards.length; i += columns) {
+          rows.push(height - top);
+          const names = group.cards.slice(i, i + columns).map(({ name }) => name);
+          const lines = Math.max(2, ...names.map((name) => linesOf(name, cell / letters - aside)));
+          height += cell * RATIO + (caption + (lines - 2) * LINE) * letters + GAP;
+        }
+        return { ...group, top, rows, bottom: height - top };
+      });
+    return { placed, height };
+  }, [groups, columns, cell, letters, caption, aside, hasFont]);
 
   return (
     <div ref={ref} className={styles.grid} style={{ height }} data-arrows>
       {width > 0 &&
-        placed.map(({ title, cards, top, from, inView, shelves }) => (
-          <section key={title ?? ''} className={styles.group} style={{ top }}>
-            {title && <h2 className={styles.title}>{title}</h2>}
-            {shelves.map((at) => (
-              <div key={at} className={styles.shelf} style={{ top: at * row + cell * RATIO }} />
-            ))}
-            <ul aria-label={title ?? label}>
-              {inView.map((card, i) => (
-                <li
-                  key={card.id}
-                  className={styles.cell}
-                  style={{
-                    top: Math.floor((from + i) / columns) * row,
-                    left: ((from + i) % columns) * (cell + GAP),
-                    width: cell,
-                  }}
-                  aria-setsize={cards.length}
-                  aria-posinset={from + i + 1}
-                >
-                  {children(card)}
-                </li>
+        placed.map(({ title, cards, top, rows, bottom }) => {
+          const inView = rows
+            .map((start, at) => ({ at, start, end: rows[at + 1] ?? bottom }))
+            .filter(({ start, end }) => top + end > view.from && top + start < view.to);
+          return (
+            <section key={title ?? ''} className={styles.group} style={{ top }}>
+              {title && <h2 className={styles.title}>{title}</h2>}
+              {inView.map(({ at, start }) => (
+                <div key={at} className={styles.shelf} style={{ top: start + cell * RATIO }} />
               ))}
-            </ul>
-          </section>
-        ))}
+              <ul aria-label={title ?? label}>
+                {inView.flatMap(({ at, start }) =>
+                  cards.slice(at * columns, (at + 1) * columns).map((card, i) => (
+                    <li
+                      key={card.id}
+                      className={styles.cell}
+                      style={{ top: start, left: i * (cell + GAP), width: cell }}
+                      aria-setsize={cards.length}
+                      aria-posinset={at * columns + i + 1}
+                    >
+                      {children(card)}
+                    </li>
+                  )),
+                )}
+              </ul>
+            </section>
+          );
+        })}
     </div>
   );
 }

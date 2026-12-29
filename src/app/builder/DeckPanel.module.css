@@ -67,7 +67,7 @@
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  height: 48px;
+  min-height: 48px;
   margin: 0 calc(var(--s-3) * -1);
   padding: 0 0 0 var(--s-3);
   border: 0;
@@ -141,7 +141,7 @@
 .row {
   display: flex;
   align-items: center;
-  height: 38px;
+  min-height: 38px;
   /* Below the totals, when it is brought into view. */
   scroll-margin-top: 70px;
   background: linear-gradient(90deg, var(--paper-3), var(--paper-2) 40%);
@@ -151,8 +151,8 @@
   flex: 1;
   display: flex;
   align-items: center;
+  align-self: stretch;
   gap: var(--s-3);
-  height: 100%;
   padding: 0 0 0 3px;
   text-align: left;
   touch-action: pan-y;
@@ -186,10 +186,10 @@
 }
 .name {
   flex: 1;
-  overflow: hidden;
+  padding: 2px 0;
+  overflow-wrap: anywhere;
   font-size: var(--t-s);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
 }
 @media (hover: hover) {
   .card:hover .name {
@@ -204,8 +204,8 @@
   flex: none;
   display: grid;
   place-items: center;
+  align-self: stretch;
   width: 44px;
-  height: 100%;
   color: var(--ink-2);
   font-size: var(--n-s);
 }
@@ -253,7 +253,7 @@
 /* Fingers need more room than a mouse. */
 @media (pointer: coarse) {
   .row {
-    height: 46px;
+    min-height: 46px;
   }
   .picture {
     height: 40px;

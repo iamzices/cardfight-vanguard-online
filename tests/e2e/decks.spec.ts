@@ -81,6 +81,24 @@ test('the cards to choose from go on as far as one scrolls', async ({ page }) =>
   expect(await last.getAttribute('aria-posinset')).toBe(await last.getAttribute('aria-setsize'));
 });
 
+test('long names have room between their cards and the next row', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ['/cards', '/build/seraph']) {
+    await page.goto(path);
+    await page.getByRole('searchbox').fill('Aurora Battle Princess');
+    await expect(page.getByRole('listitem').filter({ hasText: 'Execute Lemonun' })).toBeVisible();
+    const rooms = await page.getByRole('list', { name: 'Cards' }).evaluate((list) => {
+      const cells = [...list.children].map((each) => each.getBoundingClientRect());
+      return cells.flatMap(({ left, bottom }, at) => {
+        const below = cells.slice(at + 1).find((each) => each.left === left);
+        return below ? [below.top - bottom] : [];
+      });
+    });
+    expect(rooms.length).toBeGreaterThan(3);
+    expect(Math.min(...rooms), path).toBeGreaterThan(0);
+  }
+});
+
 test('a ready-made deck becomes a copy with the first change, which loses nothing else', async ({ page }) => {
   const { name } = starterDeck('overlord')!;
   await page.goto('/deck/overlord');

@@ -77,7 +77,14 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
   // Drawn again only when there is something else to show, not with every letter typed or while a card is dragged.
   const cards = useMemo(
     () => (
-      <CardGrid label="Cards" groups={groups} min={small ? 100 : 132} caption={44} scroller={scroller}>
+      <CardGrid
+        label="Cards"
+        groups={groups}
+        min={small ? 100 : 132}
+        caption={44}
+        aside={24}
+        scroller={scroller}
+      >
         {(card) => (
           <PoolCard
             card={card}

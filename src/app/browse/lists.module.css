@@ -18,13 +18,10 @@
   opacity: 0.42;
   pointer-events: none;
 }
-/* Two lines at most, which `CardGrid` leaves room for. */
+/* `lines.ts` works out how many lines a name needs, and has to know its size and spacing. */
 .caption {
-  display: -webkit-box;
-  overflow: hidden;
+  display: block;
   font: italic 400 var(--t-xs) / 1.2 var(--font-display);
   letter-spacing: 0.02em;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
