@@ -474,9 +474,11 @@ define(
 /** Cards that the ability has done something with, or that its cost was paid with. */
 define('paidcards', [
   say(
-    '<the card|the unit> <chosen|returned|revealed|put|put into soul|put into drop|bound|discarded|retired> by this effect',
+    '<the card|the unit> <chosen|returned|revealed|put|put into soul|put into drop|bound|discarded> by this effect',
     () => (_, s) => (s.chosen.length ? s.chosen : s.it),
   ),
+  // The one that was chosen may have stayed where it was.
+  say('the unit retired by this effect', () => (c, s) => s.cardsOf(c, 'retire')),
   say('<the card|the cards|the unit> {spent} for this cost', ({ spent }) => spent),
 ]);
 define('tails', [say('', () => ANY), say('{tail}{tails}', ({ tail, tails }) => both(tail, tails))]);

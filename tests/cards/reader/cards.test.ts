@@ -206,6 +206,20 @@ describe('"original [Power]" is what an effect has made of it', () => {
   });
 });
 
+test('"the unit retired by this effect" is none if that one cannot be retired: Arumdeas', () => {
+  // Kivlugh cannot be retired by the opponent's card effects.
+  const [ARUMDEAS, KIVLUGH] = ['DZ-SS08/008', 'DZ-BT12/096'];
+  const attacks = [G3, KIVLUGH].map((target) => {
+    const me = { V: G3, FL: ARUMDEAS, damage: 4, energy: 3 };
+    const t = scenario({ me, opp: { V: G3, FL: target, hand: [G0] } }).battle();
+    return [t.attack('FL', 'V').yes().until('guard').attacking, t.opp.at('FL')];
+  });
+  expect(attacks).toEqual([
+    [33_000, null],
+    [18_000, KIVLUGH],
+  ]);
+});
+
 describe('units that a card counts', () => {
   test('"your units" are guardians, too: Utilizing Wizard makes a pair with the vanguard', () => {
     const [BASTION, WIZARD] = ['D-BT12/010', 'DZ-BT04/031'];
