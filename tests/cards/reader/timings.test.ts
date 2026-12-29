@@ -210,6 +210,45 @@ describe('"at the end of the battle this unit boosted a …" asks what it booste
   });
 });
 
+describe("a release from the opponent's Prison is an ability of the opponent's card", () => {
+  const PRISON = 'DZ-BT11/093';
+  /** On my turn, my unit gets out of the opponent's Prison and comes to FL. */
+  const released = (id: string, ours: SideSetup = {}, theirs: SideSetup = {}): Scenario => {
+    const t = scenario({
+      phase: 'ride',
+      me: { V: G2, hand: [G3], drop: [id], soul: 4, damage: 2, ...ours },
+      opp: { V: G3, order: [PRISON], ...theirs },
+    });
+    const { game } = t.match;
+    game.move(game.s.players[0].drop.slice(), 'order', { side: 1 });
+    t.ride(G3).act(PRISON, '1').pick(G1).to('FL');
+    expect(t.me.at('FL')).toBe(id);
+    return t;
+  };
+
+  test.each([
+    ['Champion of Loss', 'D-BT10/055'],
+    ['Bringer of Fervor, Liir', 'D-BT13/051'],
+  ])('%s asks for nothing', (_, id) => {
+    expect(asker(released(id))).toBe(PRISON);
+  });
+  test('Sacrosanct Dragon does not grow', () => {
+    expect(released('D-BT10/030').me.power('FL')).toBe(10_000);
+  });
+  test('Bel-Fiore, Apprena does not grow when the opponent plays an order', () => {
+    const PRAYERS = 'D-BT01/068';
+    const t = released('DZ-BT14/062', {}, { hand: [PRAYERS], damage: 3 })
+      .no()
+      .battle();
+    expect(t.attack('V', 'V').blitz(PRAYERS).me.power('FL')).toBe(8000);
+  });
+  test('Flight Robo, Erial Haeli answers for the opponent, whose Prison it is', () => {
+    const ERIAL = 'D-BT10/076';
+    const { items } = released(G2, {}, { FR: ERIAL }).expect('stack');
+    expect(items.map((item) => item.def)).toEqual([ERIAL, PRISON]);
+  });
+});
+
 // "When a set order you played from hand is put into order zone", "when your … is played from hand and put into …"
 test.each(['DZ-BT09/009', 'DZ-BT11/045'])('%s comes back for no order played from the drop zone', (id) => {
   const [JUSTINA, SPRINGS] = ['DZ-BT02/021', 'DZ-BT06/050'];

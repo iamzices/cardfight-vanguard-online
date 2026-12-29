@@ -182,8 +182,11 @@ define('how', [
   ),
 ]);
 define('how', [
-  say(" by <a|the|your> {card}'s ability", ({ card }) =>
+  say(" by <a|the> {card}'s ability", ({ card }) =>
     test<'placed'>((e, c) => e.by !== null && c.is(e.by.uid, card(c, none))),
+  ),
+  say(" by your {card}'s ability", ({ card }) =>
+    test<'placed'>((e, c) => e.by !== null && e.by.side === c.me && c.is(e.by.uid, card(c, none))),
   ),
   say(' by the ability of {one}', ({ one }) =>
     test<'placed'>((e, c) => e.by !== null && e.by.side === c.me && c.is(e.by.uid, one(c, none))),

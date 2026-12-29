@@ -242,7 +242,7 @@ function* activatable(g: Game, side: Side): Generator<Activatable> {
       if (ability.kind !== 'act' || !isActiveIn(card, ability.where)) continue;
       // Prisons offer their release to the other player.
       if ((ability.options.foreign ? other(card.side) : card.side) !== side) continue;
-      const c = new Ctx(g, { ...ref, uid: card.uid, side });
+      const c = new Ctx(g, { ...ref, uid: card.uid, side }, null, [], card.side);
       if (usable(g, c, ability.options)) yield { c, ability };
     }
   }
