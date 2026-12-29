@@ -65,8 +65,10 @@ define('how', [
   say(' on <another|a|an open> (rc) in the same column as this unit', (_, __, said) => {
     const another = said.startsWith(' on another');
     return (e, c) =>
+      'circle' in e &&
+      e.circle !== 'V' &&
       c.sameColumn(c.self).includes(e.uid) &&
-      !(another && 'circle' in e && e.circle === c.g.lastCircle(c.self));
+      !(another && e.circle === c.g.lastCircle(c.self));
   }),
   say(
     ' during the <main|ride|battle> phase',

@@ -75,6 +75,27 @@ describe('"by your card\'s ability"', () => {
   });
 });
 
+describe('"placed on (RC) in the same column as this unit" is not said of a unit that is ridden', () => {
+  test('Staticrack Dragon strengthens rear-guards alone', () => {
+    const STATICRACK = 'D-BT08/018';
+    const ridden = scenario({ phase: 'ride', me: { V: G2, BC: STATICRACK, hand: [G3] } }).ride(G3);
+    expect([ridden.me.at('V'), ridden.me.power('V')]).toEqual([G3, 13_000]);
+    const called = scenario({ me: { V: G3, BL: STATICRACK, hand: [G2] } }).call(G2, 'FL');
+    expect(called.me.power('FL')).toBe(15_000);
+  });
+  test('Betina on BC takes nothing from the drop zone when a <Ghost> is ridden', () => {
+    const [BETINA, GHOST, FELTYROSA] = ['D-LBT02/042', 'D-SS02/031', 'D-LBT01/035'];
+    const me = { V: G1, BC: BETINA, hand: [GHOST], drop: [FELTYROSA] };
+    const t = scenario({ phase: 'ride', me }).ride(GHOST);
+    expect([t.me.at('V'), asker(t)]).toEqual([GHOST, null]);
+  });
+  test('Fangaon on BC retires nothing', () => {
+    const me = { V: G2, BC: 'DZ-BT05/058', hand: [G3], damage: 1 };
+    const t = scenario({ phase: 'ride', me, opp: { V: G3, BL: G1, BR: G1 } }).ride(G3);
+    expect([t.me.at('V'), asker(t)]).toEqual([G3, null]);
+  });
+});
+
 // "When a set order you played from hand is put into order zone", "when your … is played from hand and put into …"
 test.each(['DZ-BT09/009', 'DZ-BT11/045'])('%s comes back for no order played from the drop zone', (id) => {
   const [JUSTINA, SPRINGS] = ['DZ-BT02/021', 'DZ-BT06/050'];

@@ -488,7 +488,11 @@ define('event', [
       false,
       'RC',
       (e, c) =>
-        e.side === c.me && e.uid !== c.self && e.previous !== undefined && c.sharesColumn(e.uid, c.self),
+        e.side === c.me &&
+        e.uid !== c.self &&
+        e.circle !== 'V' &&
+        e.previous !== undefined &&
+        c.sharesColumn(e.uid, c.self),
     ),
   ),
   say("when a unit placed by this unit's ability this turn attacks", () =>
