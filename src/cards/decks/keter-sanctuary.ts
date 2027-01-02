@@ -32,7 +32,7 @@ const decks: StarterDeck[] = [
       'DZ-SS07/019': 1, // Shroud in Darkness
       'D-BT04/108': 1, // Blessing of the Hell Dragon
       'D-BT01/049': 3, // Aegismare Dragon
-      'D-SS08/023': 1, // Elementaria Sanctitude
+      'DZ-SS05/CR30': 1, // "Usotsuki! Gokuoh-kun" Gokuoh
       'D-SS05/002': 1, // Spiritual King of Aquatics, Idosfaro
       'D-BT03/047': 4, // Blade Feather Dragon
       'D-SD03/011': 4, // Knight of Heavenly Hammer, Gurgant
@@ -326,7 +326,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fill the drop zone with small units, and stride turn after turn without paying.',
     style: 'Swarm',
     difficulty: 3,
-    strength: 54,
+    strength: 58,
     tips: [
       'Discard grade 1 cards early. With three of them in the drop zone, Luard can return two normal units from there to the deck and stride without paying.',
       'Maple calls itself from the drop zone when you stride. Retire it for Luard’s ability, which calls two cards of grade 1 or less from the deck for one Counter-Blast.',
@@ -351,7 +351,10 @@ const decks: StarterDeck[] = [
       'D-SS10/007': 4, // Dragsaver, Esras
       'DZ-SS01/002': 1, // Spiritual King of Nightsky, Nyxlaszelia
       'D-SD03/011': 4, // Knight of Heavenly Hammer, Gurgant
-      'DZ-TD04/014': 4, // Chivalmya
+      'D-BT11/EX05': 1, // Poppin'Party, Arisa Ichigaya
+      'D-BT11/EX28': 1, // Morfonica, Nanami Hiromachi
+      'D-BT11/EX29': 1, // Morfonica, Tsukushi Futaba
+      'D-BT11/EX30': 1, // Morfonica, Rui Yashio
       'D-BT02/048': 3, // Bard of Heavenly Song, Alpacc
       'D-SD03/014': 4, // Healer of Heavenly Staff, Arshes
     },
@@ -486,7 +489,7 @@ const decks: StarterDeck[] = [
     pitch: 'Rest your whole team in battle, then stand one unit up on each side and attack again.',
     style: 'Combo',
     difficulty: 2,
-    strength: 43,
+    strength: 46,
     tips: [
       'All your rear-guards have to be at rest when Lianorn attacks. Then one of them stands up for one Counter-Blast, or one on each side against a grade 3 vanguard.',
       'The unit that stands up gains the power of the Fantôme unit in its column and can attack from the back row. So keep both outer columns full.',
@@ -514,7 +517,7 @@ const decks: StarterDeck[] = [
       'D-BT01/102': 4, // White Fang Witch, Disma
       'DZ-BT16/037': 3, // Sage of Index, Ideron
       'D-TD03/015': 3, // Recuperate Angel
-      'D-SD03/014': 1, // Healer of Heavenly Staff, Arshes
+      'D-PR/414': 1, // New Horizons, Yumenokessho ROSE
     },
   },
   // 116th of 196 at BCS 26/27, Ho Chi Minh City: https://decklog-en.bushiroad.com/view/4BDKF
@@ -606,7 +609,7 @@ const decks: StarterDeck[] = [
     pitch: 'Feed your soul with care, and spend it on a second attack.',
     style: 'Combo',
     difficulty: 2,
-    strength: 49,
+    strength: 47,
     tips: [
       'Put Regalia of Almighty into the soul when you ride. Against a grade 3 vanguard, a card from hand turns Minerva into it, and your front row gains 10,000 power.',
       'Regalia of Almighty attacks twice for one Counter-Blast and three Soul-Blasts. Pay with Melissa and Chamomile, because both can call themselves then, Chamomile for one more Counter-Blast.',
@@ -631,7 +634,7 @@ const decks: StarterDeck[] = [
       'D-SS05/002': 1, // Spiritual King of Aquatics, Idosfaro
       'DZ-SS15/LG37': 4, // Cyber Tiger
       'DZ-SS15/LG36': 3, // Battle Maiden, Kukurihime
-      'D-SD03/011': 1, // Knight of Heavenly Hammer, Gurgant
+      'D-PR/742': 1, // Yumenokessho HALO
       'D-BT02/048': 3, // Bard of Heavenly Song, Alpacc
       'DZ-SS15/LG39': 3, // Witch of Big Pots, Laurier
       'D-BT05/034': 1, // Invigorate Sage
@@ -646,7 +649,7 @@ const decks: StarterDeck[] = [
     pitch: 'Call maids from your garden every turn, and let all of them protect their lady.',
     style: 'Control',
     difficulty: 2,
-    strength: 48,
+    strength: 49,
     tips: [
       'Each turn the Garden engages two Bel-Fiore cards from your deck, and against a grade 3 vanguard Maier calls up to three with different names. Leave a Maier there to persona ride it next turn for a card from hand.',
       'Attack with Swera before Maier. For three Energy, it stands up when Maier attacks, and Sione behind it for one Soul-Blast.',
@@ -669,11 +672,12 @@ const decks: StarterDeck[] = [
       'D-BT01/049': 3, // Aegismare Dragon
       'D-SS08/023': 1, // Elementaria Sanctitude
       'D-BT01/022': 1, // Light Dragon Deity of Honors, Amartinoa
-      'D-SD03/011': 4, // Knight of Heavenly Hammer, Gurgant
       'D-BT01/102': 3, // White Fang Witch, Disma
+      'D-BT11/EX11': 3, // Pastel*Palettes, Aya Maruyama
       'D-BT06/093': 1, // Daring Knight, Sauel
+      'D-PR/795': 1, // Lyrial, Archer Throne
       'DZ-BT06/037': 3, // Divine Sister, Natilla
-      'D-SD03/014': 4, // Healer of Heavenly Staff, Arshes
+      'D-PR/741': 4, // Yumenokessho PASTEL
     },
   },
   // 78th of 163 at BCS 25/26, Mexico City: https://decklog-en.bushiroad.com/view/7NB2H
@@ -746,7 +750,8 @@ const decks: StarterDeck[] = [
       'D-SS05/001': 1, // Spiritual King of Ignition, Valnout
       'DZ-TD04/014': 4, // Chivalmya
       'DZ-BT01/143': 2, // Light Elemental, Pachiri
-      'D-SD03/011': 2, // Knight of Heavenly Hammer, Gurgant
+      'D-BT11/EX26': 1, // Morfonica, Mashiro Kurata
+      'D-BT11/EX30': 1, // Morfonica, Rui Yashio
       'D-BT02/048': 3, // Bard of Heavenly Song, Alpacc
       'DZ-TD04/017': 3, // Bringer of Distant Sounds, Araunus
       'D-BT05/034': 1, // Invigorate Sage

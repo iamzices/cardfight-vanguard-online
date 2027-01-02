@@ -125,7 +125,7 @@ const decks: StarterDeck[] = [
     pitch: 'Collect critical triggers and copies of your vanguard for ever bigger attacks.',
     style: 'Combo',
     difficulty: 3,
-    strength: 38,
+    strength: 41,
     tips: [
       'Pay for Bico Stella’s attack with critical triggers and any Astroea from the soul. They stay bound: three add a critical and a drive check, five stand up a rear-guard.',
       'Once a Bico Stella is bound, skip the ride phase: at the start of the main phase, a card from hand lets you ride that one, with persona ride.',
@@ -150,7 +150,7 @@ const decks: StarterDeck[] = [
       'D-BT12/044': 1, // Almajest Celesphere
       'DZ-BT01/058': 3, // Ridicule Disrupter
       'D-SS08/023': 1, // Elementaria Sanctitude
-      'D-SS05/001': 1, // Spiritual King of Ignition, Valnout
+      'DZ-SS05/CR26': 1, // "Fiery Dodgeball Girl, Dodge Danko" Danko Ichigeki
       'D-SS05/040': 4, // Swanky Enthraller
       'DZ-TD02/014': 4, // Direful Doll, Bethany
       'D-BT02/035': 3, // Diabolos Girls, Natalia
@@ -191,7 +191,7 @@ const decks: StarterDeck[] = [
       'DZ-BT12/027': 1, // Stacked Grand Erudition
       'DZ-BT01/058': 3, // Ridicule Disrupter
       'D-SS08/023': 1, // Elementaria Sanctitude
-      'D-SS05/001': 1, // Spiritual King of Ignition, Valnout
+      'BSF2025/01A': 1, // Sword Emperor Dragon of Supremacy, Mordigarrah
       'DZ-BT01/143': 4, // Light Elemental, Pachiri
       'D-BT03/036': 4, // Stem Deviate Dragon
       'D-PR/801': 2, // will+Dress, Michiru Hazama
@@ -248,7 +248,7 @@ const decks: StarterDeck[] = [
     pitch: 'Stride every turn, until your opponent can hardly guard against you.',
     style: 'Control',
     difficulty: 2,
-    strength: 71,
+    strength: 66,
     tips: [
       'Stride every turn from the moment you can, and pay with a grade 3 card: Noctursio then draws a card, and Balih can come to the field.',
       'After its attack, Nextage can go back for one Counter-Blast, a card from hand, and a second Nextage turned face up. Chronojet then attacks again, and from hand only grade 0 cards can guard against it.',
@@ -275,7 +275,7 @@ const decks: StarterDeck[] = [
       'D-BT07/WO01': 1, // Terrifying Wicked Dragon King, Vamfrieze
       'DZ-SS15/LG28': 4, // Steam Battler, Dadasig
       'DZ-SS15/LG29': 3, // Stomach Clock Gear Rabbit
-      'D-BT06/075': 1, // Lively Breath Dragon
+      'D-BT11/EX07': 1, // Afterglow, Moca Aoba
       'D-BT02/035': 3, // Diabolos Girls, Natalia
       'DZ-SS15/LG31': 4, // Steam Maiden, Uluru
     },
@@ -417,7 +417,7 @@ const decks: StarterDeck[] = [
     pitch: 'Play a second battle phase in the same turn when the show already seems over.',
     style: 'Many attacks',
     difficulty: 3,
-    strength: 35,
+    strength: 36,
     tips: [
       'The whole front row has to be at rest after Artisaria’s attack, or there is no second battle phase: attack with all of them before it.',
       'Rest a rear-guard every turn to put a FuzzTiMeR into the order zone. When a battle phase begins, each FuzzTiMeR stands up a rested rear-guard.',
@@ -440,11 +440,11 @@ const decks: StarterDeck[] = [
       'D-SS03/008': 3, // Steam Maiden, Arlim
       'D-SS08/023': 1, // Elementaria Sanctitude
       'D-SS05/002': 1, // Spiritual King of Aquatics, Idosfaro
-      'D-BT06/075': 4, // Lively Breath Dragon
-      'D-SD02/011': 4, // Diabolos Girls, Maimai
+      'D-BT11/EX14': 4, // Pastel*Palettes, Maya Yamato
+      'D-BT11/EX24': 4, // Hello, Happy World! Kanon Matsubara
       'DZ-BT16/029': 3, // Sneering Puppeteer
       'D-BT05/025': 2, // Incorruptible Holy Light, Eufha
-      'D-BT06/078': 2, // Direful Doll, Alexandra
+      'DZ-BT12/EX12': 2, // 10th anniv Pastel*Palettes, Hina Hikawa
     },
   },
   // 22nd of 232 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/1HURP
@@ -574,7 +574,7 @@ const decks: StarterDeck[] = [
     pitch: 'Make your opponent retire their own units, and stand up again once your soul is full.',
     style: 'Control',
     difficulty: 2,
-    strength: 62,
+    strength: 63,
     tips: [
       'Put a Rheingold into the soul: at the end of your turn it rides itself over Favrneel. Your front row then gets 10,000 power against a grade 3 vanguard.',
       'Discard Gnidalheiz when you ride, so that it goes into the soul. Once Favrneel is your vanguard, bind it to ride Rheingold from the deck at once.',
@@ -598,7 +598,7 @@ const decks: StarterDeck[] = [
       'D-SS08/023': 1, // Elementaria Sanctitude
       'DZ-SS01/002': 1, // Spiritual King of Nightsky, Nyxlaszelia
       'D-BT03/036': 3, // Stem Deviate Dragon
-      'D-BT06/075': 1, // Lively Breath Dragon
+      'D-BT11/EX28': 1, // Morfonica, Nanami Hiromachi
       'D-BT02/035': 3, // Diabolos Girls, Natalia
       'DZ-BT16/029': 4, // Sneering Puppeteer
       'D-BT06/078': 3, // Direful Doll, Alexandra

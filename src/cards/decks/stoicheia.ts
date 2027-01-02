@@ -341,7 +341,7 @@ const decks: StarterDeck[] = [
     pitch: 'Guard with orders, and gather the whole family on the field for your own attacks.',
     style: 'Control',
     difficulty: 1,
-    strength: 57,
+    strength: 61,
     tips: [
       'Fill the field with Veleno units. Lascaria counts as one: on your turn, three make each other stronger, and five give it a critical against a grade 3 vanguard.',
       'Attack with Agrigias first, then with Lascaria. As soon as Lascaria attacks, each Agrigias can stand up for one Counter-Blast and attack again.',
@@ -366,9 +366,9 @@ const decks: StarterDeck[] = [
       'DZ-BT01/070': 4, // Honeycomb Thyreus
       'D-SS05/002': 1, // Spiritual King of Aquatics, Idosfaro
       'D-BT03/054': 4, // Aspiring Maiden, Alana
-      'D-BT01/114': 4, // Abyss Temptation
+      'D-PR/413': 4, // New Horizons, Yumenokessho POPY
       'D-BT04/059': 3, // Serene Maiden, Lena
-      'D-BT01/117': 4, // Elegy Pixy
+      'D-PR/414': 4, // New Horizons, Yumenokessho ROSE
     },
   },
   // 5th of 515 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/740PF
@@ -380,7 +380,7 @@ const decks: StarterDeck[] = [
     pitch: 'Play your blasts again from the drop zone, and choose offense or defense every turn.',
     style: 'Tactical',
     difficulty: 3,
-    strength: 64,
+    strength: 62,
     tips: [
       'Every turn, the Blast token turns two or three rear-guards into plant gauge and draws a card. From grade 3 on, every three gauges give your front row 5,000 power on your turn.',
       'Attack a vanguard with Valgrowth first: it leaves afterwards and draws a card. When Estacion attacks, two plant gauges call another Blast unit.',
@@ -405,7 +405,7 @@ const decks: StarterDeck[] = [
       'D-SS08/023': 1, // Elementaria Sanctitude
       'D-BT01/025': 1, // Source Dragon Deity of Blessings, Blessfavor
       'DZ-TD05/014': 4, // Peppery Pepper
-      'D-BT01/114': 4, // Abyss Temptation
+      'D-PR/413': 4, // New Horizons, Yumenokessho POPY
       'DZ-BT16/040': 3, // Lead Rabbit
       'DZ-TD05/017': 4, // Cheery Support Elf
     },

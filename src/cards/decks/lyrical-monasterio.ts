@@ -53,7 +53,7 @@ const decks: StarterDeck[] = [
     pitch: 'Gather units with many different names, and lend one of them your full power.',
     style: 'Balanced',
     difficulty: 2,
-    strength: 62,
+    strength: 59,
     tips: [
       'Call four rear-guards with different names. Then one Counter-Blast pays for all four of Krysrain’s effects instead of one.',
       'Give the 15,000 power to Francette, because Krysrain then gains 10,000 as well. Attack with Francette first. When Krysrain attacks, put Rochelle into the soul for three Energy, and Francette stands up again.',
@@ -77,9 +77,14 @@ const decks: StarterDeck[] = [
       'DZ-BT06/020': 1, // Fire Regalis
       'D-LBT04/WO01': 4, // Dreamy Cafe, Reptlass
       'D-SS05/002': 1, // Spiritual King of Aquatics, Idosfaro
-      'D-LBT04/086': 4, // Shocking Candy, Ouris
-      'D-SS05/062': 3, // Fluffy Lady, Godelieve
       'D-LBT02/043': 1, // Precious Tune, Edwige
+      'D-BT11/EX05': 1, // Poppin'Party, Arisa Ichigaya
+      'D-BT11/EX14': 1, // Pastel*Palettes, Maya Yamato
+      'D-BT11/EX15': 1, // Pastel*Palettes, Eve Wakamiya
+      'D-BT11/EX19': 1, // Roselia, Ako Udagawa
+      'D-BT11/EX27': 1, // Morfonica, Toko Kirigaya
+      'D-BT11/EX33': 1, // RAISE A SUILEN, MASKING
+      'D-BT11/EX35': 1, // RAISE A SUILEN, CHU²
       'D-LBT02/045': 3, // Snowskip, Palvi
       'D-LBT03/029': 1, // Two Of Us, Rhyme
       'D-LBT02/078': 1, // Hushed Diva, Hortense
@@ -298,7 +303,7 @@ const decks: StarterDeck[] = [
     pitch: 'Send your opening act into the soul, and take the stage for a second attack.',
     style: 'Power',
     difficulty: 2,
-    strength: 45,
+    strength: 38,
     tips: [
       'Attack with your rear-guards first, and with Lisciafael without a boost. For three Energy, it puts two or more of them into the soul, for 5,000 power each and one more drive check.',
       'Put Balatial into the soul, because it then draws a card. Keep Albellina: alone in front, it stands up again for one Counter-Blast when Lisciafael attacks.',
@@ -309,9 +314,10 @@ const decks: StarterDeck[] = [
     ride: ['D-LBT01/099', 'D-LBT01/085', 'D-LBT01/039', 'DZ-BT04/016', 'DZ-TD01/005'],
     main: {
       'DZ-BT04/016': 3, // Destined One of Supremacy, Lisciafael
-      'D-LBT04/012': 4, // One Night Witch, Strega
       'DZ-BT04/017': 4, // Brilliance Restage, Albellina
+      'D-LBT04/012': 3, // One Night Witch, Strega
       'DZ-SS08/006': 1, // Amantes Amentes, Octavia
+      'DZ-SS05/021': 1, // Shop Regular Girl, Suina
       'DZ-BT13/054': 3, // Feline Whim, Vuja
       'D-LBT03/014': 3, // Cooling Heart, Yuika
       'DZ-BT04/041': 3, // Sway with Swings, Balatial
@@ -323,8 +329,14 @@ const decks: StarterDeck[] = [
       'DZ-LBT02/064': 3, // Book Selection, Livarel
       'DZ-SS01/004': 1, // Elementaria Sanctitude
       'D-SS05/002': 1, // Spiritual King of Aquatics, Idosfaro
-      'D-LBT04/086': 4, // Shocking Candy, Ouris
-      'D-SS05/062': 4, // Fluffy Lady, Godelieve
+      'D-BT11/EX03': 1, // Poppin'Party, Rimi Ushigome
+      'D-BT11/EX10': 1, // Afterglow, Tsugumi Hazawa
+      'D-BT11/EX25': 1, // Hello, Happy World! Michelle
+      'D-BT11/EX29': 1, // Morfonica, Tsukushi Futaba
+      'D-BT11/EX31': 1, // RAISE A SUILEN, LAYER
+      'D-BT11/EX33': 1, // RAISE A SUILEN, MASKING
+      'D-BT11/EX34': 1, // RAISE A SUILEN, PAREO
+      'D-BT11/EX35': 1, // RAISE A SUILEN, CHU²
       'D-LBT02/045': 3, // Snowskip, Palvi
       'DZ-LBT02/TGR10': 2, // For the Pure White Audience, Actica
       'D-LBT03/029': 2, // Two Of Us, Rhyme
@@ -419,7 +431,7 @@ const decks: StarterDeck[] = [
     pitch: 'Let two units attack from the back row, on every one of your turns.',
     style: 'Many attacks',
     difficulty: 2,
-    strength: 50,
+    strength: 47,
     tips: [
       'Fill the back row with attackers. For one Soul-Blast, Magnolia lets two of them attack from there, and for one Counter-Blast they gain 10,000 power against a grade 3 vanguard.',
       'Discard Uncizera and Tarnu early. Whenever you ride a Magnolia, one of each can come back from the drop zone, unless you already have it on the field.',
@@ -441,18 +453,19 @@ const decks: StarterDeck[] = [
       'D-LBT04/WO01': 3, // Dreamy Cafe, Reptlass
       'DZ-SS01/004': 1, // Elementaria Sanctitude
       'D-LBT01/026': 1, // Fantastic Fur-nale, Catrina
-      'D-LBT04/086': 2, // Shocking Candy, Ouris
+      'D-LBT04/086': 1, // Shocking Candy, Ouris
       'DZ-TD06/014': 1, // Cheerful Sunshine, Wallis
       'D-SS05/062': 1, // Fluffy Lady, Godelieve
       'D-LBT01/105': 1, // Grinning Dragon Scale, Ilse
       'D-LBT02/073': 1, // Surreal Voice, Gilberta
       'D-LBT01/103': 1, // Original Style, Elshuka
       'D-LTD01/011': 1, // Astesice, Misa
+      'D-PR/413': 1, // New Horizons, Yumenokessho POPY
       'D-LBT02/045': 3, // Snowskip, Palvi
       'D-LBT01/112': 1, // Peaceful Garden, Anika
       'D-LBT01/113': 1, // Soft Light, Pruel
       'D-LTD01/014': 1, // Astesice, Kanami
-      'D-LBT01/114': 1, // Languid Relaxation, Marguerite
+      'D-PR/414': 1, // New Horizons, Yumenokessho ROSE
     },
   },
   // 18th of 354 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/2GMCD
@@ -464,7 +477,7 @@ const decks: StarterDeck[] = [
     pitch: 'Bind more and more cards, and gain a drive check, a critical, and one more attacker.',
     style: 'Combo',
     difficulty: 2,
-    strength: 72,
+    strength: 68,
     tips: [
       'Bind another Crimson Moonlight every turn. Each one in the bind zone gives Impauldio one more effect: a drive check, a critical, or an attacker in the back row.',
       'Discard Valsheblan when you ride: for one Soul-Blast, it finds Crimson Moonlight. Play that order early, because Impauldio can still bind it from the drop zone.',
@@ -489,7 +502,7 @@ const decks: StarterDeck[] = [
       'D-SS08/023': 1, // Elementaria Sanctitude
       'DZ-SS01/002': 1, // Spiritual King of Nightsky, Nyxlaszelia
       'D-LBT04/086': 4, // Shocking Candy, Ouris
-      'D-SS05/062': 4, // Fluffy Lady, Godelieve
+      'D-BT11/EX32': 4, // RAISE A SUILEN, LOCK
       'D-LBT02/045': 3, // Snowskip, Palvi
       'D-LBT03/029': 2, // Two Of Us, Rhyme
       'DZ-BT01/146': 2, // Wood Elemental, Leafy

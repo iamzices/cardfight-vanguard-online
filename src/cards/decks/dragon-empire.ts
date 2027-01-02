@@ -90,7 +90,7 @@ const decks: StarterDeck[] = [
     pitch: 'Sweep both front rows away with one attack, then stand up and strike again.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 83,
+    strength: 82,
     tips: [
       'Attack with your rear-guards first. When Varga attacks the vanguard, every rear-guard in both front rows is retired, your own included.',
       'Put one Shuura of each kind in front. Against a grade 3 vanguard, both return at once with 10,000 more power: Ashen Flower for three Energy, the other for one Counter-Blast. A single Zalva Dragnia is not retired at all.',
@@ -119,7 +119,7 @@ const decks: StarterDeck[] = [
       'D-BT03/030': 2, // Burning Flail Dragon
       'DZ-SS14/015': 1, // Embodiment of Spear, Tahr
       'DZ-SS09/021': 1, // Zero Tendo
-      'DZ-TD01/014': 1, // Rogue Beast, Sunegosuri
+      'DZ-BT03/EX36': 1, // MyGO!!!!! Tomori Takamatsu
       'DZ-BT16/024': 3, // Dragritter, Misbaah
       'DZ-BT01/146': 2, // Wood Elemental, Leafy
       'D-BT05/022': 1, // Stealth Fiend, Amaviera
@@ -167,6 +167,7 @@ const decks: StarterDeck[] = [
     },
   },
   // 20th of 340 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/3LF4V
+  // The Sephirogila on the list stand for Adagitsune, as its title says.
   {
     id: 'shojodoji',
     line: 'shojodoji',
@@ -325,7 +326,7 @@ const decks: StarterDeck[] = [
       'DZ-BT01/054': 3, // Guardian Monk of Raging Flames, Monju
       'D-SS08/023': 1, // Elementaria Sanctitude
       'D-BT01/013': 1, // Dragon Deity King of Resurgence, Dragveda
-      'DZ-TD01/014': 4, // Rogue Beast, Sunegosuri
+      'D-PR/747': 4, // The Ancient Magus' Bride
       'D-BT03/030': 3, // Burning Flail Dragon
       'DZ-BT16/024': 4, // Dragritter, Misbaah
       'D-SS05/036': 2, // Stealth Dragon, Shikintan
@@ -457,7 +458,7 @@ const decks: StarterDeck[] = [
     pitch: 'Collect sealed weapons and wield two of them at once.',
     style: 'Combo',
     difficulty: 3,
-    strength: 57,
+    strength: 55,
     tips: [
       'Once per turn, for a card from hand, Bavsargra takes up an Arms card from the drop zone. When you ride it, Halibadra Balaht puts two there and arms one at once.',
       'With two Arms Bavsargra can retire your opponent’s front row and gain a critical each turn. One has to be Bowdhanath, because Dyaava and Suriiya replace each other.',
@@ -484,9 +485,12 @@ const decks: StarterDeck[] = [
       'D-PR/WO01': 3, // Stealth Fiend, Souko
       'D-SS08/023': 1, // Elementaria Sanctitude
       'DZ-SS01/002': 1, // Spiritual King of Nightsky, Nyxlaszelia
-      'DZ-TD01/014': 4, // Rogue Beast, Sunegosuri
       'D-PR/803': 3, // Having Fun at Round1, Nao Inabe
-      'D-SS05/033': 1, // Stealth Dragon, Madowazu
+      'D-BT11/EX16': 1, // Roselia, Yukina Minato
+      'D-BT11/EX17': 1, // Roselia, Sayo Hikawa
+      'D-BT11/EX18': 1, // Roselia, Lisa Imai
+      'D-BT11/EX19': 1, // Roselia, Ako Udagawa
+      'D-BT11/EX20': 1, // Roselia, Rinko Shirokane
       'D-BT02/030': 3, // Blaze Maiden, Parama
       'D-BT05/022': 2, // Stealth Fiend, Amaviera
       'D-PR/466': 2, // Divinez, Nao Inabe
@@ -580,11 +584,11 @@ const decks: StarterDeck[] = [
     pitch: 'Drive your own units mad and let them attack twice before they fall.',
     style: 'Many attacks',
     difficulty: 3,
-    strength: 62,
+    strength: 59,
     tips: [
       'Sybilt puts Mental Pollution on as many rear-guards as the grade of the opposing vanguard. Let all of them attack or boost before Sybilt attacks, as they are retired at the end of the turn.',
       'After its attack on a grade 3 vanguard, Sybilt and a rear-guard with Mental Pollution can stand up again. With Dragresonance your front row then gains 10,000 power.',
-      'Begin your main phase with a normal order: Conflagrate Dragon then returns from the drop zone, and Lateefa finds another unit or order when you place it.',
+      'Begin your main phase with a normal order: Conflagrate Dragon then returns from the drop zone, and you find another unit or order when you place Gebe and Owner.',
       'The order Who We Once Were returns a retired unit to your hand. Soul-Blast it for Mental Pollution: from the drop zone it can give Sybilt’s second attack a drive check, for a card from hand.',
     ],
     cover: 'DZ-BT09/001',
@@ -593,7 +597,7 @@ const decks: StarterDeck[] = [
       'DZ-BT09/001': 3, // Malwyrm, Sybilt
       'DZ-BT12/003': 4, // Dragonvortex, Belligeacro
       'DZ-BT09/002': 4, // Desolate Flare Dragon
-      'D-BT11/FFR03': 4, // Dragritter, Lateefa
+      'DZ-SS05/002': 4, // Gebe and Owner
       'DZ-SS01/Re37': 4, // Stealth Fiend, Shenryi
       'DZ-BT12/022': 3, // Conflagrate Dragon
       'DZ-BT09/003': 1, // Battle Monk of Water Scales, Ryuutou

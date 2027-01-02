@@ -133,7 +133,7 @@ const decks: StarterDeck[] = [
     pitch: 'Hide heroes in your secret bases, and call the right one at the right moment.',
     style: 'Tactical',
     difficulty: 3,
-    strength: 36,
+    strength: 37,
     tips: [
       'Aim for three Bases: Nychia then gains 10,000 power and Dianos a critical. Take A.I.A.S. with Paseel, because you can play it right away.',
       'Call Vrontia or Darngia before you play a Base from hand. They only add one if none came into the order zone this turn.',
@@ -157,7 +157,7 @@ const decks: StarterDeck[] = [
       'D-SS12/068': 4, // Galactic Base "A.E.G.I.S."
       'DZ-SS15/Re22': 2, // Galactic Base "A.I.A.S."
       'DZ-BT01/061': 3, // Strong-arm Conversion, Strogalmars
-      'D-SS08/023': 1, // Elementaria Sanctitude
+      'DZ-SS05/CR30': 1, // "Usotsuki! Gokuoh-kun" Gokuoh
       'D-SS05/001': 1, // Spiritual King of Ignition, Valnout
       'D-SD05/011': 4, // Aurora Battle Princess, Lourus Yellow
       'D-BT03/042': 3, // Patrol Robo, Dekarcop
@@ -177,7 +177,7 @@ const decks: StarterDeck[] = [
     pitch: 'Turn the world to darkness, and send shadow soldiers into the middle of the battle.',
     style: 'Swarm',
     difficulty: 3,
-    strength: 56,
+    strength: 55,
     tips: [
       'Take Twilight Boundary with Routis: played right away, it draws a card. Orfist Regis needs two World cards in the order zone for each token.',
       'Discard Masque of Hydragrum for your ride to grade 3: from the drop zone, it lets you ride Orfist Masques from hand. Kaiz Kaitwool can find both.',
@@ -204,7 +204,7 @@ const decks: StarterDeck[] = [
       'D-BT01/019': 1, // Star Dragon Deity of Infinitude, Eldobreath
       'D-BT03/042': 4, // Patrol Robo, Dekarcop
       'D-BT01/088': 3, // Cardinal Draco, Barbizonde
-      'D-BT06/083': 1, // Star Agression Dragon
+      'D-BT11/EX25': 1, // Hello, Happy World! Michelle
       'D-BT02/042': 2, // Cardinal Draco, Enpyro
       'D-BT04/046': 1, // Ameliorate Connector
       'D-BT01/091': 4, // Cardinal Prima, Nabilem
@@ -628,7 +628,7 @@ const decks: StarterDeck[] = [
     pitch: 'Store monsters in the order zone, and let them out twice as strong.',
     style: 'Swarm',
     difficulty: 2,
-    strength: 50,
+    strength: 55,
     tips: [
       'The Arkhites of grade 1 and 2 each find a Torrential Energy Research. Rest it every turn to move a monster from the drop zone to the order zone.',
       'When you call a monster, give up its copy in the order zone for 10,000 power. For two Energy, Arkhite puts up to three monsters there from the drop zone.',
@@ -648,7 +648,7 @@ const decks: StarterDeck[] = [
       'DZ-BT02/009': 3, // Great Sickle of White Flash, Baldareid
       'D-BT09/Re03': 2, // Detonation Monster, Bobalmine
       'D-BT08/045': 4, // Torrential Energy Research
-      'D-SD05/009': 3, // Craggy Beast, Girgrand
+      'DZ-TD03/013': 3, // Craggy Monster, Girgrand
       'D-BT01/042': 1, // Violate Dragon
       'D-BT01/019': 1, // Star Dragon Deity of Infinitude, Eldobreath
       'DZ-BT01/143': 4, // Light Elemental, Pachiri

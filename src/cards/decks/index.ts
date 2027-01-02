@@ -18,9 +18,8 @@ export type { StarterDeck } from './types.ts';
 /**
  * Every ready-made deck, grouped by nation in the usual order: one for each vanguard that people play. All of them are
  * real lists, and the comment above each says where it comes from: an official event, with the place its player took, or
- * a recipe by Bushiroad. "BCS" is the Bushiroad Championship Series. Two things may differ from the source: instead of a
- * crossover card there may be the normal card with the same effect, and no deck goes without the Energy Generator, or
- * the Gauge Zone in Buddyfight.
+ * a recipe by Bushiroad. "BCS" is the Bushiroad Championship Series. One thing may differ from the source: no deck goes
+ * without the Energy Generator, or the Gauge Zone in Buddyfight.
  */
 export const STARTER_DECKS: StarterDeck[] = [
   ...dragonEmpire,
