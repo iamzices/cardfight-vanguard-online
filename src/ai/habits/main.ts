@@ -48,8 +48,26 @@ function dressing(g: Game, d: Main): Answer | null {
 const best = <X extends { value: number }>(options: X[]): X | null =>
   options.length ? options.reduce((a, b) => (b.value > a.value ? b : a)) : null;
 
+/** The best of these abilities, if any of them is worth what it costs. */
+function using(g: Game, d: Main, acts: Main['act']): Answer | null {
+  const act = best(
+    acts.map((x) => ({ uid: x.uid, key: x.key, value: actWorth(g, d, x) })).filter(({ value }) => value > 0),
+  );
+  return act && { kind: 'main', do: 'act', uid: act.uid, key: act.key };
+}
+
+/** Whether an ability rides a unit. */
+export const isRiding = (g: Game, { def, text }: Main['act'][number]): boolean =>
+  text !== null && readingOf(g.db.def(def)).abilities[text - 1]?.effects.ride !== undefined;
+
 /** `done` holds what not to do (again) this turn, as named by `deedOf`. */
 export function main(g: Game, d: Main, done: ReadonlySet<string>, calling?: Calling): Answer {
+  const acts = d.act.filter((x) => !x.idle && !done.has(`${x.uid}/${x.key}`));
+  // Grade 3 units and much else have to wait for a grade 3 vanguard.
+  const rides = g.grade(g.vanguard(d.side)) < 3 ? acts.filter((x) => isRiding(g, x)) : [];
+  const ride = using(g, d, rides);
+  if (ride) return ride;
+
   const orders = d.order.filter((uid) => !done.has(`${uid}`) && orderWorth(g, d.side, uid) > 0.05);
   const order = best(
     orders.map((uid) => {
@@ -68,12 +86,6 @@ export function main(g: Game, d: Main, done: ReadonlySet<string>, calling?: Call
     if (columnOf(back) === columnOf(front) && !done.has(`move ${front[1]}`) && formation.move(front) > 0.05)
       return { kind: 'main', do: 'move', from: front, to: back };
 
-  // Abilities come last, when there are units for them to strengthen.
-  const act = best(
-    d.act
-      .filter((x) => !x.idle && !done.has(`${x.uid}/${x.key}`))
-      .map((x) => ({ uid: x.uid, key: x.key, value: actWorth(g, d, x) }))
-      .filter((x) => x.value > 0),
-  );
-  return act ? { kind: 'main', do: 'act', uid: act.uid, key: act.key } : { kind: 'main', do: 'end' };
+  // Other abilities come last, when there are units for them to strengthen.
+  return using(g, d, acts) ?? { kind: 'main', do: 'end' };
 }

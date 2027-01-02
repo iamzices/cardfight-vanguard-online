@@ -13,6 +13,7 @@ import {
 import type { Game } from '#engine/game.ts';
 import { suitedLines } from '#engine/text.ts';
 import { type Impression, readingOf } from '../reading.ts';
+import { TUNING as T } from '../tuning.ts';
 import {
   abilityWorth,
   cheapest,
@@ -111,7 +112,8 @@ export function rank(g: Game, d: DecisionOf<'cards'>): { uid: number; score: num
     const card = g.card(u);
     switch (intent) {
       case 'lose':
-        return -lossOf(g, u);
+        // Cards of the ride deck go back there instead of under the deck, and nobody draws them.
+        return -lossOf(g, u) - (d.verb === 'To the bottom' && card.home ? T.asked : 0);
       case 'harm':
         return card.side === side ? -lossOf(g, u) : card.zone === 'circle' ? unitWorth(g, u) : 0.1;
       case 'help':
