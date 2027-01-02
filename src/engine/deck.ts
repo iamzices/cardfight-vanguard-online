@@ -6,6 +6,8 @@ export interface DeckList {
   nation: Nation;
   /** Card ids: one card each of grades 0 to 3, perhaps a crest, and the over trigger of a seed that needs one. */
   ride: string[];
+  /** One more unit of the ride deck, if `partnerOf` has a place for it. */
+  partner?: string;
   /** Card id → copies. 50 cards in total. */
   main: Record<string, number>;
   /** The same for the G deck, which only a few ride decks bring along. */
@@ -27,7 +29,7 @@ const UNRESTRICTED: Restrictions = { limits: {}, pairs: [], needs: [] };
 export const LONGEST_DECK_NAME = 40;
 
 export const MAIN_DECK_SIZE = 50;
-/** Exactly this many of them are trigger units. */
+/** Exactly this many of them are triggers. */
 export const TRIGGER_COUNT = 16;
 /** How likely the top card of a deck is a trigger. */
 export const TRIGGER_RATE = TRIGGER_COUNT / MAIN_DECK_SIZE;
@@ -41,8 +43,9 @@ export const TRIGGER_LIMITS: Readonly<Record<TriggerKind, number>> = {
 };
 /** Cards of one name, at most, with the ride deck counted in, unless the card itself says otherwise. */
 export const COPIES = 4;
-const OWN_LIMIT = /^\[CONT\]: ?You may (?:only )?have (one|up to two|up to sixteen) "/i;
-const LIMITS: Record<string, number> = { one: 1, 'up to two': 2, 'up to sixteen': 16 };
+const OWN_LIMIT =
+  /^\[CONT\]: ?You may (?:only )?have (?:up to )?(one|two|eight|nine|sixteen) (?:"|of this card )/i;
+const LIMITS: Record<string, number> = { one: 1, two: 2, eight: 8, nine: 9, sixteen: 16 };
 /** Copies of a card that a deck may have by the rules. */
 export function copiesAllowed(card: CardDef): number {
   const [printed] = card.text.flatMap((entry) => entry.match(OWN_LIMIT)?.[1]?.toLowerCase() ?? []);
@@ -50,16 +53,18 @@ export function copiesAllowed(card: CardDef): number {
 }
 /** Cards in a G deck, at most. They are counted apart from all others. */
 export const G_DECK_SIZE = 16;
-/** Sentinels of any name, at most. */
+/** Sentinels of any name, at most, with the ride deck counted in (8.1.7). */
 export const SENTINELS = 4;
 
 /** "This card is also regarded as …" without a zone counts everywhere, also while building a deck (2.1.2). */
-const ALSO_NAMED = /^\[CONT\]: ?This (?:card|unit) is also regarded as "(.+)"\.$/;
+const ALSO_NAMED = /^\[CONT\]: ?This (?:card|unit) is (?:also )?regarded as "(.+)"(?:\.?(?:\n|$)|, )/;
+/** "You may have up to four … and … in total in a deck." The card that says so counts as the other one too. */
+const COUNTED_WITH = /^\[CONT\]: ?You may have up to four ".+" and "(.+)" in total in a deck\.$/;
 
 /** Every name under which a card counts towards the limit of copies (8.1.5.2). DressUp only counts in a match. */
 export const namesOf = (card: CardDef): string[] => [
   card.name,
-  ...card.text.flatMap((entry) => entry.match(ALSO_NAMED)?.[1] ?? []),
+  ...card.text.flatMap((entry) => (entry.match(ALSO_NAMED) ?? entry.match(COUNTED_WITH))?.[1] ?? []),
 ];
 
 /** What the rules say about a main deck beside a ride deck with all of these cards. No card says so itself. */
@@ -121,6 +126,12 @@ export function besideRide(card: CardDef, ride: readonly CardDef[]): CardDef {
 export const isStarter = (card: CardDef): boolean =>
   card.kind === 'unit' && card.grade === 0 && !card.trigger;
 
+/** An order in the place of the grade 3 unit. A unit trains beside it, until its Kiwame form can be ridden. */
+const isTrainingEquipment = ({ name }: CardDef): boolean => name === 'Training Equipment';
+/** Whether a card has a place above the starter in ordinary ride decks, which are all but those of a seed. */
+export const isOrdinaryStep = (card: CardDef): boolean =>
+  (card.kind === 'unit' && card.grade > 0) || isTrainingEquipment(card);
+
 /** Two starters are seeds: in their ride deck, orders take the places of the units of grades 1 to 3. */
 interface Seed {
   /** What kind of order. */
@@ -146,16 +157,50 @@ const SEEDS: Record<string, Seed> = {
   },
 };
 export const seedOf = (ride: readonly CardDef[]): Seed | undefined =>
-  ride.some(({ kind, grade }) => kind === 'unit' && grade > 0)
+  ride.some(isOrdinaryStep)
     ? undefined
     : ride.flatMap((card) => (isStarter(card) ? (SEEDS[card.name] ?? []) : []))[0];
+
+/** A unit that some ride decks have besides their cards of grades 0 to 3. */
+interface Partner {
+  title: string;
+  isFit: (card: CardDef, ride: readonly CardDef[]) => boolean;
+}
+const isUnitCard = ({ kind, token, stride }: CardDef): boolean => kind === 'unit' && !token && !stride;
+const BUDDY_MONSTER: Partner = { title: 'Buddy Monster', isFit: isUnitCard };
+const TRAINING_UNIT: Partner = {
+  title: 'Training unit',
+  isFit: (card, ride) =>
+    isUnitCard(card) && !card.name.includes('Kiwame') && !ride.some(({ name }) => name === card.name),
+};
+/** The kind of partner that a ride deck with these cards needs, if it is one of those. No other can have one. */
+export function partnerOf(nation: Nation, ride: readonly CardDef[]): Partner | undefined {
+  if (nation === 'buddyfight') return BUDDY_MONSTER;
+  return ride.some(isTrainingEquipment) ? TRAINING_UNIT : undefined;
+}
+/** Every card of a ride deck, the partner last. */
+export const inRideDeck = ({ ride, partner }: Pick<DeckList, 'ride' | 'partner'>): string[] =>
+  partner ? [...ride, partner] : ride;
+
+/** The name of the vanguard that a ride deck leads to without having it: what a seed grows into, or a unit trains for. */
+export const aimOf = (ride: readonly CardDef[], partner?: CardDef): string | undefined =>
+  partner && ride.some(isTrainingEquipment) ? `${partner.name} Kiwame` : seedOf(ride)?.vanguard;
+
+/** Starters whose ride deck may only have units of one race. No card says so itself. */
+const KINDRED: Record<string, string> = { 'The Dragon of Dojima, Kazuma Kiryu': 'Yakuza' };
+/** Whether a card can be in the ride deck that a starter begins, as far as that depends on races. */
+export function canFollow(card: CardDef, { name }: CardDef): boolean {
+  const race = KINDRED[name];
+  return !race || card.kind !== 'unit' || racesOf(card).includes(race);
+}
 
 /** What is wrong with a ride deck: it has one card of each grade, and a crest if the player likes. */
 function checkRide(ride: CardDef[], rule: (message: string) => void, size: (message: string) => void): void {
   const seed = seedOf(ride);
   const kind = seed ? ` ${seed.mark[0]!.toUpperCase()}${seed.mark.slice(1)} card` : '';
   const isStep = (card: CardDef): boolean =>
-    isStarter(card) || (seed ? card.tags?.includes(seed.mark) === true : card.kind === 'unit');
+    isStarter(card) ||
+    (seed ? card.tags?.includes(seed.mark) === true : card.kind === 'unit' || isTrainingEquipment(card));
   for (const grade of [0, 1, 2, 3]) {
     const n = ride.filter((card) => isStep(card) && card.grade === grade).length;
     const step = `grade ${grade}${grade ? kind : ''}`;
@@ -172,7 +217,10 @@ function checkRide(ride: CardDef[], rule: (message: string) => void, size: (mess
   }
   if (ride.some((c) => c.kind === 'unit' && (c.grade > 3 || c.trigger || c.token)))
     rule('The ride deck may only have normal units of grade 0 to 3.');
-  if (ride.some((c) => c.kind === 'order')) rule('Orders cannot be in the ride deck.');
+  if (ride.some((c) => c.kind === 'order' && !isStep(c))) rule('Orders cannot be in the ride deck.');
+  for (const starter of ride.filter(isStarter))
+    if (!ride.every((card) => canFollow(card, starter)))
+      rule(`The ride deck of ${starter.name} may only have ${KINDRED[starter.name]} units.`);
 }
 
 export interface DeckProblem {
@@ -208,10 +256,14 @@ export function checkDeck(
     });
   const main = known(deck.main);
   const gDeck = known(deck.stride ?? {});
-  const ride = deck.ride.map(printed);
-  if (ride.some((c) => !c)) rule('The ride deck contains an unknown card.');
-  const cards = ride.filter((c) => c !== undefined);
+  if (inRideDeck(deck).some((id) => !printed(id))) rule('The ride deck contains an unknown card.');
+  const cards = deck.ride.flatMap((id) => printed(id) ?? []);
   checkRide(cards, rule, size);
+  const partner = deck.partner ? printed(deck.partner) : undefined;
+  const needed = partnerOf(deck.nation, cards);
+  if (needed && !deck.partner) size(`The ride deck needs a ${needed.title}.`);
+  if (partner && !needed?.isFit(partner, cards))
+    rule(`${partner.name} cannot be ${needed ? `the ${needed.title} of` : 'in'} this ride deck.`);
 
   const total = main.reduce((sum, { n }) => sum + n, 0);
   if (total !== MAIN_DECK_SIZE) size(`The main deck has ${total} of ${MAIN_DECK_SIZE} cards.`);
@@ -219,7 +271,7 @@ export function checkDeck(
   const inGDeck = gDeck.reduce((sum, { n }) => sum + n, 0);
   if (inGDeck > G_DECK_SIZE) rule(`The G deck has ${inGDeck} cards, but only ${G_DECK_SIZE} are allowed.`);
 
-  const mainAndRide = [...main, ...cards.map((card) => ({ card, n: 1 }))];
+  const mainAndRide = [...main, ...[...cards, partner].flatMap((card) => (card ? { card, n: 1 } : []))];
   for (const { card } of [...mainAndRide, ...gDeck]) {
     if (!belongsTo(card, deck.nation, cards)) rule(`${card.name} belongs to another nation.`);
   }
@@ -256,21 +308,19 @@ export function checkDeck(
   }
 
   const amount = (test: (c: CardDef) => unknown): number =>
-    main.reduce((sum, { card, n }) => sum + (test(card) ? n : 0), 0);
-  const triggers = amount((c) => c.trigger) + cards.filter((c) => c.trigger).length;
+    mainAndRide.reduce((sum, { card, n }) => sum + (test(card) ? n : 0), 0);
+  const triggers = amount((c) => c.trigger);
   if (triggers !== TRIGGER_COUNT)
-    (triggers > TRIGGER_COUNT ? rule : size)(
-      `The main deck has ${triggers} of ${TRIGGER_COUNT} trigger units.`,
-    );
+    (triggers > TRIGGER_COUNT ? rule : size)(`The main deck has ${triggers} of ${TRIGGER_COUNT} triggers.`);
   for (const [kind, limit] of Object.entries(TRIGGER_LIMITS)) {
-    const n = amount((c) => c.trigger === kind) + cards.filter((c) => c.trigger === kind).length;
+    const n = amount((c) => c.trigger === kind);
     if (n > limit)
       rule(`At most ${limit} ${kind} trigger${limit === 1 ? ' is' : 's are'} allowed; there are ${n}.`);
   }
   const sentinels = amount((c) => c.sentinel);
   if (sentinels > SENTINELS) rule(`At most ${SENTINELS} sentinels are allowed; there are ${sentinels}.`);
-  for (const mark of ['Regalis Piece', 'Ace Unit']) {
-    const n = amount((c) => c.tags?.includes(mark.toLowerCase()));
+  for (const mark of ['Regalis Piece', 'Ace Unit', 'Flag']) {
+    const n = amount((c) => c.race === mark || c.tags?.includes(mark.toLowerCase()));
     if (n > 1) rule(`Only one ${mark} is allowed; there are ${n}.`);
   }
   return problems;

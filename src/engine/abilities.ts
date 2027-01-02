@@ -41,6 +41,17 @@ export type ActiveZone =
 /** Where an ability works, written as on the card: `'VC'`, `'VC/RC'`, `'RC/hand/drop'`. */
 export type Where = ActiveZone | `${ActiveZone}/${string}` | 'anywhere';
 
+/** The places in each of these, taken apart only once. */
+const places = new Map<Where, readonly string[]>();
+function placesIn(where: Where): readonly string[] {
+  let found = places.get(where);
+  if (!found) {
+    found = where.split('/');
+    places.set(where, found);
+  }
+  return found;
+}
+
 export function isActiveIn(card: CardState, where: Where): boolean {
   const { zone, circle, beside } = card;
   // A heart is in no zone, and the abilities of an attached unit are those of the vanguard.
@@ -48,7 +59,7 @@ export function isActiveIn(card: CardState, where: Where): boolean {
   if (where === 'anywhere') return true;
   const onVanguard = circle === 'V' || zone === 'beside';
   const here = onVanguard ? 'VC' : zone === 'circle' ? 'RC' : zone === 'gc' ? 'GC' : zone;
-  return where.split('/').includes(here);
+  return placesIn(where).includes(here);
 }
 
 export interface Cost {
@@ -70,10 +81,13 @@ export interface Cost {
 /**
  * - `turn`: [1/turn]
  * - `turn2`: [2/turn]
+ * - `turnByName`: once per turn for this card name
+ * - `unit`: once for this unit, which is a new one when its card comes again from somewhere else (4.1.8)
  * - `fight`: once per fight for this card name
  * - `divine`: a [Divine Skill]; one per fight among all of a player's cards
+ * - `unique`: a [Unique Skill]; the same, but apart from those
  */
-export type Limit = 'turn' | 'turn2' | 'fight' | 'divine';
+export type Limit = 'turn' | 'turn2' | 'turnByName' | 'unit' | 'fight' | 'divine' | 'unique';
 
 export interface AbilityOptions {
   /** The "if …" part. Asked before the cost is paid; for [ACT], also to know whether it can be used. */
@@ -102,9 +116,14 @@ export interface AbilityOptions {
   text?: number;
   /** [ACT] only: it is the opponent who may use it, as with releasing prisoners. */
   foreign?: boolean;
+  /** The name that stands in front of it, such as "Double Attack", by which other cards speak of it (17.16.14). */
+  name?: string;
 }
 
-/** What an ability does: at once, or as a flow if it asks somebody something. A result is ignored. */
+/**
+ * What an ability does: at once, or as a flow if it asks somebody something. A result is ignored. It may be carried out
+ * again from the beginning (see `midway.ts`), so it keeps nothing in mind outside of itself.
+ */
 export type Run = (c: Ctx) => Flow<unknown> | Generator<never, void, never> | void;
 
 interface Common {
@@ -145,6 +164,12 @@ export interface DressAbility extends Common {
 interface StrideAbility extends Common {
   kind: 'stride';
 }
+/** "[Call Cost][…]": what has to be paid whenever the card is called to a rear-guard circle (17.16.8). */
+export interface CallCostAbility extends Common {
+  kind: 'callCost';
+  /** "Put this card on top of a unit with …": the units that it can be put on, if it goes nowhere else. */
+  onto: ((c: Query) => number[]) | null;
+}
 /** The additional effect of an over trigger, used when a drive check reveals it. */
 interface OverAbility extends Common {
   kind: 'over';
@@ -169,6 +194,7 @@ export type Ability =
   | PlayAbility
   | DressAbility
   | StrideAbility
+  | CallCostAbility
   | OverAbility
   | LaterAbility
   | NoteAbility;
@@ -213,6 +239,11 @@ export const xoverDress = (onto: (c: Query) => number[][]): DressAbility => ({
   anywhere: true,
 });
 export const stride = (...cost: Cost[]): StrideAbility => ({ ...common({ cost }), kind: 'stride' });
+export const callCost = (cost: Cost[], onto: CallCostAbility['onto'] = null): CallCostAbility => ({
+  ...common({ cost }),
+  kind: 'callCost',
+  onto,
+});
 export const additionalEffect = (run: Run): OverAbility => ({ ...common(), kind: 'over', run });
 export const later = (run: Run, regardless = false): LaterAbility => ({
   ...common(),
@@ -221,6 +252,9 @@ export const later = (run: Run, regardless = false): LaterAbility => ({
   regardless,
 });
 export const note = (options: AbilityOptions = {}): NoteAbility => ({ ...common(options), kind: 'note' });
+/** An ability with a name in front of it. */
+export const named = (ability: Ability, name: string): Ability =>
+  ({ ...ability, options: { ...ability.options, name } }) as Ability;
 
 /** Where the card has to be for an ability to work, if the ability says so. */
 export const whereOf = (a: Ability): Where | null => {
@@ -367,7 +401,7 @@ export function defineCards(cards: Record<string, ScriptInput>): Record<string, 
       : input;
     let printed = 0;
     abilities.forEach((ability, index) => {
-      const numbered = ability.kind !== 'dress' && ability.kind !== 'over' && ability.kind !== 'play';
+      const numbered = !['dress', 'callCost', 'over', 'play'].includes(ability.kind);
       if (ability.options.text !== undefined) printed = ability.options.text;
       else if (numbered) printed += 1;
       ability.key = String(index + 1);

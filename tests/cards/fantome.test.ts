@@ -77,7 +77,7 @@ test('Magnolia takes two friends home, who guard better then', () => {
   expect([t.active, t.me.count('hand')]).toEqual(['opp', 2]);
   const { game } = t.match;
   const hand = game.s.players[0].hand;
-  expect(hand.map((uid) => game.shieldIfGuarding(uid))).toEqual([15_000, 15_000]);
+  expect(hand.map((uid) => game.asIfGuarding(uid, () => game.shield(uid)))).toEqual([15_000, 15_000]);
 });
 
 describe('Aelquilibra', () => {

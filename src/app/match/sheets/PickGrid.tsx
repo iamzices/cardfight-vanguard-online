@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { classes } from '../../ui/classes.ts';
 import { capital } from '../../ui/text.ts';
 import type { Board } from '../core/board.ts';
-import { ZONE_NAMES } from '../core/words.ts';
 import type { Q } from '../modes/types.ts';
 import { useShownMatch } from '../state/context.ts';
 import type { Prompt } from '../state/prompt.ts';
@@ -35,7 +34,7 @@ export function PickGrid({ board, prompt, q, dense }: PickGridProps) {
         const mark = pickable ? prompt.marks.get(chosen ?? uid) : undefined;
         const usable = mark !== undefined && mark.look !== 'context';
         const card = board.card(uid);
-        const zone = ZONE_NAMES[board.zone(uid)];
+        const zone = board.zoneName(uid);
         return (
           <PickCard
             key={uid}

@@ -1,19 +1,21 @@
 /** Gauges: cards that are kept only to be counted, by a player or by one of their cards. */
-import { custom } from '#engine/costs.ts';
+import { custom, howMany, payGauge } from '#engine/costs.ts';
 import type { Ctx } from '#engine/ctx.ts';
 import type { Query } from '#engine/query.ts';
 import { otherName, sameName, wasNamesake } from '../scripts/phrases.ts';
-import { TOKENS } from './effects.ts';
 import { define, say } from './phrases.ts';
-import type { Group, Step } from './slots.ts';
-import { done, fate, simply } from './steps.ts';
+import { type Group, Scene, type State, type Step } from './slots.ts';
+import { done, fate, simply, spoken } from './steps.ts';
 import { more, on, wasOne } from './timings.ts';
 
 define(
   'gaugename',
-  ['regress', 'AutoMOD', 'plant', 'undercover', 'Astral Plane'].map((name) => say(name, () => name)),
+  ['regress', 'AutoMOD', 'plant', 'undercover', 'Astral Plane', 'Protection Charm'].map((name) =>
+    say(name, () => name),
+  ),
 );
 const GAUGE = '<a|an|your> {gaugename} gauge';
+const none = new Scene();
 
 define('place', [
   say('<your |>{gaugename} <gauge|gauges>', ({ gaugename }) => ({
@@ -35,6 +37,12 @@ define('count', [
       (c) =>
         c.gauges(gaugename, { name: names }).length,
   ),
+]);
+
+define('tail', [
+  say(' without {gaugename} gauge', ({ gaugename }) => (c) => ({
+    where: (uid) => !c.gaugesOf(uid).some((gauge) => c.card(gauge).gauge?.name === gaugename),
+  })),
 ]);
 
 /** Whether a card of yours became such a gauge this turn. */
@@ -124,9 +132,9 @@ define('event', [
   ),
 ]);
 
-const keep = (them: Group, name: string, said: string, of?: (c: Ctx) => number | undefined): Step =>
-  done(them, fate('arrange', 'harm', 'Choose'), (c, uids) => {
-    const host = of?.(c);
+const keep = (them: Group, name: string, said: string, of?: (c: Ctx, s: Scene) => number | undefined): Step =>
+  done(them, fate('arrange', 'harm', 'Choose'), (c, uids, s) => {
+    const host = of?.(c, s);
     if (of && host === undefined) return;
     c.toGauge(uids, name, {
       faceDown: /face-? ?down/i.test(said),
@@ -145,12 +153,68 @@ define('step', [
     ({ them, tokenname, gaugename }, _, said) =>
       keep(them, gaugename, said, (c) => c.units({ name: tokenname })[0]),
   ),
+  say(
+    "put {them} as {that}<'s|'> {gaugename} gauge face <up|down>",
+    ({ them, that, gaugename }, _, said) => ({
+      ...keep(them, gaugename, said, (c, s) => that(c, s)[0]),
+      // What is chosen is the unit that gets this card.
+      ...(them.itself && { fate: fate('help', 'harm') }),
+    }),
+  ),
   say(`put the top card of the deck face up as ${GAUGE}`, ({ gaugename }) =>
     simply((c) => c.toGauge(c.top(1), gaugename)),
   ),
-  say('put <a|an> {tokenname}<| token> into order zone', ({ tokenname }) =>
-    simply((c) => void c.create(TOKENS.find(({ name }) => name === tokenname)!.id, 'order')),
+]);
+
+// What the cards of Buddyfight call "gauge", without another name (17.16.5). As with other gauges, this is the only
+// thing that lets a player have any.
+define('state', [say('you have gauge', (): State => (c) => c.rule('me', { hasGauge: true }))]);
+define('step', [
+  say('put {them} into gauge face <up|down>', ({ them }, _, said) =>
+    done(them, fate('arrange', 'harm', 'To gauge'), (c, uids) =>
+      c.gainGauge(uids, { faceDown: /down$/i.test(said) }),
+    ),
   ),
+  say('put the top card of the deck into gauge face down', () =>
+    simply((c) => c.gainGauge(c.top(1), { faceDown: true })),
+  ),
+  say('put the top {n} cards of the deck into gauge face down', ({ n }) =>
+    simply((c) => c.gainGauge(c.top(n), { faceDown: true })),
+  ),
+]);
+define('lasting', [
+  say(
+    "reduce the cost of that unit's original [act] ability by {n} <gauge|gauges>",
+    ({ n }) =>
+      (until) =>
+        done(spoken(), fate('help', 'harm'), (c, uids) => c.discount(uids, { gauge: n, kind: 'act' }, until)),
+  ),
+  say(
+    'when you would play an order next, that cost is reduced by {n} <gauge|gauges>',
+    ({ n }) =>
+      (until) =>
+        simply((c) => c.discount({ order: true }, { gauge: n, nextOrder: true }, until)),
+  ),
+]);
+define('cost', [
+  say('pay {n} <gauge|gauges>', ({ n }) => [payGauge(n)]),
+  say('put {n} {card} from {place} into gauge face down', ({ n, card, place }) => {
+    const what = howMany('card', n);
+    return [
+      custom(
+        `Put ${what} into gauge`,
+        (c) => c.g.rules(c.me).hasGauge && place.cards(c, none, card(c, none)).length >= n,
+        function* (c) {
+          const from = place.cards(c, none, card(c, none));
+          const prompt = `Put ${what} into gauge`;
+          const picked = yield* c.choose(from, { n, intent: 'lose', verb: 'To gauge', prompt });
+          c.paid.other.push(...picked);
+          c.gainGauge(picked, { faceDown: true });
+        },
+        () => ({ [place.pile === 'hand' ? 'fromHand' : 'others']: n }),
+      ),
+    ];
+  }),
 ]);
 define('cost', [
   say(`put a card from hand face up as ${GAUGE}`, ({ gaugename }) => [

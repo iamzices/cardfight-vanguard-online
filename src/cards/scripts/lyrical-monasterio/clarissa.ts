@@ -1,19 +1,8 @@
 import { act, auto, cont, defineCards, later, play, type When, type Where, when } from '#engine/abilities.ts';
-import { counterBlast, discard, either, energyBlast, onlyIf, retireSelf, soulBlast } from '#engine/costs.ts';
-import type { Ctx } from '#engine/ctx.ts';
+import { counterBlast, discard, energyBlast, retireSelf, soulBlast } from '#engine/costs.ts';
 import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
-import type { Flow } from '#engine/questions.ts';
-import {
-  alsoRegardedAs,
-  attacking,
-  otherName,
-  perform,
-  rodeOn,
-  sameName,
-  searchDeckOr,
-  vanguardPlaced,
-} from '../phrases.ts';
+import { attacking, otherName, perform, sameName, vanguardPlaced } from '../phrases.ts';
 
 /** "When your vanguard's attack hits", which may have to be a particular one. */
 const vanguardHits = (where: Where, vanguard: Filter = {}): When =>
@@ -34,10 +23,6 @@ const fullStage = (c: Query): boolean => c.distinct(c.units(EARNEST), 'name') >=
 /** Cards in the drop zone with "Earnescorrect" in a card name different from this one's. */
 const otherFollowers = (c: Query, filter: Filter): number[] =>
   c.drop({ ...EARNEST, ...filter, where: otherName(c) });
-
-/** The smaller Clarissas look for a partner among seven cards. */
-const scout = (c: Ctx, maxGrade: number): Flow<number[]> =>
-  c.dig({ look: 7, filter: { ...EARNEST, maxGrade }, into: 'hand', others: 'bottomShuffled' });
 
 /** Clarissa: fill the stage with different Earnescorrect members, then sing to three opponents at once. */
 export default defineCards({
@@ -66,20 +51,6 @@ export default defineCards({
   'D-LBT01/033': [
     auto(vanguardHits('RC', LEADER), { cost: [counterBlast(1), discard(1)] }, (c) => void c.stand(c.self)),
   ],
-  // Accurate Interval, Clarissa
-  'D-LBT01/036': [
-    auto(rodeOn({ name: 'Serious Challenger, Clarissa' }), { cost: [soulBlast(1)] }, (c) => scout(c, 2)),
-    cont('VC', (c) => {
-      if (c.myTurn && !c.rears().length) c.give(c.self, { power: 5000 });
-    }),
-  ],
-  // Serious Challenger, Clarissa
-  'D-LBT01/090': [
-    auto(rodeOn({ name: 'Dignified Will, Clarissa' }), (c) => scout(c, 1)),
-    cont('VC', (c) => {
-      if (c.myTurn && !c.rears().length) c.give(c.self, { power: 5000 });
-    }),
-  ],
   // Dreaming of an Encounter, Hester
   'D-LBT04/049': [
     act('RC', { cost: [counterBlast(1), retireSelf()] }, function* (c) {
@@ -92,22 +63,6 @@ export default defineCards({
       c.toHand(taken);
       c.shuffle();
       if (twins) c.counterCharge(1);
-    }),
-  ],
-  // Holy Egg Festival Praxis Committee Chief, Clarissa
-  'D-SS05/010': [
-    ...alsoRegardedAs('Earnescorrect Leader, Clarissa', 0),
-    act(
-      'VC',
-      {
-        cost: [either([discard(1, { ...CLARISSA, grade: 3 })], [onlyIf((c) => c.personaRode, soulBlast(1))])],
-        limit: 'turn',
-      },
-      (c) => searchDeckOr(c, ['drop'], AIM, 'hand'),
-    ),
-    auto(when.hits('VC'), { limit: 'turn' }, (c) => {
-      c.draw(2);
-      c.give(c.rears(EARNEST), { power: 5000 }, 'turn');
     }),
   ],
   // Earnescorrect Follower, Piresso

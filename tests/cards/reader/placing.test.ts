@@ -21,6 +21,14 @@ test('the grade of the card that went into the soul decides what the unit gets',
   ]);
 });
 
+test('a card that only says how much a unit gets is asked for as just that: Servant Falcracia', () => {
+  const [FALCRACIA, BURNER] = ['DZ-SS01/Re08', 'D-BT10/041'];
+  const me = { V: G3, FL: FALCRACIA, drop: [BURNER, BURNER] };
+  const t = scenario({ phase: 'battle', me, opp: { V: G3, hand: 1 } }).attack('FL', 'V');
+  expect(t.expect('cards').prompt).toBe('Choose up to one card');
+  expect(t.pick(BURNER).me.power('FL')).toBe(20_000);
+});
+
 test('attacks of low grades cannot hit a unit that says so', () => {
   // Aurora Battle Princess, Derii Violet, with a card of the opponent in the Prison
   const damageFrom = (attacker: string): number => {

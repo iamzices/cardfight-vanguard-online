@@ -164,7 +164,12 @@
   background: var(--void);
   color: var(--pick);
   font-size: max(10px, 12.5cqw);
-  white-space: nowrap;
+  /* A long one takes two lines rather than reach over the next circle. */
+  width: max-content;
+  max-width: 136cqw;
+  line-height: 1.15;
+  text-align: center;
+  white-space: pre-line;
   box-shadow:
     0 0 0 1px var(--pick),
     0 0 10px color-mix(in srgb, var(--pick) 60%, transparent);

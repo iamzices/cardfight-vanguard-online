@@ -1,4 +1,5 @@
 /** Describing cards, and telling whether one of them is meant. */
+import { servesAsArms } from './beside.ts';
 import type { Game } from './game.ts';
 import { circleOf, type Flag, isBlank } from './state.ts';
 import { type Circle, isFront, isInName, isOfRace, type OrderKind, type TriggerKind } from './types.ts';
@@ -61,12 +62,22 @@ const CRIMSON_MOON = 'crimson moon';
 const hasTag = (g: Game, uid: number, tag: string, self: number): boolean => {
   const { tags, text } = g.def(uid);
   if (tags?.includes(tag)) return tag !== 'regalis piece' || !g.has(uid, 'losesRegalis');
+  if (tag === 'arms' && servesAsArms(g, uid)) return true;
   if (!text.some((entry) => /regarded as a|you may search or choose this card/.test(entry))) return false;
   return g.values(uid).tags.includes(tag) || (tag === CRIMSON_MOON && isMoonlit(g, uid, self));
 };
 /** "While this card is revealed by a Crimson Moon card's ability, it is regarded as a Crimson Moon card." */
 const isMoonlit = (g: Game, uid: number, self: number): boolean =>
   g.has(uid, 'moonlit') && self > 0 && !!g.def(self).tags?.includes(CRIMSON_MOON);
+
+/** The same for races: a card can have another one than it prints. */
+const isOf = (g: Game, uid: number, race: string): boolean => {
+  const def = g.def(uid);
+  if (isOfRace(def, race)) return true;
+  return (
+    def.text.some((entry) => entry.includes('as an additional race')) && g.values(uid).races.includes(race)
+  );
+};
 
 /** What an ability of `self` may take a card's grade for: its own, and for one of its vanguard perhaps another one. */
 export function gradesFor(g: Game, uid: number, self: number): number[] {
@@ -90,11 +101,16 @@ export function matchesFilter(g: Game, uid: number, f: Filter, self: number): bo
       grade <= (f.maxGrade ?? grade);
     if (!gradesFor(g, uid, self).some(fits)) return false;
   }
-  if (f.unit !== undefined && (def.kind === 'unit' || g.has(uid, 'foundAsUnit')) !== f.unit) return false;
+  const asArms = servesAsArms(g, uid);
+  if (f.unit !== undefined) {
+    const onField = (card.zone === 'circle' && g.isUnit(uid)) || card.zone === 'gc';
+    const isUnit = (def.kind === 'unit' && !asArms) || onField || g.has(uid, 'foundAsUnit');
+    if (isUnit !== f.unit) return false;
+  }
   // A few cards have trigger units, or themselves as an order, regarded as normal units.
   const countsAsNormal = g.has(uid, 'countsAsNormal');
   const trigger = countsAsNormal ? undefined : def.trigger;
-  const isNormal = countsAsNormal || (def.kind === 'unit' && !trigger && !def.token);
+  const isNormal = countsAsNormal || (def.kind === 'unit' && !asArms && !trigger && !def.token);
   if (f.normal !== undefined && isNormal !== f.normal) return false;
   if (f.trigger !== undefined) {
     if (typeof f.trigger === 'boolean') {
@@ -104,10 +120,11 @@ export function matchesFilter(g: Game, uid: number, f: Filter, self: number): bo
   if (f.order !== undefined) {
     const order =
       def.order ?? (g.card(uid).zone === 'order' && g.has(uid, 'countsAsSetOrder') ? 'set' : null);
-    if (typeof f.order === 'boolean' ? (order !== null) !== f.order : order !== f.order) return false;
+    if (typeof f.order === 'boolean' ? (order !== null || asArms) !== f.order : order !== f.order)
+      return false;
   }
   if (f.tag !== undefined && !hasTag(g, uid, f.tag, self)) return false;
-  if (f.race !== undefined && !list(f.race).some((race) => isOfRace(def, race))) return false;
+  if (f.race !== undefined && !list(f.race).some((race) => isOf(g, uid, race))) return false;
   if (f.clan !== undefined) {
     const clan = g.clan(uid);
     if (!clan || !list(f.clan).includes(clan)) return false;

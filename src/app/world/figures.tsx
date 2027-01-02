@@ -36,6 +36,59 @@ const rib = (a: number): string => {
 };
 const ray = (a: number, i: number): string => `M${at(a, i % 2 ? 77 : 68)}L${at(a, RIM)}`;
 const bow = (a: number): string => `M100 100A43 43 0 1 1 ${at(a, RIM)}A43 43 0 1 1 100 100`;
+/** One of four arcs that meet between its ends and the next. */
+const lobe = (a: number): string => `A47.4 47.4 0 0 1 ${at(a + 45, 66)}`;
+/** The feathers of an arrow. */
+const feather = (a: number): string => `M${at(a - 2, 88.5)}L${at(a + 1.5, 92)} ${at(a - 2, 95.5)}`;
+/** Signs made of straight cuts: degrees aside of the middle, and how far outside of the rim's. */
+const RUNES = [
+  [
+    [-1, -4, -1, 4, 1.8, 2.2],
+    [-1, 0, 1.8, -1.8],
+  ],
+  [[-1.4, -4, -1.4, 4, 1.4, 2, -1.4, 0, 1.6, -4]],
+  [
+    [0, -4, 0, 4],
+    [-2, 1.4, 0, 4, 2, 1.4],
+  ],
+  [
+    [0, -4, 0, 4],
+    [-2, 4, 0, 0.6, 2, 4],
+  ],
+  [
+    [-1.8, -4, -1.8, 4, 1.8, 0, 1.8, 4],
+    [1.8, 0, 1.8, -4],
+  ],
+  [[-1.8, -4, 1.8, 1, 0, 4, -1.8, 1, 1.8, -4]],
+  [
+    [0, -4, 0, 4],
+    [-1.7, 1.6, 1.7, -1.6],
+  ],
+  [
+    [-1.8, 4, 1.8, -4],
+    [-1.8, -4, 1.8, 4],
+  ],
+];
+const rune = (a: number, i: number): string =>
+  RUNES[i % RUNES.length]!.map(
+    (cut) => `M${cut.map((n, j) => (j % 2 ? '' : `${at(a + n, 92 + cut[j + 1]!)} `)).join('')}`,
+  ).join('');
+/** A soul on its way, with its tail behind it. */
+const soul = (a: number): string =>
+  `M${at(a - 5, 94.8)}Q${at(a, 97)} ${at(a + 3.1, 94)}A2.4 2.4 0 0 0 ${at(a + 2.2, 89.5)}Q${at(a - 1, 89.4)} ${at(a - 5, 94.8)}Z`;
+/** What a guitar is played with. */
+const pick = (a: number): string => `M${at(a - 2.3, 95)}L${at(a + 2.3, 95)} ${at(a, 89.3)}Z`;
+/** A star of any number of points, by the distances of these and of the corners between them. */
+const star = (points: number, outer: number, inner: number, turn = 0): string =>
+  `M${around(points, (a) => `${at(a + turn, outer)} ${at(a + turn + 180 / points, inner)} `)}Z`;
+const blade = (a: number): string => `M${at(a - 4.6, 87.6)}L${at(a + 3.6, 96.4)} ${at(a + 2.6, 87.6)}Z`;
+const turning = (a: number): string => `M100 100A43 43 0 0 1 ${at(a, RIM)}`;
+const slash = (a: number): string => `M${at(a - 2.6, 88)}L${at(a + 2.6, 96)}`;
+/** One side of a butterfly. `s` is -1 for the other one. */
+const wing = (s: number): string => {
+  const x = (n: number): number => 100 + s * n;
+  return `M${x(2)} 88C${x(12)} 50 ${x(56)} 30 ${x(73)} 54.5C${x(80)} 82 ${x(42)} 104 ${x(3)} 104C${x(42)} 108 ${x(60)} 130 ${x(50)} 152C${x(38)} 168 ${x(8)} 150 ${x(2)} 118`;
+};
 /** Lines across the whole circle, both ways. */
 const GRID = Array.from({ length: 9 }, (_, i) => {
   const from = 17.2 * (i - 4);
@@ -111,6 +164,73 @@ export const FIGURES: Record<Nation | 'any', ReactNode> = {
     <>
       <circle cx="100" cy="100" r="92" strokeWidth="4" strokeLinecap="round" strokeDasharray="0 12.043" />
       <Line d={around(8, (a) => bow(a + 22.5))} width={1.1} opacity={0.8} />
+    </>
+  ),
+  // The guard of a sword.
+  'touken-ranbu': (
+    <>
+      <Line d={around(48, feather)} width={1.1} />
+      <Line d={`M${at(-45, 66)}${around(4, lobe)}Z`} />
+      <Line d={around(4, (a) => leaf(a + 45, 63, RIM, 15))} width={1.1} opacity={0.7} />
+      <Inner />
+    </>
+  ),
+  // Three triangles, in a ring of runes.
+  'record-of-ragnarok': (
+    <>
+      <Line d={around(24, rune)} width={1.2} />
+      <Line d={[0, 40, 80].map((turn) => polygon(3, RIM, turn)).join('')} width={1.2} opacity={0.8} />
+      <Inner />
+    </>
+  ),
+  // A star in one line, in a ring of souls.
+  'shaman-king': (
+    <>
+      <Solid d={around(24, soul)} />
+      <Line d={`M${[0, 144, 288, 72, 216].map((a) => at(a, RIM)).join('L')}Z`} />
+      <Line d={polygon(5, RIM)} width={0.9} opacity={0.6} />
+      <Inner />
+    </>
+  ),
+  // Two stars, in a ring of picks.
+  'bang-dream': (
+    <>
+      <Solid d={around(30, pick)} />
+      <Line d={star(5, RIM, 50)} />
+      <Line d={star(5, 74, 43)} width={0.9} opacity={0.6} />
+      <Inner />
+    </>
+  ),
+  // A bang, in a ring of printed dots.
+  corocoro: (
+    <>
+      <circle cx="100" cy="100" r="89.6" strokeWidth="3.2" strokeLinecap="round" strokeDasharray="0 11.73" />
+      <circle
+        cx="100"
+        cy="100"
+        r="94.8"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeDasharray="0 12.409"
+        strokeDashoffset="6.205"
+      />
+      <Line d={star(8, RIM, 64) + star(8, 76, 66, 22.5)} />
+      <Inner />
+    </>
+  ),
+  // A whirl, in a ring of blades.
+  buddyfight: (
+    <>
+      <Solid d={around(24, blade)} />
+      <Line d={around(12, turning)} width={1.2} opacity={0.8} />
+      <Inner />
+    </>
+  ),
+  // A butterfly, in a ring of slashes.
+  'persona-series': (
+    <>
+      <Line d={around(40, slash)} width={2.2} />
+      <Line d={wing(1) + wing(-1)} />
     </>
   ),
 };

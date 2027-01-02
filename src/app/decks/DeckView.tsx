@@ -13,7 +13,7 @@ import { DeckFigures } from './DeckFigures.tsx';
 import { DeckTraits } from './DeckTraits.tsx';
 import styles from './DeckView.module.css';
 import { RideLine } from './RideLine.tsx';
-import { statsOf } from './stats.ts';
+import { PARTNER_PLACE, partnerTitle, rideCard, rideCards, statsOf } from './stats.ts';
 
 interface DeckViewProps {
   deck: Deck;
@@ -29,11 +29,15 @@ interface DeckViewProps {
 export function DeckView({ deck, title, actions, note }: DeckViewProps) {
   const [open, setOpen] = useState<string | null>(null);
   const stats = statsOf(deck);
-  const ride = deck.ride.flatMap((id) => findCard(id) ?? []).map((card) => ({ card, n: 1 }));
-  const groups = [
-    ...(ride.length ? [{ key: 'ride', title: 'Ride deck', n: ride.length, entries: ride }] : []),
-    ...stats.groups,
-  ];
+  const partner = rideCard(deck, PARTNER_PLACE);
+  // There is one of each in a ride deck, which goes without saying.
+  const inRide = [
+    { key: 'ride', title: 'Ride deck', cards: rideCards(deck) },
+    { key: 'partner', title: partnerTitle(deck) ?? 'Ride deck', cards: partner ? [partner] : [] },
+  ].flatMap(({ key, title, cards }) =>
+    cards.length ? { key, title, n: cards.length, entries: cards.map((card) => ({ card, n: null })) } : [],
+  );
+  const groups = [...inRide, ...stats.groups];
   const order = [...new Set(groups.flatMap((g) => g.entries.map((e) => e.card.id)))];
   const step = (by: 1 | -1): void =>
     setOpen((id) => (id ? order[(order.indexOf(id) + by + order.length) % order.length]! : null));
@@ -107,7 +111,7 @@ export function DeckView({ deck, title, actions, note }: DeckViewProps) {
                     </span>
                     <span className={styles.shelf} />
                     <span className={styles.name}>
-                      {key !== 'ride' && <b>{times(copies)}</b>} <BrokenName name={card.name} />
+                      {copies !== null && <b>{times(copies)}</b>} <BrokenName name={card.name} />
                     </span>
                   </button>
                 </li>

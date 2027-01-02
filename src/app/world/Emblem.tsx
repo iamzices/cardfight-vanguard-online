@@ -1,11 +1,18 @@
 import type { Nation } from '#engine/types.ts';
 import any from './emblems/any.svg';
+import bangDream from './emblems/bang-dream.svg';
 import brandtGate from './emblems/brandt-gate.svg';
+import buddyfight from './emblems/buddyfight.svg';
+import corocoro from './emblems/corocoro.svg';
 import darkStates from './emblems/dark-states.svg?inline';
 import dragonEmpire from './emblems/dragon-empire.svg';
 import keterSanctuary from './emblems/keter-sanctuary.svg';
 import lyricalMonasterio from './emblems/lyrical-monasterio.svg';
+import personaSeries from './emblems/persona-series.svg';
+import recordOfRagnarok from './emblems/record-of-ragnarok.svg';
+import shamanKing from './emblems/shaman-king.svg';
 import stoicheia from './emblems/stoicheia.svg';
+import toukenRanbu from './emblems/touken-ranbu.svg';
 
 const EMBLEMS: Record<Nation, string> = {
   'dragon-empire': dragonEmpire,
@@ -14,6 +21,13 @@ const EMBLEMS: Record<Nation, string> = {
   'keter-sanctuary': keterSanctuary,
   stoicheia,
   'lyrical-monasterio': lyricalMonasterio,
+  'touken-ranbu': toukenRanbu,
+  'record-of-ragnarok': recordOfRagnarok,
+  'shaman-king': shamanKing,
+  'bang-dream': bangDream,
+  corocoro,
+  buddyfight,
+  'persona-series': personaSeries,
 };
 
 interface EmblemProps {

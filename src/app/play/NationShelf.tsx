@@ -6,13 +6,14 @@ import { Page } from '../page/Page.tsx';
 import { beginnerDeck, type Deck, isOwn, useOwnDecks } from '../state/decks.ts';
 import { usePlayer } from '../state/player.ts';
 import { go, href } from '../state/router.ts';
+import { classes } from '../ui/classes.ts';
 import { useFirst } from '../ui/focus.ts';
 import { PlusIcon } from '../ui/icons.tsx';
 import { isCalm } from '../ui/motion.ts';
 import { Backdrop } from '../world/Backdrop.tsx';
 import { Emblem } from '../world/Emblem.tsx';
 import { NationBar } from '../world/NationBar.tsx';
-import { NATION_INFO } from '../world/nations.ts';
+import { isCrossover, NATION_INFO } from '../world/nations.ts';
 import { Ring } from '../world/Ring.tsx';
 import { DeckSheet } from './DeckSheet.tsx';
 import styles from './NationShelf.module.css';
@@ -74,7 +75,7 @@ export function NationShelf({ nation }: { nation: Nation }) {
         {NATIONS.map((other, i) => (
           <a
             key={other}
-            className={styles.nation}
+            className={classes(styles.nation, isCrossover(other) && styles.crossover)}
             style={nth(i)}
             data-nation={other}
             href={href({ screen: 'play', nation: other })}

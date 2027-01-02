@@ -1,10 +1,7 @@
 import { act, auto, defineCards, play, when } from '#engine/abilities.ts';
-import { counterBlast, custom, energyBlast, moveSelf, retireSelf, soulBlast } from '#engine/costs.ts';
-import type { Filter } from '#engine/filter.ts';
-import { anyOf, byVanguard, moveFrom, notRegalis, sameName } from '../phrases.ts';
+import { counterBlast, custom, energyBlast, retireSelf, soulBlast } from '#engine/costs.ts';
+import { byVanguard, moveFrom, sameName } from '../phrases.ts';
 import { SET_ORDER } from './common.ts';
-
-const BLITZ: Filter = { order: 'blitz' };
 
 /** Single cards of Brandt Gate: too few of a line for a file of their own, or of no line at all. */
 export default defineCards({
@@ -50,23 +47,6 @@ export default defineCards({
             yield* c.choose(c.oppDrop({ unit: true }), { n: 2, by: 'opp', intent: 'lose', verb: 'Imprison' }),
           );
       }),
-    ],
-  },
-  // Lady Fencer of Bipolar Nebula
-  'D-BT11/FFR09': {
-    partly: true,
-    abilities: [
-      auto(
-        when.attackEnds('RC', (e, c) =>
-          e.targets.some((uid) => c.is(uid, { where: (u) => c.card(u).circle === 'V' })),
-        ),
-        { text: 2, cost: [counterBlast(1), moveSelf('bind')] },
-        (c) => {
-          const wanted = c.drop(BLITZ).length ? anyOf(c, BLITZ, SET_ORDER) : BLITZ;
-          const where = (uid: number): boolean => c.is(uid, wanted) && notRegalis(c)(uid);
-          return c.search({ filter: { minGrade: 2, where }, into: 'hand' });
-        },
-      ),
     ],
   },
   // Assemblead Dragon

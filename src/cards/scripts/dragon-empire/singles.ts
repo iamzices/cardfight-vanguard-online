@@ -164,6 +164,20 @@ export default defineCards({
       ),
     },
   },
+  // The Quintessential Quintuplets, Ichika Nakano
+  'DZ-BT02/EX01': {
+    partly: true,
+    abilities: [
+      auto(when.attacksVanguard('VC'), { text: 3, cost: [counterBlast(1)] }, function* (c) {
+        const unit = yield* c.chooseOne(c.oppRears(), { intent: 'harm', verb: 'Retire' });
+        const power = unit === null ? 0 : c.power(unit);
+        const retired = unit !== null && c.retire(unit).length > 0;
+        const other = yield* c.choose(c.rears({ race: 'Quintuplet' }), { intent: 'help' });
+        // The card names no end, so that it lasts for the whole fight (11.3.1.2).
+        c.give([...other, c.self], { power: retired ? power : 10_000 }, 'fight');
+      }),
+    ],
+  },
   // Fiery Immolation Dragon, Kotihblaze
   'DZ-BT03/002': {
     partly: true,

@@ -1,32 +1,41 @@
 /** What the effect of a card can do: ask its players, move cards, change numbers. */
 import type { Cost } from './abilities.ts';
+import { changeCards } from './become.ts';
 import { arm, attach, dLegion } from './beside.ts';
 import type { Successor, Values } from './board.ts';
-import { applyTrigger, checkDamage, heal } from './checks.ts';
+import { type CallCost, callCostOf, canPayFor, payCallCost } from './callCost.ts';
+import { applyTrigger, checkDamage, giveByTrigger, heal } from './checks.ts';
 import type { Filter } from './filter.ts';
 import type { Game } from './game.ts';
+import { chooseCompany, chooseGuarded } from './guarding.ts';
+import { clearMusic } from './music.ts';
 import { canPlayOrder, playOrder } from './orders.ts';
-import { agreeToUse, payAll, payable } from './paying.ts';
+import { agreeToUse, costLabel, payAll, payable, pricesOf } from './paying.ts';
 import { type Distinct, Query } from './query.ts';
-import { agree, ask, type Flow, type Intent, type Source, type Verb } from './questions.ts';
+import { agree, ask, type DecisionOf, type Flow, type Intent, type Source, type Verb } from './questions.ts';
 import { personaRide, rideCard } from './rides.ts';
-import type {
-  AbilityRef,
-  Cause,
-  Counter,
-  Discount,
-  EventOf,
-  EventType,
-  Flag,
-  GameEvent,
-  OrderedAttack,
-  RuleChange,
-  Saving,
-  Stats,
+import { nextInt } from './rng.ts';
+import {
+  type AbilityRef,
+  BUDDY_GAUGE,
+  BUDDY_SOUL,
+  type CardState,
+  type Cause,
+  type Counter,
+  type Discount,
+  type EventOf,
+  type EventType,
+  type Flag,
+  type GameEvent,
+  type OrderedAttack,
+  type RuleChange,
+  type Saving,
+  type Stats,
 } from './state.ts';
 import { printedAbilities } from './text.ts';
 import {
   type Circle,
+  canGuard,
   isFront,
   other,
   type Phase,
@@ -34,6 +43,7 @@ import {
   type RearCircle,
   type Side,
   type Until,
+  type Zone,
 } from './types.ts';
 import { leastValuable } from './worth.ts';
 
@@ -50,9 +60,13 @@ export interface ChooseOptions {
   verb?: Verb;
   /** "… for each": the effect grows with every card chosen. */
   each?: true;
-  prompt?: string;
+  /** The question, or how to put it about "a card" or "up to 2 cards". */
+  prompt?: string | ((cards: string) => string);
   distinct?: Distinct;
-  /** Whether two cards suit each other, where the text says more than what each has to be. Two are the most, then. */
+  /**
+   * Whether two cards suit each other, where the text says more than what each has to be. Two are the most, then, unless
+   * there may be up to `n`.
+   */
   together?: (a: number, b: number) => boolean;
   /**
    * What a card counts for, and what the chosen ones have to come to: "with the sum of their grades being 3 or
@@ -65,6 +79,8 @@ export interface ChooseOptions {
   by?: 'me' | 'opp';
   /** More cards to show alongside, such as the others looked at. */
   among?: number[];
+  /** A sensible choice to offer up front, where the rules know better than the intent. */
+  suggest?: number[];
 }
 
 export interface CallOptions {
@@ -78,6 +94,8 @@ export interface CallOptions {
   rest?: boolean;
   /** "… that unit's [AUTO] abilities do not activate from that call". */
   quiet?: boolean;
+  /** "Your opponent's cards' [AUTO] abilities do not activate from this call", or those of none of your cards. */
+  quietFor?: 'me' | 'opp';
   /** Bonus the called units get, with its duration. */
   give?: Stats;
   until?: Until;
@@ -87,6 +105,10 @@ export interface CallOptions {
   anyway?: boolean;
   /** What the units have from the moment that they are placed. */
   flags?: Flag[];
+  /** "… without paying its [Call Cost]". */
+  costless?: boolean;
+  /** "… on top of this unit": that unit becomes its Buddy Soul. */
+  onTopOf?: number;
 }
 
 type Destination = 'hand' | 'call' | 'ride' | 'soul' | 'drop';
@@ -136,6 +158,8 @@ export class Ctx extends Query {
   savings: Partial<Record<Saving, number>> | null = null;
   /** Whether a cost is being paid right now. What is chosen for that is not chosen by the effect. */
   paying = false;
+  /** Whether the effect shuffles the deck, if only once it has done everything else. */
+  shuffles = false;
   /** Cards used to pay the cost, for effects that refer to them. */
   readonly paid: Record<PaidKind, number[]> = {
     discard: [],
@@ -171,10 +195,6 @@ export class Ctx extends Query {
     this.targets = targets;
   }
 
-  /** What an over trigger's additional effect gives is a trigger effect as well (11.10.4). */
-  private get nature(): { trigger?: true } {
-    return this.g.ability(this.ref)?.kind === 'over' ? { trigger: true } : {};
-  }
   /** The same ability seen from the other side, for "your opponent may [COST]…". */
   asOpponent(): Ctx {
     const { ref, self: uid, opp: side, life, master, ofVanguard } = this;
@@ -192,8 +212,13 @@ export class Ctx extends Query {
   }
   private isStuck(uid: number): boolean {
     const { zone, side } = this.g.card(uid);
+    if (zone === 'soul') return this.g.has(uid, 'staysInSoul');
     if (zone !== 'bind') return false;
     return this.g.has(uid, 'staysBound') || (side !== this.master && this.g.has(uid, 'safeInBind'));
+  }
+  /** Those of these cards that can leave the place where they are, for costs that take some from there. */
+  movable(uids: number[]): number[] {
+    return uids.filter((u) => !this.isStuck(u));
   }
   /** The cards an effect acts on, without those that are no longer what the ability spoke of. */
   private within(uids: number | number[]): number[] {
@@ -202,7 +227,7 @@ export class Ctx extends Query {
       (u) =>
         !this.lost.includes(u) &&
         // An ability that belongs to a player has no card, which makes its own number 0.
-        (u === 0 || this.g.card(u).side === this.master || !this.g.has(u, 'immune')) &&
+        (u === 0 || this.g.isOpenTo(u, this.self, this.master)) &&
         !this.isStuck(u),
     );
   }
@@ -225,9 +250,11 @@ export class Ctx extends Query {
   }
   /** Whether the ability at work is printed as a [Fantôme Skill]. */
   get isFantomeSkill(): boolean {
-    const { def, text } = this.source;
-    const printed = text === null ? undefined : printedAbilities(this.g.db.def(def))[text - 1];
-    return printed?.startsWith('[Fantôme Skill]') ?? false;
+    return this.isSkill(this.ref, 'Fantôme Skill');
+  }
+  /** Whether the ability at work is printed on an Impact order of Buddyfight. */
+  get isOfImpact(): boolean {
+    return this.g.db.def(this.ref.def).tags?.includes('impact') ?? false;
   }
 
   /** Remembers a flow until it is started, so that a missing `yield*` is caught. */
@@ -239,6 +266,16 @@ export class Ctx extends Query {
       unstarted.delete(run);
       return yield* run();
     })();
+  }
+  /** Notes what may change here while an effect is carried out, for one that is carried out again. */
+  remember(): () => void {
+    const { lost, paying, savings, valuesPaid } = this;
+    const paid = structuredClone(this.paid);
+    return () => {
+      Object.assign(this, { lost, paying, savings, valuesPaid });
+      Object.assign(this.paid, structuredClone(paid));
+      this.unstarted.clear();
+    };
   }
   /** Called by the engine once the ability has finished. */
   assertFinished(): void {
@@ -254,12 +291,9 @@ export class Ctx extends Query {
   }
   private *chooseFlow(from: number[], o: ChooseOptions): Flow<number[]> {
     const side = o.by === 'opp' ? this.opp : this.me;
-    const open = [...new Set(from)].filter((u) => {
-      const card = this.g.card(u);
-      return (
-        !this.isStuck(u) && !(card.zone === 'circle' && card.side !== this.me && this.g.has(u, 'resist'))
-      );
-    });
+    const open = [...new Set(from)].filter(
+      (u) => !this.isStuck(u) && !(this.g.card(u).side !== this.me && this.g.resists(u)),
+    );
     const { pool, apart, limit } = this.combinable(open, o);
     const max = o.any ? limit : Math.min(o.n ?? 1, limit);
     const { worth } = o;
@@ -287,6 +321,9 @@ export class Ctx extends Query {
       }, cards);
     };
     if (max === 0) return [];
+    // Only units become stronger. What helps other cards is on the button.
+    const isStronger = o.intent !== 'help' || pool.some((u) => this.card(u).zone === 'circle');
+    const { prompt = DEFAULT_PROMPT[isStronger ? o.intent : 'arrange'] } = o;
     let picked = pool;
     if (min < max || max < pool.length) {
       const answer = yield* ask<'cards'>({
@@ -294,14 +331,14 @@ export class Ctx extends Query {
         source: this.source,
         body: {
           kind: 'cards',
-          prompt: o.prompt ?? DEFAULT_PROMPT[o.intent](max, min),
+          prompt: typeof prompt === 'string' ? prompt : prompt(range(max, min), o.verb),
           intent: o.intent,
           verb: o.verb ?? DEFAULT_VERB[o.intent],
           from: pool,
           among: o.among?.filter((u) => !pool.includes(u)) ?? [],
           min,
           max,
-          suggest: suggest(),
+          suggest: o.suggest ?? suggest(),
           ...(max > 1 && apart.length > 0 && { apart }),
           ...(uneven && {
             worth: { ...uneven, of: Object.fromEntries(pool.map((u) => [u, uneven.of(u)])), need },
@@ -338,7 +375,7 @@ export class Ctx extends Query {
    */
   private combinable(
     open: number[],
-    { together, distinct, upTo }: ChooseOptions,
+    { together, distinct, upTo, n = 2 }: ChooseOptions,
   ): { pool: number[]; apart: [number, number][]; limit: number } {
     if (!together && !distinct) return { pool: open, apart: [], limit: open.length };
     const suited = new Set<number>();
@@ -354,7 +391,7 @@ export class Ctx extends Query {
     return {
       pool,
       apart: apart.filter((pair) => pair.every((u) => pool.includes(u))),
-      limit: Math.min(pool.length, suited.size ? 2 : 1),
+      limit: Math.min(pool.length, suited.size ? Math.max(2, upTo ? n : 2) : 1),
     };
   }
 
@@ -395,6 +432,7 @@ export class Ctx extends Query {
     options: string[],
     n: number | { min: number; max: number } = 1,
     by: 'me' | 'opp' = 'me',
+    about: Pick<DecisionOf<'option'>, 'offers' | 'searches'> = {},
   ): Flow<number[]> {
     const { source } = this;
     const side = by === 'opp' ? this.opp : this.me;
@@ -405,7 +443,7 @@ export class Ctx extends Query {
       const { picks } = yield* ask<'option'>({
         side,
         source,
-        body: { kind: 'option', prompt, options, min, max },
+        body: { kind: 'option', prompt, options, min, max, ...about },
         check: ({ picks: p }) =>
           new Set(p).size === p.length && p.every((i) => i in options) && p.length >= min && p.length <= max
             ? null
@@ -439,17 +477,34 @@ export class Ctx extends Query {
   }
   /** Whether this would put a card on a rear-guard circle: a unit that can be called, with a circle to go to. */
   canCall(uid: number, options: CallOptions = {}): boolean {
-    return this.isCallable(uid, options) && this.circlesFor(uid, this.me, options).length > 0;
-  }
-  private isCallable(uid: number, o: CallOptions): boolean {
+    const price = options.costless ? null : callCostOf(this.g, uid, this.me);
     return (
-      (o.asUnit || this.isUnit(uid)) &&
-      (o.anyway || !(this.g.has(uid, 'cannotBeCalled') || this.g.has(uid, 'cannotBeCalledToRear'))) &&
-      !(this.card(uid).zone === 'drop' && this.turn('noCallsFromDrop'))
+      this.isCallable(uid, options) &&
+      (!price || canPayFor(price)) &&
+      this.circlesFor(uid, this.me, options, [], price?.onto ?? null).length > 0
     );
   }
-  /** Where a card can be called to, if others that are called with it go to those that are `taken`. */
-  private circlesFor(uid: number, side: Side, o: CallOptions, taken: RearCircle[] = []): RearCircle[] {
+  private isCallable(uid: number, o: CallOptions): boolean {
+    const { noCallFromDrop } = this.g.rules(this.me);
+    return (
+      (o.asUnit || this.isUnit(uid)) &&
+      (o.anyway || (this.g.mayCall(uid) && !this.g.has(uid, 'cannotBeCalledToRear'))) &&
+      this.g.mayCallToRear(uid) &&
+      !(this.card(uid).zone === 'drop' && noCallFromDrop.some((kind) => this.is(uid, kind)))
+    );
+  }
+  /**
+   * Where a card can be called to, if others that are called with it go to those that are `taken`, and if it has to be put
+   * on top of one of the units `onto`.
+   */
+  private circlesFor(
+    uid: number,
+    side: Side,
+    o: CallOptions,
+    taken: RearCircle[],
+    onto: number[] | null,
+  ): RearCircle[] {
+    const below = o.onTopOf === undefined ? onto : [o.onTopOf];
     return REAR_CIRCLES.filter(
       (c) =>
         !taken.includes(c) &&
@@ -457,57 +512,88 @@ export class Ctx extends Query {
         (!Array.isArray(o.to) || o.to.includes(c)) &&
         (o.to !== 'front' || isFront(c)) &&
         (o.to !== 'back' || !isFront(c)) &&
-        (!o.open || this.g.unitAt(side, c) === null) &&
+        (!o.open || this.g.s.players[side].circles[c] === null) &&
+        (!below || below.includes(this.g.unitAt(side, c) ?? 0)) &&
         (!o.differentRows || taken.every((t) => isFront(t) !== isFront(c))),
     );
   }
   private *callFlow(chosen: number[], o: CallOptions & { by?: 'me' | 'opp' }): Flow<number[]> {
     const side = o.by === 'opp' ? this.opp : this.me;
-    // A unit that cannot be called stays where it is.
-    const uids = chosen.filter((u) => this.isCallable(u, o));
+    // A unit that cannot be called stays where it is, and some go to another zone instead of a circle.
+    const uids: number[] = [];
+    for (const u of chosen.filter((x) => this.isCallable(x, o))) {
+      const into = this.g.calledInto(u, this.cause);
+      if (into) this.g.move([u], into, { by: this.cause });
+      else uids.push(u);
+    }
     // An order that would move to a circle goes to the drop zone instead (4.4.3).
     const orders = o.asUnit ? [] : chosen.filter((u) => !this.isUnit(u) && this.card(u).zone !== 'drop');
     this.toHand(orders.filter((u) => this.g.has(u, 'foundAsUnit')));
     this.toDrop(orders.filter((u) => !this.g.has(u, 'foundAsUnit')));
-    const plan: { uid: number; circle: RearCircle }[] = [];
+    const plan: { uid: number; circle: RearCircle; onTop: boolean; paidFrom?: Zone }[] = [];
     for (const uid of uids) {
       const taken = plan.map((p) => p.circle);
-      const circles = this.circlesFor(uid, side, o, taken).filter(
+      const price = o.costless ? null : callCostOf(this.g, uid, side);
+      const payable = !price || canPayFor(price);
+      const circles = this.circlesFor(uid, side, o, taken, price?.onto ?? null).filter(
         // The centre column has a single rear-guard circle, so a pair never fits there.
         (c) => !o.sameColumn || uids.length < 2 || (c !== 'BC' && taken.every((t) => t[1] === c[1])),
       );
+      if (price && !(payable && circles.length && (yield* this.isPaidFor(price)))) {
+        // What is not paid for is not called, and goes to the drop zone (17.16.8.3).
+        this.g.drop([uid], this.cause);
+        continue;
+      }
       if (!circles.length) continue;
       let circle = circles[0]!;
       if (circles.length > 1) {
+        const growsFrom = this.g.rearsOf(side).filter((unit) => this.g.growsFrom(uid, unit));
         const answer = yield* ask<'circle'>({
           side,
           source: this.source,
-          body: { kind: 'circle', prompt: `Call ${this.name(uid)}`, card: uid, of: side, circles },
+          body: {
+            kind: 'circle',
+            prompt: `Call ${this.name(uid)}`,
+            card: uid,
+            of: side,
+            circles,
+            ...(growsFrom.length > 0 && { growsFrom }),
+          },
           check: ({ circle: c }) => (circles.includes(c) ? null : 'Choose one of the highlighted circles.'),
         });
         circle = answer.circle;
       }
-      plan.push({ uid, circle });
+      const paidFrom = price ? yield* payCallCost(this.g, price, this.cause, this.shuffles) : undefined;
+      const onTop = o.onTopOf !== undefined || !!price?.onto;
+      plan.push({ uid, circle, onTop, ...(paidFrom && { paidFrom }) });
     }
+    yield* clearMusic(
+      this.g,
+      side,
+      plan.map(({ circle }) => circle),
+    );
     // The units that make room leave together, and the cards called arrive together.
     const residents = new Map<number, Successor>();
-    const previous = plan.map(({ uid, circle }) => {
+    const previous = plan.map(({ uid, circle, onTop }) => {
       const resident = this.g.unitAt(side, circle);
-      if (resident === null || uids.includes(resident)) return undefined;
-      residents.set(resident, { uid, by: this.cause });
+      if (resident === null || uids.includes(resident) || this.g.growsFrom(uid, resident)) return undefined;
+      residents.set(resident, { uid, by: this.cause, onTop });
       return resident;
     });
-    const leaving = this.g.hold(() => this.g.retire([...residents.keys()], null, residents));
+    const leaving = this.g.makeWay(residents);
     const placed: GameEvent[] = [];
-    for (const [i, { uid, circle }] of plan.entries())
+    const called = plan.map((p) => p.uid);
+    for (const [i, { uid, circle, paidFrom }] of plan.entries())
       this.g.place(uid, side, circle, this.def(uid).token ? 'token' : 'effect', {
         rest: o.rest ?? false,
         by: this.cause,
         muted: o.quiet ?? false,
+        ...(o.quietFor && { mutedFor: this[o.quietFor] }),
         later: placed,
         ...(previous[i] !== undefined && { previous: previous[i] }),
+        ...(paidFrom && { paidFrom }),
+        ...(called.length > 1 && { together: called }),
       });
-    const called = plan.map((p) => p.uid);
     if (o.flags) this.flag(called, o.flags, o.until ?? 'turn');
     this.g.release([...placed, ...leaving]);
     if (o.give && called.length) this.give(called, o.give, o.until ?? 'turn');
@@ -515,6 +601,20 @@ export class Ctx extends Query {
   }
   private isUnit(uid: number): boolean {
     return this.def(uid).kind === 'unit';
+  }
+  /** Nobody has to pay for what the ability of another player calls (17.17.8.7 of the Japanese rules). */
+  private *isPaidFor({ c, cost }: CallCost): Flow<boolean> {
+    if (c.me === this.master) return true;
+    return yield* agree(
+      { side: c.me, source: c.source },
+      {
+        prompt: `Pay to call ${this.name(c.self)}?`,
+        unit: c.self,
+        options: ['Pay', 'Skip'],
+        cost: costLabel(c, cost),
+        prices: pricesOf(c, cost),
+      },
+    );
   }
   /**
    * Choose cards and call them in one step: `yield* c.callFrom(c.drop({ grade: 0 }))`. Orders can be chosen as well,
@@ -600,6 +700,13 @@ export class Ctx extends Query {
     for (const uid of boosters)
       this.g.emit({ type: 'boosted', uid, side: this.me, attacker: battle.attacker });
   }
+  /** "Change the unit being attacked to that unit", or with `besides`, "that attacking unit also battles …". */
+  redirect(uids: number | number[], { besides = false } = {}): void {
+    const { battle } = this.g.s;
+    if (!battle || battle.attackerLeft) return;
+    const targets = this.within(uids).filter((uid) => this.g.mayAttack(battle.attacker, uid));
+    if (targets.length) this.g.aimAt(targets, besides);
+  }
   /** "Arm it to your vanguard." Nothing happens if that vanguard cannot hold it. */
   arm(uids: number[]): number[] {
     return this.within(uids).filter((uid) => arm(this.g, this.me, uid, this.cause));
@@ -625,12 +732,21 @@ export class Ctx extends Query {
       yield* applyTrigger(this.g, this.me, uid, true);
     });
   }
-  /** "Play it without paying the cost." It counts towards the limit of orders like any other. */
-  playFree(uid: number): Flow {
-    return this.track(function* (): Flow {
-      if (canPlayOrder(this.g, this.me, uid, ['normal', 'blitz', 'set'], true))
-        yield* playOrder(this.g, this.me, uid, true);
+  /** Whether an effect can play this order, perhaps without paying the cost. */
+  canPlay(uid: number, free = false): boolean {
+    return canPlayOrder(this.g, this.me, uid, ['normal', 'blitz', 'set', 'trigger'], free);
+  }
+  /** "Play it." It counts towards the limit of orders like any other. Returns whether it could be played. */
+  play(uid: number, free = false): Flow<boolean> {
+    return this.track(function* (): Flow<boolean> {
+      if (!this.canPlay(uid, free)) return false;
+      yield* playOrder(this.g, this.me, uid, { free });
+      return true;
     });
+  }
+  /** "Play it without paying the cost." */
+  playFree(uid: number): Flow<boolean> {
+    return this.play(uid, true);
   }
   /**
    * "Choose one of its [ACT] abilities, and activate it without paying the cost." Which one is for the player to say if
@@ -659,6 +775,10 @@ export class Ctx extends Query {
       if (flow) yield* flow;
     });
   }
+  /** "Activate all of their original [AUTO] abilities." They wait until this ability is over, as they always do. */
+  activateAutos(uids: number[]): void {
+    for (const uid of this.within(uids)) this.g.activateAutos(uid);
+  }
   /** Uses what another card, or this one, keeps under a name, as if this unit had it. */
   borrow(def: string, key: string): Flow {
     return this.track(function* (): Flow {
@@ -671,14 +791,18 @@ export class Ctx extends Query {
       if (flow) yield* flow;
     });
   }
-  /** Creates a token order in your hand or order zone, such as a Persona Shield ticket. */
+  /** Creates a token order in your hand or order zone, such as a Persona Shield ticket, or gives you a crest. */
   create(def: string, zone: 'hand' | 'order' | 'crest'): number {
     const uid = this.g.createToken(def, this.me);
     this.g.move([uid], zone, { by: this.cause });
+    // It does not exist if it cannot be put there.
+    if (this.card(uid).zone === 'play') this.g.move([uid], 'removed');
+    if (zone === 'crest') changeCards(this.g, this.me, this.def(uid));
     return uid;
   }
   /** Creates tokens that never see a circle, but become gauges right away. */
   createGauges(def: string, n: number, name: string, of?: number): void {
+    if (!this.takesGauges(of)) return;
     const tokens = Array.from({ length: n }, () => this.g.createToken(def, this.me));
     this.g.move(tokens, 'gauge', {
       by: this.cause,
@@ -691,6 +815,7 @@ export class Ctx extends Query {
   /** "Search your deck for up to one …", then shuffle. Returns the cards taken. */
   search(options: SearchOptions): Flow<number[]> {
     return this.track(function* (): Flow<number[]> {
+      this.shuffles = true;
       const picked = yield* this.lookAndTake(this.look(this.deck().length), options);
       const taken = yield* this.deliver(picked, options);
       this.g.shuffle(this.me);
@@ -700,6 +825,7 @@ export class Ctx extends Query {
   /** "Look at the top N cards of your deck, choose up to one … from among them …". */
   dig(options: DigOptions): Flow<number[]> {
     return this.track(function* (): Flow<number[]> {
+      this.shuffles ||= options.others === 'shuffle';
       const seen = this.look(options.look);
       const picked = yield* this.lookAndTake(seen, options);
       const taken = yield* this.deliver(picked, options);
@@ -774,10 +900,14 @@ export class Ctx extends Query {
   top(n: number): number[] {
     return this.g.s.players[this.me].deck.slice(0, n);
   }
+  /** "A random card": one that chance takes out of cards nobody may look at. */
+  random(uids: number[]): number[] {
+    return uids.length ? [uids[nextInt(this.g.s.rng, uids.length)]!] : [];
+  }
   /** "Look at the top N cards of your deck." */
   look(n: number): number[] {
     this.count('looked');
-    return this.top(n);
+    return this.deck().slice(0, n);
   }
   /** Shows cards to both players. */
   reveal(uids: number | number[]): number[] {
@@ -792,6 +922,12 @@ export class Ctx extends Query {
     for (const uid of cards)
       this.g.emit({ type: 'revealed', uid, side: this.g.card(uid).owner, by: this.cause });
     return cards;
+  }
+  /** "Reveal cards from the top of your deck until you reveal …". All of them are, if there is none. */
+  revealUntil(test: (uid: number) => boolean): number[] {
+    const deck = this.deck();
+    const found = deck.findIndex(test);
+    return this.reveal(found < 0 ? deck : deck.slice(0, found + 1));
   }
   shuffle(): void {
     this.g.shuffle(this.me);
@@ -826,6 +962,11 @@ export class Ctx extends Query {
   toHand(uids: number | number[]): void {
     this.g.move(this.within(uids), 'hand', { by: this.cause });
   }
+  /** "Leave this unit's Growth Factor on this (RC), and return this unit into hand". */
+  leaveGrowthFactor(options: { rest: boolean }): void {
+    if (this.growthFactorOf(this.self) !== undefined)
+      this.g.move(this.within(this.self), 'hand', { by: this.cause, leaves: options });
+  }
   /** Into the soul of their owner. */
   toSoul(uids: number | number[]): void {
     this.g.move(this.within(uids), 'soul', { by: this.cause });
@@ -847,22 +988,49 @@ export class Ctx extends Query {
     const free = this.within(uids).filter((u) => this.mayBind(u));
     this.g.move(free, 'bind', { by: this.cause, up: !options.faceDown });
   }
+  private intoDeck(uids: number | number[], at: 'top' | 'bottom'): void {
+    const free = this.within(uids).filter((u) => u !== this.self || !this.g.has(u, 'refusesDeck'));
+    this.g.move(free, 'deck', { by: this.cause, at });
+  }
   toTop(uids: number | number[]): void {
-    this.g.move(this.within(uids), 'deck', { by: this.cause, at: 'top' });
+    this.intoDeck(uids, 'top');
   }
   toBottom(uids: number | number[]): void {
-    this.g.move(this.within(uids), 'deck', { by: this.cause, at: 'bottom' });
+    this.intoDeck(uids, 'bottom');
   }
   toOrderZone(uids: number | number[]): void {
-    const cards = this.within(uids).filter((uid) => !this.g.has(uid, 'playedOnly'));
+    const { setOrdersBy } = this.g.rules(this.me);
+    const noSets = setOrdersBy !== null && setOrdersBy !== this.def(this.self).name;
+    const cards = this.within(uids).filter(
+      (uid) =>
+        !this.g.has(uid, 'playedOnly') &&
+        !(noSets && this.def(uid).order === 'set') &&
+        this.g.hasRoomFor(uid, this.me),
+    );
     this.g.move(cards, 'order', { by: this.cause });
+  }
+  /** Whether there can be gauges for a card: it has to be there still, as a unit or an order. */
+  private takesGauges(of: number | undefined): boolean {
+    return of === undefined || this.within(of).some((u) => ['circle', 'order'].includes(this.g.card(u).zone));
+  }
+  /** Into your memory. Without one, nothing can be put there. */
+  toMemory(uids: number | number[]): void {
+    if (this.g.rules(this.me).memory) this.toOrderZone(uids);
   }
   /** Puts cards as gauges of yours, or of one of your cards. */
   toGauge(uids: number | number[], name: string, options: { of?: number; faceDown?: boolean } = {}): void {
     const { of, faceDown = false } = options;
-    if (of !== undefined && !['circle', 'order'].includes(this.g.card(of).zone)) return;
+    if (!this.takesGauges(of)) return;
     const gauge = { name, ...(of !== undefined && { of }) };
     this.g.move(this.within(uids), 'gauge', { by: this.cause, up: !faceDown, gauge });
+  }
+  /** "Put it into that unit's Buddy Soul", where it lies with what is there already (17.16.7). */
+  toBuddySoul(uids: number | number[], of: number, options: { faceDown?: boolean } = {}): void {
+    this.toGauge(uids, BUDDY_SOUL, { of, ...options });
+  }
+  /** "Put it into gauge": nothing happens as long as no crest says that you have gauge (17.16.5.3). */
+  gainGauge(uids: number | number[], options: { faceDown?: boolean } = {}): void {
+    if (this.g.rules(this.me).hasGauge) this.toGauge(uids, BUDDY_GAUGE, options);
   }
   /** Another turn of yours right after this one, without some of its phases. */
   extraTurn(skips: Phase[] = []): void {
@@ -884,7 +1052,8 @@ export class Ctx extends Query {
   }
   /**
    * "Call … to (GC)" and "move … to (GC)". Each card guards one of the units being attacked, which its own player
-   * chooses if there are several (10.4.1.10). An order goes to the drop zone instead (4.4.3).
+   * chooses if there are several (10.4.1.10). An order goes to the drop zone instead (4.4.3), unless it is in hand and
+   * can guard.
    */
   toGuard(uids: number | number[]): Flow<void> {
     const cards = this.within(uids).filter((u) => !this.g.has(u, 'cannotMoveToGuard'));
@@ -893,34 +1062,18 @@ export class Ctx extends Query {
   private *toGuardFlow(cards: number[]): Flow {
     const { battle } = this.g.s;
     if (!battle) return;
-    const uids = cards.filter((u) => this.isUnit(u));
-    this.toDrop(cards.filter((u) => !this.isUnit(u) && this.card(u).zone !== 'drop'));
+    const uids = cards.filter(
+      (u) => this.isUnit(u) || (this.card(u).zone === 'hand' && canGuard(this.def(u))),
+    );
+    this.toDrop(cards.filter((u) => !uids.includes(u) && this.card(u).zone !== 'drop'));
     if (!uids.length) return;
+    for (const uid of [...uids]) {
+      const company = this.g.companyOf(uid).filter((u) => !uids.includes(u));
+      uids.push(...(yield* chooseCompany(this.g, uid, company)));
+    }
     const attacked = battle.targets.filter((u) => !uids.includes(u));
     const guarded = new Map<number, number | undefined>();
-    for (const uid of uids) {
-      if (attacked.length < 2) guarded.set(uid, attacked[0]);
-      else {
-        const { cards } = yield* ask<'cards'>({
-          side: this.card(uid).owner,
-          source: this.source,
-          body: {
-            kind: 'cards',
-            prompt: `Choose the unit ${this.name(uid)} guards`,
-            intent: 'help',
-            verb: 'Guard',
-            from: attacked,
-            among: [],
-            min: 1,
-            max: 1,
-            suggest: [],
-          },
-          check: ({ cards: c }) =>
-            c.length === 1 && attacked.includes(c[0]!) ? null : 'Choose one of the units being attacked.',
-        });
-        guarded.set(uid, cards[0]);
-      }
-    }
+    for (const uid of uids) guarded.set(uid, yield* chooseGuarded(this.g, uid, attacked, this.source));
     this.g.guard(guarded, 'effect', this.cause);
   }
   /** Puts opposing cards into your prison, if you have one. */
@@ -928,7 +1081,7 @@ export class Ctx extends Query {
     if (!this.hasPrison) return [];
     const cards = this.within(uids);
     this.g.move(cards, 'order', { side: this.me, by: this.cause });
-    return cards;
+    return cards.filter((u) => this.card(u).zone === 'order');
   }
   /** "Alchemix": the parts go beneath the body. Each of these cards can have an ability for it, and so can others. */
   alchemix(parts: number[], body: number): void {
@@ -965,9 +1118,13 @@ export class Ctx extends Query {
       by: this.cause,
     });
   }
-  /** Turns cards face up where they lie. */
+  /** Turns cards face up where they lie. That unlocks a locked card (7.31.3). */
   turnUp(uids: number[]): void {
-    this.g.turnFace(uids, true);
+    this.unlock(uids);
+    this.g.turnFace(
+      uids.filter((u) => !this.card(u).up),
+      true,
+    );
   }
   /** "[Stand] and dominate it, and it attacks …": the attack comes as soon as this ability is over. */
   dominate(uids: number | number[], on: OrderedAttack['on']): void {
@@ -989,13 +1146,31 @@ export class Ctx extends Query {
     this.g.emit({ type: 'energyCharged', uid: this.self, side: this.me, amount: n, by: this.cause });
     this.g.addEnergy(this.me, n);
   }
-  /** "Choose a card from your damage zone, and heal it". */
-  heal(): Flow<void> {
-    return this.track(() => heal(this.g, this.me, this.source, this.cause));
+  /**
+   * Whether this ability can heal: "you cannot heal with your vanguard's ability", or "by the ability of a card with the
+   * same card name as this card".
+   */
+  get mayHeal(): boolean {
+    const { noHealBy, noVanguardHeal } = this.g.rules(this.me);
+    return !this.isOneOf(noHealBy) && !(noVanguardHeal && this.ofVanguard);
+  }
+  /** "Choose a card from your damage zone, and heal it". Returns the card as it was there, if there was one. */
+  heal(): Flow<CardState | null> {
+    return this.track(function* (): Flow<CardState | null> {
+      return this.mayHeal ? yield* heal(this.g, this.me, this.source, this.cause) : null;
+    });
+  }
+  /** "Heal it", for cards from your damage zone that have been chosen already. */
+  healChosen(uids: number[]): void {
+    if (this.mayHeal) this.g.move(this.within(uids), 'drop', { by: this.cause, why: 'heal' });
   }
   dealDamage(to: 'me' | 'opp', n: number): Flow<void> {
     const side = to === 'me' ? this.me : this.opp;
-    return this.track(() => checkDamage(this.g, side, n));
+    return this.track(() => checkDamage(this.g, side, n - this.g.rules(side).lessDamage));
+  }
+  /** "You win the game" and "you lose this fight", which is so at once (1.2.5). */
+  endFight(winner: 'me' | 'opp'): void {
+    this.g.finish(winner === 'me' ? this.me : this.opp, 'effect');
   }
 
   // ── Strengthening and restricting ────────────────────────────────────────────────────────────
@@ -1030,16 +1205,17 @@ export class Ctx extends Query {
   }
   /** `c.give(c.self, { power: 5000, critical: 1 }, 'battle')` */
   give(uids: number | number[], stats: Stats, until: Until): void {
-    if ((stats.power ?? 0) > 0 && this.self === this.vg && this.g.ability(this.ref)?.kind === 'act')
-      for (const uid of this.fielded(uids)) this.raise('strengthened', uid);
     const { drive = 0 } = stats;
+    // The additional effect of an over trigger is a trigger effect as well (11.10.4).
+    const isTrigger = this.g.ability(this.ref)?.kind === 'over';
     for (const [on, give] of this.reached(uids, stats, () => drive < 0))
-      this.g.modify({ on, give, ...this.nature }, until, this.me);
+      if (isTrigger) giveByTrigger(this.g, this.me, on, give, until, this.cause);
+      else this.g.modify({ on, give }, until, this.me, this.cause);
   }
   /** "Its original [Power] becomes N": further bonuses still add to it. */
-  original(uids: number | number[], stats: Pick<Stats, 'power' | 'critical'>, until: Until): void {
+  original(uids: number | number[], stats: Stats, until: Until): void {
     const on = this.fielded(uids);
-    if (on.length) this.g.modify({ on, original: stats }, until, this.me);
+    if (on.length) this.g.modify({ on, original: stats }, until, this.me, this.cause);
   }
   /**
    * "Reduce the cost of … by …", for particular units or for all of your cards of a kind.
@@ -1063,7 +1239,7 @@ export class Ctx extends Query {
   set(uids: number | number[], stats: Stats, until: Until): void {
     const { drive = Number.POSITIVE_INFINITY } = stats;
     for (const [on, set] of this.reached(uids, stats, (u) => drive < this.g.values(u).drive))
-      this.g.modify({ on, set }, until, this.me);
+      this.g.modify({ on, set }, until, this.me, this.cause);
   }
   /** "Increase or decrease its [Power] to N": it can still change afterwards. */
   setPower(uids: number | number[], power: number, until: Until): void {
@@ -1127,9 +1303,12 @@ export class Ctx extends Query {
     else if (on.length) this.g.modify({ on, state: name }, until, this.me);
     for (const uid of on) this.raise(`entered ${name}`, uid);
   }
+  /** Whether this ability is that of a card with one of these names. */
+  private isOneOf(names: string[]): boolean {
+    return this.g.names(this.self).some((name) => names.includes(name));
+  }
   stand(uids: number | number[]): number[] {
-    const { noStandBy } = this.g.rules(this.me);
-    const barred = this.g.names(this.self).some((name) => noStandBy.includes(name));
+    const barred = this.isOneOf(this.g.rules(this.me).noStandBy);
     const units = this.within(uids).filter((u) => !barred || this.card(u).circle === 'V');
     return this.g.setRest(units, false, this.cause);
   }
@@ -1178,9 +1357,8 @@ export class Ctx extends Query {
     const regardless = effect?.kind === 'later' && effect.regardless;
     if (uids !== undefined && !cards.length && !regardless) return;
     // "At the end of that battle" means nothing without a battle (11.3.1.2.1), be it one that is yet to come.
-    const { ordered } = this.g.s;
-    if (at === 'battleEnd' && !this.battle && !ordered.length) return;
-    const attack = ordered.find(({ attacker }) => cards.includes(attacker.uid));
+    if (at === 'battleEnd' && !this.battle && !this.g.s.ordered.length) return;
+    const attacker = at === 'battleEnd' ? this.g.orderedAttacker(cards) : undefined;
     this.g.delay({
       def: this.ref.def,
       key: ability,
@@ -1191,7 +1369,7 @@ export class Ctx extends Query {
       cards: cards.map((uid) => ({ uid, life: this.g.card(uid).life })),
       text: this.source.text,
       ...(data && { data }),
-      ...(at === 'battleEnd' && attack && { attacker: attack.attacker }),
+      ...(attacker && { attacker }),
     });
   }
   /** Announces something other cards may be waiting for, such as operating a Product. */
@@ -1203,13 +1381,15 @@ export class Ctx extends Query {
 const count = (n: number): string => (n === 1 ? 'a card' : `${n} cards`);
 const range = (max: number, min: number): string =>
   min === max ? count(max) : `up to ${max === 1 ? 'one card' : count(max)}`;
-const DEFAULT_PROMPT: Record<Intent, (max: number, min: number) => string> = {
-  help: (max, min) => `Choose ${range(max, min)} to strengthen`,
-  harm: (max, min) => `Choose ${range(max, min)}`,
-  lose: (max, min) => `Choose ${range(max, min)} to give up`,
-  gain: (max, min) => `Choose ${range(max, min)} to take`,
-  call: (max, min) => `Choose ${range(max, min)} to call`,
-  arrange: (max, min) => `Choose ${range(max, min)}`,
+/** What a player gains without taking the card: the question then says what becomes of it. */
+const NOT_TAKEN: ReadonlySet<Verb> = new Set(['Ride', 'Heal', 'Train']);
+const DEFAULT_PROMPT: Record<Intent, (cards: string, verb?: Verb) => string> = {
+  help: (cards) => `Choose ${cards} to strengthen`,
+  harm: (cards) => `Choose ${cards}`,
+  lose: (cards) => `Choose ${cards} to give up`,
+  gain: (cards, verb) => `Choose ${cards} to ${verb && NOT_TAKEN.has(verb) ? verb.toLowerCase() : 'take'}`,
+  call: (cards) => `Choose ${cards} to call`,
+  arrange: (cards) => `Choose ${cards}`,
 };
 const DEFAULT_VERB: Record<Intent, Verb> = {
   help: 'Choose',

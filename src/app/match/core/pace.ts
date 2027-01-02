@@ -247,7 +247,8 @@ export function moments({ beat, view }: Step, { before, next, isKnown = false }:
     case 'shuffle':
       return only(320);
     case 'reveal':
-      return [{ ...plain, hold: 1100 + 250 * (beat.cards.length - 1), feature: beat.cards }];
+      // Of very many cards only the last ones matter.
+      return [{ ...plain, hold: Math.min(1100 + 250 * (beat.cards.length - 1), 4000), feature: beat.cards }];
     case 'over':
       return beat.reason === 'damage' ? [{ ...plain, hold: 1500, least: 900 }] : only(500);
   }

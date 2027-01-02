@@ -1,4 +1,4 @@
-import type { CardDef } from '#engine/types.ts';
+import { type CardDef, hasGrade } from '#engine/types.ts';
 import { PowerIcon, ShieldIcon } from '../ui/icons.tsx';
 import { NATION_INFO } from '../world/nations.ts';
 import { CardText } from './CardText.tsx';
@@ -13,9 +13,7 @@ import { TriggerBlock } from './TriggerBlock.tsx';
 export function PlainFace({ card }: { card: CardDef }) {
   return (
     <div className={styles.face}>
-      {card.kind !== 'crest' && (
-        <GradeBadge nation={card.nation} grade={card.grade} className={styles.grade} />
-      )}
+      {hasGrade(card) && <GradeBadge nation={card.nation} grade={card.grade} className={styles.grade} />}
       {card.trigger && <TriggerBlock kind={card.trigger} className={styles.trigger} />}
       <strong className={styles.name}>{card.name}</strong>
       <CardText card={card} className={styles.rules} />

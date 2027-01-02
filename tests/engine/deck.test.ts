@@ -5,8 +5,8 @@ import { STARTER_DECKS } from '#cards/decks/index.ts';
 import { FACES } from '#cards/pool.ts';
 import { RESTRICTIONS } from '#cards/restrictions.ts';
 import { checkDeck, type DeckList } from '#engine';
-import { belongsTo, type DeckProblem, TRIGGER_LIMITS } from '#engine/deck.ts';
-import { NATIONS, type TriggerKind } from '#engine/types.ts';
+import { belongsTo, type DeckProblem, namesOf, TRIGGER_LIMITS } from '#engine/deck.ts';
+import { type CardDef, NATIONS, type TriggerKind } from '#engine/types.ts';
 
 const legal: DeckList = STARTER_DECKS.find((d) => d.nation === 'dark-states')!;
 const id = (name: string): string => cardNamed(name)!.id;
@@ -31,14 +31,37 @@ describe('deck construction', () => {
       'Avaricious Demonic Dragon, Greedon: 5 copies, but only 4 are allowed.',
     ]);
   });
+  test('a card that is regarded as another one, or is limited together with it, counts as both', () => {
+    const others = {
+      'DZ-SS05/CR26': 'Spiritual King of Ignition, Valnout',
+      'DZ-SS05/CR27': 'Forbidoll Surrogate',
+      'DZ-BT13/104': 'Crimson Moonlight',
+      // "You may have up to four … and … in total in a deck."
+      'DZ-TB02/066': 'Sasanuki',
+    };
+    for (const [id, other] of Object.entries(others)) {
+      const card = findCard(id)!;
+      expect(namesOf(card)).toEqual([card.name, other]);
+    }
+    // The other one may have a limit of its own.
+    const main = { 'DZ-SS05/CR30': 1, [id('Elementaria Sanctitude')]: 1 };
+    expect(rules({ ...legal, main })).toContain('Elementaria Sanctitude: 2 copies, but only 1 is allowed.');
+  });
   test('copies come in whole numbers', () => {
     const [card] = Object.keys(legal.main);
     expect(rules(withCards({ [card!]: 1.5 }))).toEqual([
       `${findCard(card!)!.name}: 1.5 copies are not a whole number.`,
     ]);
   });
-  test('one, two or sixteen copies of a card that says so', () => {
-    const limits = { 'DZ-BT13/141': 1, 'DZ-BT15/023': 2, 'DZ-BT16/104': 16 };
+  test('as many copies of a card as it says itself', () => {
+    const limits = {
+      'DZ-BT13/141': 1,
+      'DZ-BT15/023': 2,
+      'DZ-BT13/EX28': 8,
+      'D-TB03/089': 9,
+      'DZ-BT16/104': 16,
+      'DZ-BT09/EX24': 16,
+    };
     for (const [id, limit] of Object.entries(limits)) {
       const card = CARDS.find((each) => each.id === id)!;
       const problems = (n: number): string[] =>
@@ -98,6 +121,102 @@ describe('deck construction', () => {
     expect(problems(ride.toSpliced(3, 1))).toEqual(['The ride deck needs a grade 3 Blessing card.']);
   });
 
+  describe('one more unit in the ride deck', () => {
+    const YAMIGEDO = id('Great Fiend, Yamigedo');
+    const BUDDYFIGHTERS = {
+      name: '',
+      nation: 'buddyfight' as const,
+      ride: [
+        'Parade of Hundred Demons',
+        'Leader of the Hundred Demons, Ikazuchi',
+        'Superhuman Might, Ikazuchi',
+        'Lightning of Beginnings, Thunder of The End, Ikazuchi',
+        'Gauge Zone',
+      ].map(id),
+    };
+    const SWORDS = {
+      name: '',
+      nation: 'touken-ranbu' as const,
+      ride: [
+        'Mikazuki Munechika Ubu Form',
+        'Mikazuki Munechika Sentou',
+        'Mikazuki Munechika Toku',
+        'Training Equipment',
+        'Energy Generator',
+      ].map(id),
+    };
+    /** What is the matter with the ride deck. */
+    const problems = (deck: Omit<DeckList, 'main'>, main = {}): string[] =>
+      checkDeck({ ...deck, main }, findCard)
+        .map(({ message }) => message)
+        .filter((message) => !message.startsWith('The main deck has'));
+
+    test('a Buddy Monster of any grade for Buddyfight, which counts like every other card', () => {
+      expect(problems(BUDDYFIGHTERS)).toEqual(['The ride deck needs a Buddy Monster.']);
+      const AZI_DAHAKA = id('Yearner of Extinction, Azi Dahaka');
+      for (const partner of [YAMIGEDO, AZI_DAHAKA, BUDDYFIGHTERS.ride[3]!])
+        expect(problems({ ...BUDDYFIGHTERS, partner }), partner).toEqual([]);
+      expect(problems({ ...BUDDYFIGHTERS, partner: YAMIGEDO }, { [YAMIGEDO]: 3 })).toEqual([]);
+      expect(problems({ ...BUDDYFIGHTERS, partner: YAMIGEDO }, { [YAMIGEDO]: 4 })).toEqual([
+        'Great Fiend, Yamigedo: 5 copies, but only 4 are allowed.',
+      ]);
+      expect(problems({ ...BUDDYFIGHTERS, partner: id('Energy Generator') })).toEqual([
+        'Energy Generator cannot be the Buddy Monster of this ride deck.',
+      ]);
+      expect(problems({ ...BUDDYFIGHTERS, partner: id('Blaster Blade') })).toEqual([
+        'Blaster Blade belongs to another nation.',
+      ]);
+      expect(problems({ ...BUDDYFIGHTERS, partner: 'no-such-card' })).toEqual([
+        'The ride deck contains an unknown card.',
+      ]);
+    });
+
+    test('a unit that trains beside Training Equipment, which takes the place of the grade 3 unit', () => {
+      const MIKAZUKI = id('Mikazuki Munechika');
+      expect(problems({ ...SWORDS, partner: MIKAZUKI })).toEqual([]);
+      expect(problems(SWORDS)).toEqual(['The ride deck needs a Training unit.']);
+      // Its name has neither "Kiwame" in it nor is it that of another unit in there.
+      for (const name of ['Mikazuki Munechika Kiwame', 'Mikazuki Munechika Toku'])
+        expect(problems({ ...SWORDS, partner: id(name) }), name).toEqual([
+          `${name} cannot be the Training unit of this ride deck.`,
+        ]);
+      const [g0, g1, g2, equipment] = SWORDS.ride;
+      const grown = id('Mikazuki Munechika Kiwame');
+      expect(problems({ ...SWORDS, ride: [g0!, g1!, g2!, grown] })).toEqual([]);
+      expect(problems({ ...SWORDS, ride: [g0!, g1!, g2!, grown], partner: MIKAZUKI })).toEqual([
+        'Mikazuki Munechika cannot be in this ride deck.',
+      ]);
+      expect(problems({ ...SWORDS, ride: [g0!, g1!, g2!, grown, equipment!], partner: MIKAZUKI })).toEqual([
+        'The ride deck may only have one grade 3.',
+      ]);
+    });
+
+    test('none for any other deck', () => {
+      expect(rules({ ...legal, partner: legal.ride[1]! })).toEqual([
+        `${findCard(legal.ride[1]!)!.name} cannot be in this ride deck.`,
+      ]);
+    });
+  });
+
+  test('the ride deck of the grade 0 Kazuma Kiryu: nothing but Yakuza', () => {
+    const ride = [
+      'The Dragon of Dojima, Kazuma Kiryu',
+      'Morning Glory: A Precious Place',
+      'Yayoi Dojima',
+      'Kazuma Kiryu',
+      'Energy Generator',
+    ].map(id);
+    const deck = { name: '', nation: 'dragon-empire' as const, main: {} };
+    expect(rules({ ...deck, ride })).toEqual([]);
+    const berserk = id('Berserk Dragon');
+    expect(rules({ ...deck, ride: ride.with(2, berserk) })).toEqual([
+      'The ride deck of The Dragon of Dojima, Kazuma Kiryu may only have Yakuza units.',
+    ]);
+    // Beside another starter they mix with everybody.
+    const other = STARTER_DECKS.find(({ nation }) => nation === 'dragon-empire')!.ride[0]!;
+    expect(rules({ ...deck, ride: [other, ride[1]!, berserk, ride[3]!] })).toEqual([]);
+  });
+
   test('at most eight critical, draw and front triggers each, four heal triggers and one over trigger', () => {
     expect(TRIGGER_LIMITS).toEqual({ critical: 8, draw: 8, front: 8, heal: 4, over: 1 });
     const others = Object.entries(legal.main).filter(([card]) => !findCard(card)!.trigger);
@@ -111,6 +230,22 @@ describe('deck construction', () => {
       expect(rules(withTriggers(kind, limit)), kind).toEqual([]);
       expect(rules(withTriggers(kind, limit + 1)).join(), kind).toContain(`At most ${limit} ${kind} trigger`);
     }
+  });
+  test('four sentinels, and one card each with a Flag and as an Ace Unit, with the ride deck counted in (8.1.7)', () => {
+    const deck = { name: '', nation: 'buddyfight' as const, ride: [id('Dragon World')] };
+    expect(rules({ ...deck, main: {} })).toEqual([]);
+    expect(rules({ ...deck, main: { [id('Magic World')]: 1 } })).toEqual([
+      'Only one Flag is allowed; there are 2.',
+    ]);
+    const beside = (card: CardDef, others: CardDef[]): string[] =>
+      rules({ ...legal, ride: [card.id], main: Object.fromEntries(others.map(({ id }) => [id, 1])) });
+    const [first, ...sentinels] = CARDS.filter((c) => c.sentinel && belongsTo(c, legal.nation));
+    expect(beside(first!, sentinels.slice(0, 3))).toEqual([]);
+    expect(beside(first!, sentinels.slice(0, 4))).toEqual(['At most 4 sentinels are allowed; there are 5.']);
+    const ace = CARDS.find((c) => c.tags?.includes('ace unit') && belongsTo(c, legal.nation))!;
+    expect(rules({ ...legal, ride: [ace.id], main: { [ace.id]: 1 } })).toEqual([
+      'Only one Ace Unit is allowed; there are 2.',
+    ]);
   });
   test('a card that is “also from” a second nation fits into decks of both', () => {
     const grivardhy = findCard(id('Mythisch of Zero, Grivardhy'))!;

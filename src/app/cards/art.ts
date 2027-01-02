@@ -9,7 +9,7 @@ import { PORTABLE } from '../state/portable.ts';
 export const RATIO = 729 / 500;
 
 const WIDTHS = [240, 500] as const;
-/** The id of the card that a picture is of. One that has lost its text looks as it was printed. */
+/** The id of the card that a picture is of. Whatever becomes of a card in a match, it looks as it was printed. */
 export const printOf = ({ id, printed = id }: CardDef): string => printed;
 const address = (card: CardDef, width: number): string => {
   const file = `pictures/${width}/${printOf(card).replace('/', '-')}.avif`;

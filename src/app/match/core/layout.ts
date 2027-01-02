@@ -3,8 +3,10 @@
  * into a place for each card in sight, and a rectangle for every zone.
  */
 import { findCard } from '#cards/pool.ts';
-import type { Circle, PlayerView, Side, Spot, Zone } from '#engine';
+import type { CardView, Circle, PlayerView, Side, Spot, Zone } from '#engine';
+import { isMusic } from '#engine/types.ts';
 import { RATIO } from '../../cards/art.ts';
+import { beneath, isPlayed } from './board.ts';
 import {
   even,
   type Frame,
@@ -127,6 +129,12 @@ export function grid(n: number, area: Rect, gap: number, largest: number): Omit<
   });
 }
 
+/** Whether a card on a circle lies on its side: a unit at rest, or Music (17.4.2.1). */
+export function liesDown(card: CardView | undefined): boolean {
+  const def = findCard(card?.def ?? '');
+  return card?.rest === true || (def !== undefined && isMusic(def));
+}
+
 export function layout(view: PlayerView, size: Size, staging: Staging = AT_REST): Layout {
   const frame = frameFor(size, staging.tall);
   const { cx, cy, col, front, w, h, pileW } = frame;
@@ -210,21 +218,21 @@ export function layout(view: PlayerView, size: Size, staging: Staging = AT_REST)
       if (uid === null) continue;
       const card = view.cards[uid];
       const pose = circlePose(side, circle);
-      if (card?.rest) {
+      if (liesDown(card)) {
         pose.r += 90;
         pose.w = frame.restW;
       }
       const front = staging.forward.includes(uid);
       put(uid, pose, front ? 1200 : 100 + (SEATS[circle].front === mine ? 0 : 10), 'unit');
-      // A G unit lies on its heart just as an overDress lies on its originalDress, and a vanguard on what is with it.
-      const beneath =
-        circle === 'V' ? [...s.beside, ...s.heart, ...(card?.under ?? [])] : (card?.under ?? []);
-      beneath.forEach((below, i) => {
+      // A G unit lies on its heart just as an overDress lies on its originalDress, a vanguard on what is with it, and a
+      // rear-guard on its gauges.
+      const below = [...(circle === 'V' ? [...s.beside, ...s.heart] : []), ...beneath(view, uid)];
+      below.forEach((lower, i) => {
         const offset = 0.085 * h * (i + 1) * outward(side);
         const lift = card?.rest ? 0 : -offset;
         const aside = card?.rest ? offset : 0;
         const lies = { ...pose, x: pose.x + aside, y: pose.y + lift };
-        put(below, lies, 95 - i, i < 3 ? 'pile' : 'hidden', { beneath: true });
+        put(lower, lies, 95 - i, i < 3 ? 'pile' : 'hidden', { beneath: true });
       });
     }
 
@@ -246,7 +254,7 @@ export function layout(view: PlayerView, size: Size, staging: Staging = AT_REST)
     // A card being played lies beside the table; a vanguard being ridden over waits under the new one.
     for (const uid of s.trigger) put(uid, slot, 426, 'slot');
     for (const uid of s.play)
-      if (findCard(view.cards[uid]?.def ?? '')?.kind === 'order') put(uid, slot, 426, 'slot');
+      if (isPlayed(view, uid)) put(uid, slot, 426, 'slot');
       else put(uid, under, 70, 'pile');
 
     s.damage.forEach((uid, i) => {
@@ -274,8 +282,9 @@ export function layout(view: PlayerView, size: Size, staging: Staging = AT_REST)
       const step = i < 3 ? i * pileW * 0.2 * (mine ? -1 : 1) : 0;
       const r = orders.r + (view.cards[uid]?.rest ? 90 : 0);
       put(uid, { ...orders, x: orders.x + step, r }, 30 - i, wide && i < 3 ? 'pile' : 'hidden');
+      for (const below of view.cards[uid]?.buddySoul ?? []) put(below, orders, 20, 'hidden');
     });
-    // What has been used lies on top, for both to see.
+    // What lies face up is on top, for both to see.
     const isUp = (uid: number): number => Number(view.cards[uid]?.up ?? false);
     const gUnits = s.gzone.toSorted((a, b) => isUp(b) - isUp(a));
     gUnits.forEach((uid, i) => {
@@ -283,7 +292,8 @@ export function layout(view: PlayerView, size: Size, staging: Staging = AT_REST)
       const lies = { ...base, x: base.x + Math.min(i, 2), y: base.y - Math.min(i, 2) * 1.5 };
       put(uid, lies, 30 - Math.min(i, 9), i < 3 && !s.ride.length ? 'pile' : 'hidden');
     });
-    s.ride.forEach((uid, i) => {
+    const inRide = s.ride.toSorted((a, b) => isUp(a) - isUp(b));
+    inRide.forEach((uid, i) => {
       const base = pile(side, 'ride');
       put(uid, { ...base, x: base.x + i, y: base.y - i * 1.5 }, 30 + i, 'pile');
     });

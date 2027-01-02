@@ -1,6 +1,7 @@
 /** What stands in the brackets after [COST]. */
 import type { Cost } from '#engine/abilities.ts';
 import {
+  anyNumber,
   counterBlast,
   custom,
   discard,
@@ -10,12 +11,15 @@ import {
   howMany,
   move,
   moveSelf,
+  rest,
   restSelf,
   restUnits,
   retire,
   retireSelf,
   reveal,
   SENDING,
+  saying,
+  selfDamage,
   send,
   sending,
   soulBlast,
@@ -24,10 +28,11 @@ import {
 import type { Ctx } from '#engine/ctx.ts';
 import type { Filter } from '#engine/filter.ts';
 import type { Intent, Verb } from '#engine/questions.ts';
+import { mayRide } from '#engine/rides.ts';
 import type { Zone } from '#engine/types.ts';
 import { milling, moveFrom, removeKin, restFrom, spared } from '../scripts/phrases.ts';
 import { both } from './cards.ts';
-import { define, say } from './phrases.ts';
+import { define, say, spell } from './phrases.ts';
 import { type Place, Scene, type Which } from './slots.ts';
 
 const none = new Scene();
@@ -65,10 +70,19 @@ define('cost', [
   say('discard the top card of the deck', () => [milling(1)]),
   say('discard the top {n} cards of the deck', ({ n }) => [milling(n)]),
   say('soul-blast {digits} {card}', ({ digits, card }) => [paidWith(card, (f) => soulBlast(digits, f))]),
+  say('soul-blast {digits} {card} with {names} in their different card name', ({ digits, card, names }) => [
+    paidWith(
+      both(card, () => ({ has: names })),
+      (f) => soulBlast(digits, f, { distinct: 'name' }),
+    ),
+  ]),
   say('soul-blast {digits} <cards |>with different <grades|grade>', ({ digits }) => [
     soulBlast(digits, undefined, { distinct: 'grade' }),
   ]),
   say('discard {n} {card} from hand', ({ n, card }) => [paidWith(card, (f) => discard(n, f))]),
+  say('discard {n} {card} from hand{tail}', ({ n, card, tail }) => [
+    paidWith(both(card, tail), (f) => discard(n, f)),
+  ]),
   say('<[rest]|rest>< this unit| this card|>', () => [restSelf()]),
   say('<[rest]|rest> {n} <of your |>{unit}', ({ n, unit }) =>
     unit.rank === 'vanguard' ? undefined : [paidWith(unit.which, (f) => restUnits(n, f))],
@@ -83,12 +97,15 @@ define('cost', [
   say('put {n} {card} from {place} into damage zone face down', ({ n, card }) => [
     paidWith(card, (f) => move(n, 'hand', 'damage', f, { faceDown: true })),
   ]),
+  say('put the top card of the deck into damage zone', () => [selfDamage()]),
   say('put this unit and another {unit} into soul', ({ unit }) => [
     moveSelf('soul'),
     paidWith(unit.which, (f) => move(1, 'rears', 'soul', { ...f, other: true })),
   ]),
   say('bind {n} <of your |>{unit}', ({ n, unit }) =>
-    unit.rank === 'rears' ? [paidWith(unit.which, (f) => move(n, 'rears', 'bind', f))] : undefined,
+    unit.rank === 'rears' || unit.rank === 'units'
+      ? [paidWith(unit.which, (f) => move(n, 'rears', 'bind', f))]
+      : undefined,
   ),
   say(`bind ${THIS}`, () => [moveSelf('bind')]),
   say(`bind ${THIS} face<-| >down`, () => [moveSelf('bind', { faceDown: true })]),
@@ -100,6 +117,17 @@ define('cost', [
       sent(n, card, place, home),
     ),
   ),
+  say(
+    'put <a total of |>{n} {card} with {names} in their different card name from {place} into soul',
+    ({ n, card, names, place }) =>
+      sent(
+        n,
+        both(card, () => ({ has: names })),
+        place,
+        'soul',
+        { distinct: 'name' },
+      ),
+  ),
   ...HOMES.map(([words, home]) =>
     say(`put another {unit} ${words}`, ({ unit }) =>
       unit.rank === 'rears' || unit.rank === 'units'
@@ -108,7 +136,7 @@ define('cost', [
     ),
   ),
   ...HOMES.map(([words, home]) =>
-    say(`put {n} <of your |>{unit} ${words}` as '{n}{unit}', ({ n, unit }) =>
+    say(`<put|return> {n} <of your |>{unit} ${words}` as '{n}{unit}', ({ n, unit }) =>
       unit.rank === 'rears' ? [paidWith(unit.which, (f) => move(n, 'rears', home, f))] : undefined,
     ),
   ),
@@ -132,25 +160,39 @@ define('cost', [
 ]);
 
 const BINDABLE: Which = (c) => ({ where: (uid) => (c as Ctx).mayBind(uid, true) });
+/** A card from hand only if so many others are left in it. */
+const sparing =
+  (n: number): Which =>
+  (c) => ({ where: (uid) => c.card(uid).zone !== 'hand' || c.handSize > n });
 /** Cards from a pile, or from any of several places. */
-function sent(n: number, card: Which, place: Place, home: Home, faceDown = false): Cost[] | undefined {
+function sent(
+  n: number,
+  card: Which,
+  place: Place,
+  home: Home,
+  options: { faceDown?: boolean; distinct?: 'name' } = {},
+): Cost[] | undefined {
   if (place.whose !== 'me' || place.among) return undefined;
   if (home === 'bind') card = both(card, BINDABLE);
   const { pile, zones } = place;
+  // The Buddy Soul of a card has words of its own.
+  if (zones.includes('gauge')) return undefined;
   if (pile === 'hand' && home === 'drop') return [paidWith(card, (f) => discard(n, f))];
-  if (pile) return [paidWith(card, (f) => move(n, pile, home, f, { faceDown }))];
+  if (pile) return [paidWith(card, (f) => move(n, pile, home, f, options))];
   const label = sending(howMany('card', n), home, zones);
-  return [moveFrom(label, (c) => place.cards(c, none, card(c, none)), home, { n, faceDown })];
+  return [moveFrom(label, (c) => place.cards(c, none, card(c, none)), home, { n, ...options })];
 }
 
 /** What is done with cards to pay with them, in the words of the button and of the question which ones. */
-interface Payment {
+export interface Payment {
   says: (what: string, from?: readonly Zone[]) => string;
   verb: Verb;
   intent?: Intent;
+  /** There is something to gain for each of them. */
+  each?: true;
   pay: (c: Ctx, uids: number[]) => void;
 }
-const going = (to: Home): Payment => ({
+export const going = (to: Home): Payment => ({
   says: (what, from) => sending(what, to, from),
   verb: SENDING[to].verb,
   pay: (c, uids) => send(c, uids, to),
@@ -171,6 +213,21 @@ const DISCARDED: Payment = {
     c.toDrop(uids);
   },
 };
+/** The whole hand. How many cards that has to be is for the text to say. */
+const wholeHand = (isEnough: (c: Ctx) => boolean): Cost =>
+  custom(
+    'Discard your hand',
+    isEnough,
+    (c) => DISCARDED.pay(c, c.hand()),
+    (c) => ({ fromHand: c.hand().length }),
+  );
+const RESTED: Payment = { says: (what) => `Rest ${what}`, verb: 'Rest', each: true, pay: rest };
+/** What becomes of the unit then is for the effect to say. */
+const CHOSEN: Payment = {
+  says: (what) => `Choose ${what}`,
+  verb: 'Choose',
+  pay: (c, uids) => void c.paid.other.push(...uids),
+};
 const REVEALED: Payment = {
   says: (what) => `Reveal ${what}`,
   verb: 'Reveal',
@@ -181,11 +238,11 @@ const REVEALED: Payment = {
 };
 /** "One or more", "up to three" or "two or more, up to four": as many as the player wants. */
 type Amount = { min: number; max: number };
-const ANY = Number.POSITIVE_INFINITY;
-function some(
+export const ANY = Number.POSITIVE_INFINITY;
+export function some(
   what: 'card' | 'rear-guard',
   { min, max }: Amount,
-  { says, verb, intent = 'lose', pay }: Payment,
+  { says, verb, intent = 'lose', each, pay }: Payment,
   from: (c: Ctx) => number[],
   zones?: readonly Zone[],
 ): Cost[] {
@@ -195,15 +252,27 @@ function some(
       prompt,
       (c) => from(c).length >= min,
       function* (c) {
-        pay(c, yield* c.choose(from(c), { min, n: max, intent, verb, prompt }));
+        pay(c, yield* c.choose(from(c), { min, n: max, intent, verb, prompt, ...(each && { each }) }));
       },
     ),
   ];
 }
-const someUnits = (amount: Amount, payment: Payment, which: Which): Cost[] =>
+export const someUnits = (amount: Amount, payment: Payment, which: Which): Cost[] =>
   some('rear-guard', amount, payment, (c) => c.rears(which(c, none)));
-const someFrom = (place: Place, amount: Amount, payment: Payment, card: Which): Cost[] =>
+export const someFrom = (place: Place, amount: Amount, payment: Payment, card: Which): Cost[] =>
   some('card', amount, payment, (c) => place.cards(c, none, card(c, none)), place.zones);
+/** "[put all rear-guards in the same column as this unit into soul]" */
+const allUnits = ({ says, pay }: Payment, which: Which): Cost[] => {
+  const all = (c: Ctx): number[] => c.rears(which(c, none));
+  return [
+    custom(
+      says('all those rear-guards'),
+      (c) => all(c).length > 0,
+      (c) => pay(c, all(c)),
+      (c) => ({ rears: all(c).length }),
+    ),
+  ];
+};
 /** Cards that are bound in any number are often what the effect counts, so to give up few of them is no aim. */
 const binding = (amount: Amount, card: Which, place: Place): Cost[] =>
   someFrom(place, amount, { ...going('bind'), intent: 'arrange' }, both(card, BINDABLE));
@@ -217,8 +286,18 @@ define('cost', [
   say('retire {n} or more <of your |>{unit}', ({ n, unit }) =>
     someUnits({ min: n, max: ANY }, RETIRED, unit.which),
   ),
+  say('[rest] any number of <your |of your |>{unit}', ({ unit }) =>
+    someUnits(
+      { min: 1, max: ANY },
+      RESTED,
+      both(unit.which, () => ({ stand: true })),
+    ),
+  ),
   say('put up to {n} {card} from {place} on the bottom of the deck<| in any order>', ({ n, card, place }) =>
     someFrom(place, { min: 0, max: n }, going('bottom'), card),
+  ),
+  say('choose {n} <of your |>{unit}', ({ n, unit }) =>
+    unit.rank === 'vanguard' ? undefined : someUnits({ min: n, max: n }, CHOSEN, unit.which),
   ),
   say('[rest] {n} {card} from order zone', ({ n, card }) => [
     restFrom(`Rest ${howMany('order', n)}`, (c) => c.orderZone({ ...card(c, none), stand: true }), n),
@@ -257,34 +336,27 @@ define('cost', [
   say('discard up to {n} {card} from hand', ({ card, n }) =>
     some('card', { min: 1, max: n }, DISCARDED, (c) => c.hand(card(c, none))),
   ),
+  // All of them may also be none (11.7.3).
+  say('discard all cards from hand', () => [wholeHand(() => true)]),
+  say(
+    '<hand has one or more cards, and discard all of the cards in hand|discard all cards from hand with one or more cards>',
+    () => [wholeHand((c) => c.hand().length > 0)],
+  ),
+  // Both parts may take a card from hand, and so the one that asks for a particular card comes first.
+  say('discard {n} {card} from hand & put {n2} {card2} from {place} into soul', (g) => {
+    const others = sent(g.n2, both(g.card2, sparing(g.n)), g.place, 'soul');
+    return others && [...others, paidWith(g.card, (f) => discard(g.n, f))];
+  }),
   say('reveal any number of {card} from hand', ({ card }) =>
     some('card', { min: 1, max: ANY }, REVEALED, (c) => c.hand(card(c, none))),
   ),
   say('put {n} grade {n2} card on the bottom of the deck from face up damage zone cards', ({ n, n2 }) =>
     some('card', { min: n, max: n }, going('bottom'), (c) => c.damage({ up: true, grade: n2 })),
   ),
-  say('counter-blast one or more cards', () => {
-    const open = (c: Ctx): number => c.damage({ up: true }).length;
-    return [
-      custom(
-        'Counter-Blast one or more cards',
-        (c) => open(c) > 0,
-        function* (c) {
-          const most = open(c);
-          const [n = 0] =
-            most > 1
-              ? yield* c.option(
-                  'Counter-Blast',
-                  Array.from({ length: most }, (_x, i) => `${i + 1}`),
-                )
-              : [0];
-          yield* c.pay([counterBlast(n + 1)]);
-        },
-      ),
-    ];
-  }),
+  say('counter-blast one or more cards', () => [anyNumber('Counter-Blast one or more cards', counterBlast)]),
+  say('energy-blast any number', () => [anyNumber('Energy-Blast any number', energyBlast)]),
   say('bind <a|an> {card} from {place} face<-| >down', ({ card, place }) =>
-    sent(1, card, place, 'bind', true),
+    sent(1, card, place, 'bind', { faceDown: true }),
   ),
   say('put {n} {unit} with {names} in their different card name into soul', ({ n, unit, names }) => [
     paidWith(
@@ -297,6 +369,7 @@ define('cost', [
       'Reveal this card',
       (c) => c.unmoved && c.card(c.self).zone === 'hand',
       (c) => void c.reveal(c.self),
+      () => ({}),
     ),
   ]),
   say('put any number of {card} from {place} into drop', ({ card, place }) =>
@@ -311,21 +384,27 @@ define('cost', [
       'Reveal this card',
       (c) => c.unmoved,
       (c) => void c.reveal(c.self),
+      () => ({}),
+    ),
+  ]),
+  say('ride this card', () => [
+    custom(
+      'Ride this card',
+      (c) => c.unmoved && mayRide(c.g, c.me, c.self, c.cause),
+      (c) => c.ride(c.self),
     ),
   ]),
   say('[rest] another {unit}', ({ unit }) => [
     paidWith(unit.which, (f) => restUnits(1, { ...f, other: true })),
   ]),
-  say('put all {unit} into soul', ({ unit }) => {
-    const all = (c: Ctx): number[] => c.rears(unit.which(c, none));
-    return [
-      custom(
-        'Put all those rear-guards into soul',
-        (c) => all(c).length > 0,
-        (c) => send(c, all(c), 'soul'),
-      ),
-    ];
-  }),
+  say('[rest] this unit and {n} of your {unit}', ({ n, unit }) =>
+    unit.rank === 'rears' ? [restSelf(), paidWith(unit.which, (f) => restUnits(n, f))] : undefined,
+  ),
+  say('put all {unit} into soul', ({ unit }) => allUnits(going('soul'), unit.which)),
+  say('you have one or more {unit}, and put all of them into soul', ({ unit }) =>
+    allUnits(going('soul'), unit.which),
+  ),
+  say('retire all {unit}', ({ unit }) => allUnits(RETIRED, unit.which)),
   say('put {n} or more {card} from {place} into drop', ({ n, card, place }) =>
     someFrom(place, { min: n, max: ANY }, going('drop'), card),
   ),
@@ -354,10 +433,12 @@ define('cost', [
     ),
   ]),
 ]);
+define('cost', [spell(/say ([^\][]+)(?=\])/iy, ([, words]) => [saying(`Say "${words}"`)])]);
 define('costlist', [
   say('{cost}', ({ cost }) => cost),
   say('{cost}< & | and |, >{costlist}', ({ cost, costlist }) => [...cost, ...costlist]),
   say('{cost} or {cost2}', ({ cost, cost2 }) => [either(cost, cost2)]),
+  say('{cost} or {cost2}, & {costlist}', ({ cost, cost2, costlist }) => [either(cost, cost2), ...costlist]),
 ]);
 define('costs', [
   say('[cost][{costlist}]', ({ costlist }) => costlist),

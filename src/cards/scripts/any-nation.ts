@@ -11,16 +11,7 @@ import {
   play,
   when,
 } from '#engine/abilities.ts';
-import {
-  counterBlast,
-  discard,
-  energyBlast,
-  moveSelf,
-  restSelf,
-  reveal,
-  soulBlast,
-  unless,
-} from '#engine/costs.ts';
+import { counterBlast, discard, energyBlast, moveSelf, restSelf, reveal, unless } from '#engine/costs.ts';
 import type { Ctx } from '#engine/ctx.ts';
 import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
@@ -69,18 +60,6 @@ export default defineCards({
     cont('crest', (c) => c.rule('me', { maxEnergy: 10 })),
     auto(when.phaseStarts('ride', 'crest'), { ahead: true }, (c) => c.energyCharge(3)),
     act('crest', { cost: [energyBlast(7)], limit: 'turn' }, (c) => void c.draw()),
-  ],
-  // Elementaria Sanctitude
-  'D-SS08/023': [
-    note(),
-    note(),
-    play(
-      { if: (c) => c.vgGrade <= 3, cost: [unless((c) => c.hasTripleDrive(c.oppVg), discard(1))] },
-      function* (c) {
-        yield* protectOne(c);
-        c.remove(c.self);
-      },
-    ),
   ],
   // Protection: Twincast
   'DZ-BT03/043': [
@@ -174,36 +153,6 @@ export default defineCards({
   },
   // Persona Shield, as an order that can be put into a deck
   'D-PR/772': personaShield(),
-  // Forbidoll Surrogate
-  'D-SS05/003': [
-    play(function* (c) {
-      const kind: Filter = { unit: true, grade: [3, 4] };
-      const cards = yield* c.choose([...c.deck(kind), ...c.drop(kind)], {
-        n: 2,
-        upTo: true,
-        distinct: 'name',
-        intent: 'gain',
-      });
-      c.reveal(cards);
-      yield* c.call(cards.filter((uid) => c.grade(uid) === 3));
-      c.toHand(cards.filter((uid) => c.grade(uid) === 4));
-      c.shuffle();
-    }),
-  ],
-  // Evergreen Transphere
-  'D-SS05/004': {
-    abilities: [
-      play({ cost: [soulBlast(1)] }, function* (c) {
-        c.give(yield* c.choose(c.units(), { intent: 'help' }), { power: 25_000 }, 'battle');
-        c.grant(c.vg, 'dims', 'turn');
-      }),
-    ],
-    grants: {
-      dims: cont('VC', (c) =>
-        c.give(c.oppUnits({ where: (uid) => c.power(uid) >= 100_000_000 }), { critical: -1 }),
-      ),
-    },
-  },
   // Bracing Angel Ladder
   'D-SS12/045': {
     abilities: [

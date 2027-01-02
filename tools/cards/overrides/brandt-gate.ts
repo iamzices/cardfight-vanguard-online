@@ -101,6 +101,12 @@ const overrides: Overrides = {
       '[ACT]Order Zone:If you have a grade 3 or greater vanguard with "Orfist" in its card name, and this card was not put in the order zone this turn, [COST][Soul-Blast 1 & [Rest] this card], call a Shadow Army token to (RC), and until end of turn, change this card\'s name to "Casting a Shadow in the Dusky Night".',
     ],
   },
+  'World Savior, Bravern': {
+    text: [
+      '[ACT](VC):[D-Legion] "Brother-in-Arms, Superbia (Deathdrives)" or "Super Dimensional Robo, Daikaiser" (If your opponent\'s vanguard is grade 3 or greater, this unit may choose up to two trigger units other than [Heal] and [Over], and cards other than trigger units for a total of four cards from drop once, return them to the deck, search the deck for the specified card, D-Legion, and those cards lose their persona ride icons while they are D-Legion)',
+      '[AUTO](VC)[1/turn]:At the end of the battle this unit attacked, if this unit is [D-Legion], and your soul has a card with "Isami Ao" in its card name, [COST][discard a card from hand & Counter-Blast 1], [Stand] this unit, and this unit gets [Power] +10000/drive -1 until end of turn.',
+    ],
+  },
 };
 
 export default overrides;

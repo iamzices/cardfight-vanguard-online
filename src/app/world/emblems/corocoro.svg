@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+<title>CoroCoro</title>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#fff6a0"/><stop offset=".5" stop-color="#ffe11c"/><stop offset="1" stop-color="#f5b400"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop stop-color="#ff2f35"/><stop offset="1" stop-color="#a80b12"/></linearGradient>
+<path fill="#0d0608" stroke="#0d0608" stroke-width="2.6" stroke-linejoin="round" d="M36 21.5C27 15.5 17 14 5.5 15.5L2 58.5c12.5-2 23-.5 34 7.5 11-8 21.5-9.5 34-7.5L66.5 15.5C55 14 45 15.5 36 21.5zM24.9 4.2L28 14.9L38.8 12.4L33.4 22.1L42.8 27.9L32.1 31L34.6 41.8L24.9 36.4L19.1 45.8L16 35.1L5.2 37.6L10.6 27.9L1.2 22.1L11.9 19L9.4 8.2L19.1 13.6z"/>
+<path fill="#fff" stroke="#0d0608" stroke-width="1.4" stroke-linejoin="round" d="M36 21.5C27 15.5 17 14 5.5 15.5L2 58.5c12.5-2 23-.5 34 7.5 11-8 21.5-9.5 34-7.5L66.5 15.5C55 14 45 15.5 36 21.5z"/>
+<path fill="#0d0608" d="M44.5 24a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0zM51.5 22.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0zM58.5 22.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0zM48 28a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0zM55.5 28a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0zM61 29a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0z"/>
+<path fill="url(#b)" stroke="#0d0608" stroke-width="1.2" stroke-linejoin="round" d="M2.5 53L2 58.5c12.5-2 23-.5 34 7.5 11-8 21.5-9.5 34-7.5l-.5-5.5C57 51 47 52.5 36 60 25 52.5 15 51 2.5 53z"/>
+<path fill="none" stroke="#0d0608" stroke-width="1.6" d="M36 21.5v38"/>
+<path fill="#f04fb0" stroke="#0d0608" stroke-width="1.4" stroke-linejoin="round" d="M55.7 29.3L57.8 36.7L65.4 38L60 43.5L62.7 50.7L55.2 48.8L50.3 54.7L48.2 47.3L40.6 46L46 40.5L43.3 33.3L50.8 35.2z"/>
+<path fill="url(#a)" stroke="#0d0608" stroke-width="1.8" stroke-linejoin="round" d="M24.9 4.2L28 14.9L38.8 12.4L33.4 22.1L42.8 27.9L32.1 31L34.6 41.8L24.9 36.4L19.1 45.8L16 35.1L5.2 37.6L10.6 27.9L1.2 22.1L11.9 19L9.4 8.2L19.1 13.6z"/>
+<path fill="none" stroke="#0d0608" stroke-width="1.4" stroke-linecap="round" d="M8 50.5c3-2 6-2 9-.5M21 52c3-2 6-1.5 9 .5"/>
+</svg>

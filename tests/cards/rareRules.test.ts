@@ -368,6 +368,10 @@ describe('words that are easily misread', () => {
     expect(isInName('Vairina', 'Blazing Holy Sword Equip, Stravairina')).toBe(true);
     expect(isInName('Aundra', 'Dragconnector, Grhyaundra')).toBe(true);
     expect(isInName('Eva', 'Scarlet Flame Marshal Dragon, Gandeeva')).toBe(false);
+    expect(isInName('Adam', 'God of Conquest, Adamas')).toBe(false);
+    expect(isInName('Mic', 'Archangel, Michael')).toBe(false);
+    expect(isInName('Mic', 'Jaguar, Mic')).toBe(true);
+    expect(isInName('Severin', 'Keel Severing')).toBe(false);
   });
   test('a normal call can need a token on the circle, a call by an effect does not', () => {
     // Mellifluous Dragon

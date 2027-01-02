@@ -4,7 +4,7 @@ import { abilityText, type Board } from '../core/board.ts';
 import { AT_REST, type Staging } from '../core/layout.ts';
 import { battle, guard } from './battle.ts';
 import { arrange, cards, choosesOnTable, circle, option, stack, trigger } from './choices.ts';
-import { abilitiesOf, main } from './main.ts';
+import { abilitiesOf, isOrder, main } from './main.ts';
 import { first, mulligan, ride, stride } from './opening.ts';
 import {
   type Ability,
@@ -124,16 +124,16 @@ export function stagingFor(q: Q): Staging {
     case 'main': {
       if (draft.held === null) return base;
       // Orders are held up to be read. Text needs room, which the hand makes on a phone.
-      const isOrder = d.order.includes(draft.held);
+      const isStaged = isOrder({ d }, draft.held);
       const reads = readingFor(q).length > 0 || hasList(q);
       return {
         ...base,
-        stage: isOrder ? [draft.held] : [],
-        tucked: reads && (isOrder || !inHand(draft.held)),
+        stage: isStaged ? [draft.held] : [],
+        tucked: reads && (isStaged || !inHand(draft.held)),
       };
     }
     case 'guard':
-      return { ...base, guards: draft.cards, tall: true };
+      return { ...base, guards: board.guards(draft.cards), tall: true };
     case 'trigger':
       return { ...base, slot: d.source?.uid ?? null };
     case 'circle':

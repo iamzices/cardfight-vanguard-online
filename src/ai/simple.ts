@@ -3,6 +3,7 @@
  * On easy the computer plays many of its turns like this, and it is the yardstick of `tools/arena.ts`.
  */
 import type { Answer, Game, Match, Side } from '#engine';
+import { normalCalls } from '#engine/callCost.ts';
 import { isPersonaRide } from '#engine/rides.ts';
 import { someLegal } from './habits/choices.ts';
 
@@ -49,8 +50,9 @@ export function simpleAnswer(match: Match, side: Side): Answer {
           (u) =>
             !g.def(u).trigger &&
             !g.def(u).sentinel &&
+            !g.calledInto(u, null) &&
             (front ? g.grade(u) >= 2 : g.has(u, 'boost')) &&
-            g.callableTo(u).includes(circle),
+            normalCalls(g, side, u).includes(circle),
         );
         if (fits.length) return { kind: 'main', do: 'call', uid: strongest(fits), circle };
       }

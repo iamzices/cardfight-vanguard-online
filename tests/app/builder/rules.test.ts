@@ -1,19 +1,24 @@
 import { describe, expect, test } from 'vitest';
 import {
   addToMain,
+  isUsable,
   newBan,
   othersFor,
   putInRide,
+  putPartner,
   replaceable,
   replaceInMain,
   takeFromMain,
+  takeFromRide,
+  triggersFor,
   whyBanned,
   whyNotEver,
   whyNotMain,
+  whyNotPartner,
   whyNotRide,
 } from '#app/builder/rules.ts';
-import { rideCard, statsOf } from '#app/decks/stats.ts';
-import { problemsOf } from '#app/state/decks.ts';
+import { partnerTitle, rideCard, statsOf } from '#app/decks/stats.ts';
+import { problemsOf, vanguardOf } from '#app/state/decks.ts';
 import { cardNamed, findCard, POOL } from '#app/state/pool.ts';
 import { STARTER_DECKS } from '#cards/decks/index.ts';
 import { RESTRICTIONS } from '#cards/restrictions.ts';
@@ -30,6 +35,15 @@ const own = (test: (c: ReturnType<typeof card>) => unknown) =>
 
 const broken = (deck: DeckList): string[] =>
   problemsOf(deck).flatMap((p) => (p.kind === 'rule' ? [p.message] : []));
+
+/** The parts of a deck that a card can be put into. */
+const MAIN = { whyNot: whyNotMain, put: addToMain };
+const RIDE = { whyNot: whyNotRide, put: putInRide };
+const PARTNER = { whyNot: whyNotPartner, put: putPartner };
+interface Step {
+  id: string;
+  part: typeof MAIN;
+}
 
 describe('building rules and the engine', () => {
   const rng = seedRng('builder and engine');
@@ -57,6 +71,10 @@ describe('building rules and the engine', () => {
             expect(whyNotRide(deck, c) !== null, `${c.name} in the ride deck of ${deck.name}`).toBe(
               stillBroken(putInRide(deck, c.id)),
             );
+          if (deck.partner !== c.id)
+            expect(whyNotPartner(deck, c) !== null, `${c.name} beside ${deck.name}`).toBe(
+              stillBroken(putPartner(deck, c.id)),
+            );
         }
       }
   });
@@ -64,23 +82,38 @@ describe('building rules and the engine', () => {
   test('let every legal deck be built, whatever is put in first', () => {
     const decks = [...STARTER_DECKS, ...NATIONS.flatMap((nation) => [legalDeck(nation), legalDeck(nation)])];
     for (const goal of decks) {
-      let deck: DeckList = { ...goal, ride: [], main: {}, stride: {} };
+      const { partner, ...others } = goal;
+      let deck: DeckList = { ...others, ride: [], main: {}, stride: {} };
       const cards = Object.entries({ ...goal.main, ...goal.stride }).flatMap(([id, n]) =>
-        Array<string>(n).fill(id),
+        Array<Step>(n).fill({ id, part: MAIN }),
       );
-      // A seed has to be there before the orders that it grows on, and a ride deck before those it brings along.
-      const [first, ...ride] = goal.ride.map((each) => `ride ${each}`);
-      const guests = cards.filter((id) => !belongsTo(card(id), goal.nation));
-      const others = cards.filter((id) => !guests.includes(id));
-      for (const id of [first!, ...shuffle(rng, [...others, ...ride]), ...guests]) {
-        const each = card(id.replace('ride ', ''));
-        const rides = id.startsWith('ride ');
-        expect((rides ? whyNotRide : whyNotMain)(deck, each), `${each.name} in ${goal.name}`).toBeNull();
-        deck = rides ? putInRide(deck, each.id) : addToMain(deck, each.id);
+      // A seed has to be there before the orders that it grows on, a trigger in the ride deck or beside it before the card
+      // that takes its place in the main deck, and a ride deck before those it brings along.
+      const ride = goal.ride.map((id): Step => ({ id, part: RIDE }));
+      const beside = partner ? [{ id: partner, part: PARTNER }] : [];
+      const isTrigger = ({ id }: Step): boolean => card(id).trigger !== undefined;
+      const early = beside.some(isTrigger)
+        ? [...ride, ...beside]
+        : ride.filter((step, i) => i === 0 || isTrigger(step));
+      const guests = cards.filter(({ id }) => !belongsTo(card(id), goal.nation));
+      const own = [...cards, ...ride].filter((step) => !guests.includes(step) && !early.includes(step));
+      const late = beside.filter((step) => !early.includes(step));
+      for (const { id, part } of [...early, ...shuffle(rng, own), ...guests, ...late]) {
+        expect(part.whyNot(deck, card(id)), `${card(id).name} in ${goal.name}`).toBeNull();
+        deck = part.put(deck, id);
       }
       expect(problemsOf(deck), goal.name).toEqual([]);
     }
   });
+});
+
+test('a Flag says which cards of its nation can be used, and can be exchanged for another', () => {
+  const [DRAGON_WORLD, MAGIC_WORLD] = ['DZ-TB01/088', 'DZ-TB01/105'];
+  const deck: DeckList = { name: '', nation: 'buddyfight', ride: [DRAGON_WORLD], main: {} };
+  const usable = (id: string, among = deck): boolean => isUsable(among, card(id));
+  expect(['DZ-TB01/001', 'DZ-TB01/046', MAGIC_WORLD].map((id) => usable(id))).toEqual([true, true, true]);
+  expect(usable('DZ-TB01/103')).toBe(false);
+  expect(usable('DZ-TB01/103', { ...deck, ride: [] })).toBe(true);
 });
 
 describe('swapping in a full deck', () => {
@@ -198,6 +231,62 @@ describe('building rules', () => {
     expect(putInRide(deck, looming!).ride).toEqual(chosen.with(3, looming!));
     expect(whyNotRide(deck, card(smoke!))).toMatch(/Only units/);
     expect(whyNotMain(deck, card(smoke!))).toBeNull();
+  });
+
+  describe('with one more unit in the ride deck', () => {
+    const ids = (...names: string[]) => names.map((name) => cardNamed(name)!.id);
+
+    test('keeps the unit that trains for as long as Training Equipment is there', () => {
+      const [ubu, toku, equipment, mikazuki, kiwame] = ids(
+        'Mikazuki Munechika Ubu Form',
+        'Mikazuki Munechika Toku',
+        'Training Equipment',
+        'Mikazuki Munechika',
+        'Mikazuki Munechika Kiwame',
+      ) as [string, string, string, string, string];
+      const deck: DeckList = { name: '', nation: 'touken-ranbu', ride: [], main: {} };
+      expect(whyNotPartner(deck, card(mikazuki))).toBe('Mikazuki Munechika cannot be in this ride deck.');
+      const equipped = [equipment, ubu, toku].reduce(putInRide, deck);
+      expect(equipped.ride).toEqual([ubu, toku, equipment]);
+      expect(partnerTitle(equipped)).toBe('Training unit');
+      expect(whyNotPartner(equipped, card(kiwame))).toMatch(/cannot be the Training unit/);
+      const training = putPartner(equipped, mikazuki);
+      expect(vanguardOf(training)?.id).toBe(kiwame);
+      expect(whyNotPartner(training, card(mikazuki))).toBe(
+        'Mikazuki Munechika is already the Training unit.',
+      );
+      // The unit itself can also be ridden on the way, but not be there twice.
+      expect(putInRide(training, mikazuki)).toEqual({ ...equipped, ride: [ubu, mikazuki, equipment] });
+      for (const without of [putInRide(training, kiwame), takeFromRide(training, equipment)])
+        expect(without.partner).toBeUndefined();
+      expect(putInRide(putInRide(training, kiwame), equipment).ride).toEqual(equipped.ride);
+    });
+
+    test('counts the Buddy Monster, and takes it from the main deck if there are too many', () => {
+      const [yamigedo, trigger] = ids('Great Fiend, Yamigedo', "Poppin'Party, Kasumi Toyama");
+      const deck: DeckList = { name: '', nation: 'buddyfight', ride: [], main: { [yamigedo!]: 4 } };
+      const buddies = putPartner(deck, yamigedo!);
+      expect(buddies).toMatchObject({ partner: yamigedo, main: { [yamigedo!]: 3 } });
+      expect(whyNotMain(buddies, card(yamigedo!))).toBe(
+        'You already have 4 copies of Great Fiend, Yamigedo, counting the ride deck.',
+      );
+      expect([triggersFor(buddies), triggersFor(putPartner(deck, trigger!))]).toEqual([16, 15]);
+    });
+  });
+
+  test('lets only Yakuza stay beside the grade 0 Kazuma Kiryu', () => {
+    const [kazuma, yayoi, goro] = ['The Dragon of Dojima, Kazuma Kiryu', 'Yayoi Dojima', 'Goro Majima'].map(
+      (name) => cardNamed(name)!.id,
+    ) as [string, string, string];
+    const others = own((c) => c.nation === 'dragon-empire' && c.kind === 'unit' && !c.trigger && c.grade);
+    const [first, last] = [1, 3].map((grade) => others.find((c) => c.grade === grade)!);
+    const mixed = [first!.id, yayoi, last!.id].reduce(putInRide, bare);
+    expect(putInRide(mixed, kazuma).ride).toEqual([kazuma, yayoi]);
+    const deck = putInRide(bare, kazuma);
+    expect(whyNotRide(deck, card(goro))).toBeNull();
+    expect(whyNotRide(deck, last!)).toBe(
+      'The ride deck of The Dragon of Dojima, Kazuma Kiryu may only have Yakuza units.',
+    );
   });
 
   test('keeps a G deck for as long as the ride deck has what it needs, or room for it', () => {

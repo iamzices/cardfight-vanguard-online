@@ -1,11 +1,13 @@
 /** How steps are put together and carried out one after the other. */
 import { type Cost, later } from '#engine/abilities.ts';
 import type { ChooseOptions, Ctx } from '#engine/ctx.ts';
+import type { Filter } from '#engine/filter.ts';
 import { payable } from '#engine/paying.ts';
 import type { Flow, Intent, Verb } from '#engine/questions.ts';
-import type { RuleChange } from '#engine/state.ts';
+import type { Counter, RuleChange } from '#engine/state.ts';
 import type { Until } from '#engine/types.ts';
 import { chooseAmong } from '../scripts/phrases.ts';
+import { either } from './cards.ts';
 import { followsUp } from './conditions.ts';
 import type { Text } from './phrases.ts';
 import {
@@ -35,7 +37,9 @@ function fateOf(c: Ctx, s: Scene, after: readonly Step[]): Fate {
     const [other] = step.open?.includes('deed') ? amendments(c, s, after.slice(i + 1), 'deed') : [];
     const isCertain = other && !other.price.length && !other.change.question;
     if (isCertain) return fateOf(c, s, other.change.steps);
-    if (step.fate) return step.fate;
+    // A card may only tell how much this unit gets, as in "for each grade of that card".
+    if (step.fate)
+      return step.them?.itself ? { ...step.fate, prompt: (cards) => `Choose ${cards}` } : step.fate;
     // Whether a price is paid later on is not known yet.
     if (step.cost) continue;
     const inside = step.may ? [step.may] : step.steps;
@@ -58,11 +62,23 @@ export function askedFor(
   from: readonly number[],
   after: readonly Step[],
   whose: Group['whose'] = 'me',
-): Pick<ChooseOptions, 'intent' | 'verb'> {
-  const { mine, theirs, verb } = fateOf(c, s, after);
+): Pick<ChooseOptions, 'intent' | 'verb' | 'prompt' | 'suggest'> {
+  const { mine, theirs, verb, prompt, suggest } = fateOf(c, s, after);
   const intent = whose === 'me' ? mine : theirs;
   const isGivenUp = from.some((uid) => ['hand', 'circle'].includes(c.card(uid).zone));
-  return { intent: intent === 'lose' && !isGivenUp ? 'arrange' : intent, ...(verb && { verb }) };
+  return {
+    intent: intent === 'lose' && !isGivenUp ? 'arrange' : intent,
+    ...(verb && { verb }),
+    ...(prompt && { prompt }),
+    ...(suggest && { suggest: suggest(from) }),
+  };
+}
+/** The partner of a ride deck is the last of its units, where its player has put it. */
+export const partnerAmong = (units: readonly number[]): number[] => units.slice(-1);
+/** What can be chosen: cards that fit the description, and that the step after the choice can do something with. */
+export function suiting(c: Ctx, filter: Filter, [next]: readonly Step[]): Filter {
+  const suits = (next?.may?.steps?.[0] ?? next)?.suits;
+  return suits ? { ...filter, where: (uid) => (filter.where?.(uid) ?? true) && suits(c, uid) } : filter;
 }
 /** "It", "that unit": the cards spoken of last. */
 export const spoken = (whose: Group['whose'] = 'me'): Group => ({
@@ -73,13 +89,18 @@ export const spoken = (whose: Group['whose'] = 'me'): Group => ({
 /** What is done to cards comes to nothing if there are none, and what is done to this card if it has gone. */
 export const idleFor = ({ of, whose, spokenOf, itself }: Group): Required<Pick<Step, 'idle'>> => ({
   idle(c, s) {
-    const gone = itself && !s.begun && !c.unmoved;
+    const gone = itself && (s.uncalled || (!s.begun && !c.unmoved));
     // Whoever looks ahead goes on with them as "it", just as if it had been done.
     s.it = gone ? [] : of(c, s);
     // Paying may put some where there are none yet.
     const mayCome = whose === 'me' && !spokenOf && !itself && s.payable(c).length > 0;
     return !s.it.length && !mayCome;
   },
+});
+/** A step that comes to nothing for one more reason, which can go by what it is done to as "it". */
+export const idleIf = (isIdle: (c: Ctx, s: Scene) => boolean, step: Step): Step => ({
+  ...step,
+  idle: (c, s, after) => !!step.idle?.(c, s, after) || isIdle(c, s),
 });
 /** Whether a number is nothing now and stays that: what is paid may change it. */
 export const staysNothing = (count: Count, c: Ctx, s: Scene): boolean =>
@@ -101,6 +122,7 @@ export const done = (group: Group, what: Fate, act: (c: Ctx, uids: number[], s: 
   },
 });
 export const simply = (act: Step['run']): Step => ({ run: act });
+export const SHUFFLING: Step = { shuffles: true, run: (c) => c.shuffle() };
 export const rule = (side: 'me' | 'opp', change: RuleChange, until: Until): Step =>
   simply((c) => c.rule(side, change, until));
 /** Steps that belong together, such as several gifts for the same time. */
@@ -141,10 +163,10 @@ export const onlyIf = (tests: Test, steps: Step[]): Step => ({
 export const pricedAt = (cost: Cost[], steps: Step[]): Step => ({
   cost,
   steps,
-  idle: (c, s, after) => comesToNothing(c, s, steps, after),
+  idle: (c, s, after) => !payable(c, cost) || comesToNothing(c, s, steps, after),
   *run(c, s, after): Flow {
     if (steps.every(({ amends }) => amends)) return;
-    const idle = comesToNothing(c, s.ahead(), [...steps, ...after]);
+    const idle = comesToNothing(c, s.copy(), [...steps, ...after]);
     if (yield* c.mayPay(cost, idle)) yield* inOrder(c, s, steps, after);
   },
 });
@@ -153,55 +175,87 @@ export const asSteps = ({ if: test, cost, steps }: Sentence): Step[] => {
   const paid = cost ? [pricedAt(cost, steps)] : steps;
   return test ? [onlyIf(test, paid)] : paid;
 };
-/** One sentence by itself, with its own condition and cost. */
-export const perform = (c: Ctx, s: Scene, sentence: Sentence): Flow => inOrder(c, s, asSteps(sentence));
-/** Whether a sentence happens on its own account, even if the condition of the first was not met (11.2.2). */
-export const standsAlone = ({ if: test, follows, steps }: Sentence): boolean =>
-  !!test && !follows && !followsUp.has(test) && !steps.every((step) => step.adds);
+/** Several sentences as one, which asks for what the first of them asks for. */
+export const asOne = (first: Sentence, others: readonly Sentence[]): Sentence => ({
+  ...first,
+  steps: [...first.steps, ...others.flatMap(asSteps)],
+});
+/** A line of a list by itself, with its own condition and cost. */
+export function* perform(c: Ctx, s: Scene, sentence: Sentence): Flow {
+  const { line } = s;
+  s.line = c.g.s.history.length;
+  yield* inOrder(c, s, asSteps(sentence));
+  s.line = line;
+}
+/** Whether a step asks for something of its own, and not for what the ability has just done. */
+const asks = ({ if: test, cost }: Step): boolean => (test ? !followsUp.has(test) : !!cost);
 /**
- * Those of these sentences that happen, each looked at when its turn comes. As long as none has `begun`, only one that
- * stands alone can. "Then, …" does not happen if the sentence before it did not (11.2.5).
+ * Whether a sentence happens on its own account, even if the condition of the `first` was not met (11.2.2), because it
+ * has a condition or a price of its own. One about the end of the battle or turn asks for that only then. What comes
+ * after a price hangs on its payment (11.9.5.1), unless it has a condition of its own.
+ */
+export const standsAlone = ({ if: test, cost, follows, steps }: Sentence, first: Sentence): boolean =>
+  !follows &&
+  (test
+    ? !followsUp.has(test) && !steps.every((step) => step.adds)
+    : !first.cost && (!!cost || steps.every(({ waits }) => !!waits?.steps.every(asks))));
+/**
+ * Those of these sentences that happen, each looked at when its turn comes. If the one before them was `skipped`, because
+ * its condition was not met, they begin with one that stands alone. "Then, …" does not happen if the sentence before it
+ * did not (11.2.5).
  */
 export function* happening(
   c: Ctx,
   s: Scene,
   sentences: readonly Sentence[],
-  begun = true,
+  skipped?: Sentence,
 ): Generator<[sentence: Sentence, following: readonly Sentence[]]> {
-  let last = begun;
+  let last = !skipped;
   for (const [i, sentence] of sentences.entries()) {
     const { if: test, follows } = sentence;
-    const comes = begun ? last || !follows : standsAlone(sentence);
+    const comes = skipped ? standsAlone(sentence, skipped) : last || !follows;
     last = comes && (!test || test(c, s));
     if (!last) continue;
-    begun = true;
+    skipped = undefined;
     yield [sentence, sentences.slice(i + 1)];
   }
 }
 /** One sentence after another. Whoever does not want to pay for one of them does without the rest. */
-export function* inSentences(c: Ctx, s: Scene, sentences: readonly Sentence[], begun = true): Flow {
-  for (const [{ cost, steps }, following] of happening(c, s, sentences, begun)) {
+export function* inSentences(c: Ctx, s: Scene, sentences: readonly Sentence[], skipped?: Sentence): Flow {
+  for (const [{ cost, steps }, following] of happening(c, s, sentences, skipped)) {
     if (s.over) return;
     const after = following.flatMap(asSteps);
     // The step before asks for the price of a change.
     if (cost && steps.every(({ amends }) => amends)) continue;
-    if (cost && !(yield* c.mayPay(cost, comesToNothing(c, s.ahead(), [...steps, ...after])))) return;
+    if (cost && !(yield* c.mayPay(cost, comesToNothing(c, s.copy(), [...steps, ...after])))) return;
     yield* inOrder(c, s, steps, after);
   }
 }
-/** "Perform one of the following." What cannot be done, or would come to nothing, is not offered. */
-export function performing(n: number, bullets: readonly Bullet[], min = n): Step | undefined {
+/** The lines that can be performed and would not come to nothing. No others are offered. */
+const useful = (c: Ctx, s: Scene, bullets: readonly Bullet[]): Bullet[] =>
+  bullets.filter(({ body }) => {
+    const scene = s.copy();
+    const possible = (!body.if || body.if(c, scene)) && (!body.cost || payable(c, body.cost));
+    return possible && !comesToNothing(c, scene, body.steps);
+  });
+/**
+ * "Perform one of the following." `once` is for effects that can each be chosen only once a turn for the same ability.
+ */
+export function performing(
+  n: number,
+  bullets: readonly Bullet[],
+  min = n,
+  { once = false } = {},
+): Step | undefined {
   if (bullets.length < 2) return undefined;
-  const useful = (c: Ctx, s: Scene): Bullet[] =>
-    bullets.filter(({ body }) => {
-      const scene = s.ahead();
-      const possible = (!body.if || body.if(c, scene)) && (!body.cost || payable(c, body.cost));
-      return possible && !comesToNothing(c, scene, body.steps);
-    });
+  const choice = (c: Ctx, { label }: Bullet): Counter =>
+    `once:${c.self}.${c.card(c.self).life}.${c.ref.key} ${label}`;
+  const offered = (c: Ctx, s: Scene): Bullet[] =>
+    useful(c, s, bullets).filter((bullet) => !once || !c.turn(choice(c, bullet)));
   return {
-    idle: (c, s) => !useful(c, s).length,
+    idle: (c, s) => !offered(c, s).length,
     *run(c, s): Flow {
-      const open = useful(c, s);
+      const open = offered(c, s);
       if (!open.length) return;
       const more = c.turn(`own performs one more: ${c.name(c.self)}`) ? 1 : 0;
       const picks = yield* c.option(
@@ -209,10 +263,31 @@ export function performing(n: number, bullets: readonly Bullet[], min = n): Step
         open.map((bullet) => bullet.label),
         { min: Math.min(min + more, open.length), max: Math.min(n + more, open.length) },
       );
-      for (const pick of picks) yield* perform(c, s, open[pick]!.body);
+      for (const pick of picks) {
+        if (once) c.count(choice(c, open[pick]!));
+        yield* perform(c, s, open[pick]!.body);
+      }
     },
   };
 }
+/** "Perform one of the following for each …", each of them once. The next one is chosen once the last is over. */
+export const performingEach = (count: Count, bullets: readonly Bullet[]): Step => ({
+  idle: (c, s) => staysNothing(count, c, s) || !useful(c, s, bullets).length,
+  *run(c, s): Flow {
+    let left = bullets;
+    for (let n = count(c, s); n > 0; n--) {
+      const open = useful(c, s, left);
+      if (!open.length) return;
+      const [pick] = yield* c.option(
+        null,
+        open.map((bullet) => bullet.label),
+      );
+      const chosen = open[pick!]!;
+      left = left.filter((bullet) => bullet !== chosen);
+      yield* perform(c, s, chosen.body);
+    }
+  },
+});
 /** "Perform all of the following according to the number of …" */
 export const performingUpTo = (levels: Slots['levels'], count: Count): Step => ({
   steps: levels.flatMap(({ body }) => body.steps),
@@ -260,16 +335,19 @@ export function atTheEnd(
 ): Step {
   // It is over with the cards that the text spoke of only if it does nothing but something to them.
   const regardless = others.length > 0 || !steps.every(({ them }) => them?.spokenOf);
+  const sentences = [{ steps }, ...others];
   const name = text.grant(
     later((c) => {
       const scene = beginning(c, c.data.spoken ? c.targets : [c.self]);
       scene.hasSpoken = !!c.data.spoken;
-      return inSentences(c, scene, [{ steps }, ...others]);
+      c.shuffles = shuffles(sentences);
+      return inSentences(c, scene, sentences);
     }, regardless),
   );
   const spoken = [...unfolded(steps)].find(([{ them }]) => them?.spokenOf)?.[0].them;
   return {
     waits: { at, steps },
+    idle: (c, s) => !regardless && !spoken?.of(c, s).length,
     run: (c, s) => {
       // "That called unit" is looked up now, because nothing will tell it then.
       const uids = spoken ? spoken.of(c, s) : s.it;
@@ -284,7 +362,7 @@ export const sized = (
   { n, times, ...rest }: Quantity,
   c: Ctx,
   s: Scene,
-): Pick<ChooseOptions, 'n' | 'upTo' | 'any'> => ({
+): Pick<ChooseOptions, 'n' | 'upTo' | 'any' | 'distinct'> => ({
   ...rest,
   ...(n !== undefined && { n: times ? n * times(c, s) : n }),
 });
@@ -306,6 +384,9 @@ export function* unfolded(
     if (inside) yield* unfolded(inside, [...within, step]);
   }
 }
+/** Whether the deck is shuffled by one of these sentences. */
+export const shuffles = (sentences: readonly Sentence[]): boolean =>
+  [...unfolded(sentences.flatMap(asSteps))].some(([step]) => step.shuffles);
 /** What later sentences whose condition is met change about a step, and what that costs. */
 function* amendments<What extends keyof Amendment>(
   c: Ctx,
@@ -332,14 +413,16 @@ export function* amendment<What extends keyof Amendment>(
     if (!price.length || (yield* c.mayPay(price))) return change;
   return undefined;
 }
-/** What is done to a card, unless a later sentence says what happens to it instead. So it goes one way only. */
-export const unlessAmended = (step: Step): Step => ({
+/** What is done, unless a later sentence says what happens instead. So it goes one way only. */
+export const unlessAmended = (step: Step, what: 'deed' | 'hand' | 'draw' = 'deed'): Step => ({
   ...step,
-  open: [...(step.open ?? []), 'deed'],
+  open: [...(step.open ?? []), what],
   *run(c, s, after): Flow {
-    const other = yield* amendment(c, s, after, 'deed');
+    const nothing = step.them?.of(c, s).length === 0;
+    const other = nothing ? undefined : yield* amendment(c, s, after, what);
     const instead = other && (!other.question || (yield* c.confirm(other.question)));
-    const flow = instead ? inOrder(c, s, other.steps, after) : step.run(c, s, after);
+    // What happens instead is not changed once more.
+    const flow = instead ? inOrder(c, s, other.steps) : step.run(c, s, after);
     if (flow) yield* flow;
   },
 });
@@ -371,12 +454,14 @@ export function* askInTurn(
   return found;
 }
 export const searchingDeck = (quantity: Quantity, card: Which, distinct?: 'name'): Step => ({
-  open: ['quantity'],
+  open: ['quantity', 'card'],
   *run(c, s, after): Flow {
     const size = yield* sizedBy(after, quantity, c, s);
+    const other = yield* amendment(c, s, after, 'card');
     s.seen = c.look(c.deck().length);
     s.searched = true;
-    const found = yield* chooseAmong(c, s.seen, card(c, s), {
+    const wanted = (other ? either(card, other) : card)(c, s);
+    const found = yield* chooseAmong(c, s.seen, suiting(c, wanted, after), {
       ...size,
       ...askedFor(c, s, s.seen, after),
       ...(distinct && { distinct }),

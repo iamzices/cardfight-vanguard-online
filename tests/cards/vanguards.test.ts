@@ -5,8 +5,8 @@
 import { describe, expect, test } from 'vitest';
 import { CARDS } from '#cards';
 import { comesFirst } from '#cards/audit.ts';
-import { type CardDef, NATIONS, type RearCircle } from '#engine';
-import { withoutQuoted } from '#engine/text.ts';
+import { type CardDef, NATIONS, type RearCircle, racesOf } from '#engine';
+import { printedAbilities, withoutQuoted } from '#engine/text.ts';
 import {
   extraCards,
   G1,
@@ -25,19 +25,44 @@ const VANGUARDS = CARDS.filter(
 const isAuto = (text: string): boolean => /^\[(?:AUTO|ACT)\]/.test(text);
 const isCont = (text: string): boolean => text.startsWith('[CONT]');
 
+/** A sentence that only offers another way to pay. */
+const PAYMENT = /If [^.]*, this (?:ability's )?cost can be paid with [^.]*\. /g;
 /** The names a paragraph accepts in "if you have a vanguard with … in its card name", before it does anything. */
-const namesAskedFor = (text: string): string[] =>
-  [...text.matchAll(/(?:you have an? |boosts an? |your |the )[^.,"]*?vanguard (?:is|with)[^.,"]*"([^"]+)"/gi)]
+const namesAskedFor = (paragraph: string): string[] => {
+  const text = paragraph.replace(PAYMENT, '');
+  return [
+    ...text.matchAll(
+      /(?:you have an? |boosts an? |your |the )[^.,"]*?vanguard (?:is|with)[^.,"]*"([^"]+)"/gi,
+    ),
+  ]
     .filter((m) => comesFirst(text, m.index))
     .map((m) => m[1]!);
-/** Paragraphs that ask for a vanguard by name, counted from 1. */
+};
+/** The races that it has to have as well: "a <P4> vanguard with …". */
+const racesAskedFor = (text: string): string[] =>
+  [...text.matchAll(/<([^>]+)> vanguard with/g)].map((m) => m[1]!);
+/** Abilities that ask for a vanguard by name, counted from 1 and without notes, as the match counts them. */
 const demanding = (card: CardDef): number[] =>
-  card.text.flatMap((t, i) => ((isAuto(t) || isCont(t)) && namesAskedFor(t).length ? [i + 1] : []));
+  printedAbilities(card).flatMap((t, i) =>
+    (isAuto(t) || isCont(t)) && namesAskedFor(t).length ? [i + 1] : [],
+  );
 
-/** A grade 3 card with one of these names, the exact one if there is one. */
-const vanguardFor = (names: string[]): CardDef | undefined =>
+/** "This card can only be ridden from a grade 3 card with "X" in its card name." */
+const namesOfBase = (V: CardDef): string[] =>
+  [...(V.text[0] ?? '').matchAll(/can only be ridden from [^"]*"+([^"]+)"/g)].map((m) => m[1]!);
+
+/**
+ * A grade 3 card with one of these names and with these races: the one of exactly that name if there is one, or else one
+ * that is ridden from a grade 2.
+ */
+const vanguardFor = (names: string[], races: string[] = []): CardDef | undefined =>
   VANGUARDS.find((c) => names.includes(c.name)) ??
-  VANGUARDS.find((c) => !c.name.includes('Masques') && names.some((n) => c.name.includes(n)));
+  VANGUARDS.find(
+    (c) =>
+      !namesOfBase(c).length &&
+      names.some((n) => c.name.includes(n)) &&
+      races.every((race) => racesOf(c).includes(race)),
+  );
 
 // ── Situations ───────────────────────────────────────────────────────────────────────────────────
 
@@ -62,7 +87,7 @@ function rich({ lines, text }: CardDef) {
 }
 
 interface Report {
-  /** Paragraphs that were used. */
+  /** Abilities that were used. */
   used: Set<number>;
   /** Power, shield and permissions of every unit, before and after. */
   values: string[];
@@ -131,8 +156,8 @@ function study(card: CardDef, V: CardDef | undefined): Report {
   }
   const drop = [id, id, ...rich(card).drop];
   observe(report, card, { me: { V: vanguard, FL: G2, hand: 4, drop } }, (t) => takeTurn(t, id, 2));
-  // Discarded to ride that vanguard, and waiting for it in the drop. Masques are ridden from hand instead.
-  const other = V?.name.includes('Masques') ? vanguardFor(namesOfBase(V)) : undefined;
+  // Discarded to ride that vanguard, and waiting for it in the drop. From another grade 3 it is ridden from hand.
+  const other = V && vanguardFor(namesOfBase(V));
   const before: SideSetup = other
     ? { V: other.id, hand: [vanguard, id] }
     : { V: G2, ride: [vanguard], hand: [id] };
@@ -150,9 +175,6 @@ function study(card: CardDef, V: CardDef | undefined): Report {
   }
   return report;
 }
-/** "This card can only be ridden from a grade 3 card with "X" in its card name." */
-const namesOfBase = (V: CardDef): string[] => [V.text[0]!.match(/"([^"]+)"/)![1]!];
-
 /** The same card without its text. */
 function plainTwin(card: CardDef): CardDef {
   const def = { ...card, id: `PLAIN/${card.id}`, text: [] };
@@ -161,11 +183,11 @@ function plainTwin(card: CardDef): CardDef {
 }
 
 /**
- * Whether a later sentence has a condition of its own, and so does not ask for the vanguard any more (11.2.2), unless
- * it only puts another number in the place of the first (11.2.4).
+ * Whether a later sentence has a condition of its own, or a cost for the end of the battle, and so does not ask for the
+ * vanguard any more (11.2.2), unless it only puts another number in the place of the first (11.2.4).
  */
 const goesOn = (text: string): boolean =>
-  /[.\n] ?(?:At [^.]*, )?if (?![^.]*\binstead of \+)/i.test(withoutQuoted(text));
+  /[.\n] ?(?:if|At [^.]*, (?:if|\[COST\]))(?![^.]*\binstead of \+)/i.test(withoutQuoted(text));
 
 describe.each(NATIONS)('%s', (nation) => {
   const cards = CARDS.filter(
@@ -173,16 +195,16 @@ describe.each(NATIONS)('%s', (nation) => {
       c.nation === nation &&
       c.kind === 'unit' &&
       demanding(c).length > 0 &&
-      !demanding(c).some((n) => goesOn(c.text[n - 1]!)),
+      !demanding(c).some((n) => goesOn(printedAbilities(c)[n - 1]!)),
   );
   test.each(cards.map((c): [string, CardDef] => [`${c.name} (${c.id})`, c]))(
     '%s does nothing without the vanguard it asks for',
     (_, card) => {
-      const paragraphs = demanding(card);
+      const silent = demanding(card);
       const alone = study(card, undefined);
-      expect(paragraphs.filter((n) => alone.used.has(n))).toEqual([]);
+      expect(silent.filter((n) => alone.used.has(n))).toEqual([]);
       // If that silences all of its text, it has to behave like a card without any.
-      if (card.text.every((_, i) => paragraphs.includes(i + 1)))
+      if (silent.length === card.text.length)
         expect(alone.values).toEqual(study(plainTwin(card), undefined).values);
     },
   );
@@ -191,10 +213,10 @@ describe.each(NATIONS)('%s', (nation) => {
   test('with it, most abilities show up in these situations', () => {
     let [asked, seen] = [0, 0];
     for (const card of cards.filter((_, i) => i % 4 === 0)) {
-      const vanguard = vanguardFor(card.text.flatMap(namesAskedFor));
+      const vanguard = vanguardFor(card.text.flatMap(namesAskedFor), card.text.flatMap(racesAskedFor));
       if (!vanguard) continue;
       const { used } = study(card, vanguard);
-      const active = demanding(card).filter((n) => isAuto(card.text[n - 1]!));
+      const active = demanding(card).filter((n) => isAuto(printedAbilities(card)[n - 1]!));
       asked += active.length;
       seen += active.filter((n) => used.has(n)).length;
     }
@@ -209,13 +231,16 @@ test('orders that ask for a vanguard cannot be played without it', () => {
     /^(?:If|Play this[^!]* if) you have a vanguard/.test(card.text.find((t) => !t.startsWith('(')) ?? '');
   const playable = (card: CardDef, V: string): boolean =>
     scenario({ me: { ...rich(card), V, hand: [card.id] } }).expect('main').order.length > 0;
+  /** The vanguards with the first name that an order asks for. */
+  const wanted = (card: CardDef): CardDef[] => {
+    const [, name] = card.text.join('\n').match(/"([^"]+)"/)!;
+    return VANGUARDS.filter((V) => V.name.includes(name!));
+  };
   const orders = CARDS.filter(asksToBePlayed);
   const names = (list: CardDef[]): string[] => list.map((card) => card.name);
   expect(names(orders.filter((card) => playable(card, G3)))).toEqual([]);
   const useless = orders.filter(
-    (card) =>
-      vanguardFor([card.text.join('\n').match(/"([^"]+)"/)![1]!]) &&
-      !VANGUARDS.some((V) => playable(card, V.id)),
+    (card) => wanted(card).length > 0 && !wanted(card).some((V) => playable(card, V.id)),
   );
   // They need rear-guards as well.
   expect(names(useless)).toEqual(['Clad in Prayer', 'Resolute Pair of Eyes']);

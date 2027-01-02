@@ -7,9 +7,9 @@ import { IN_HAND } from '#engine/worth.ts';
  *
  * Most of them were found in some 150,000 matches of the habits against themselves: change all numbers a
  * little at random, see which way wins more, take a small step that way, repeat (SPSA). What one of them
- * says alone is therefore not always plausible. `rideNamed`, `firstSet`, `parting`, `giveUp`, `hunt` and
- * `protect` were chosen by hand. Before changing anything, compare with `tools/arena.ts habit habit@…`: a
- * difference of one percent takes about 10,000 matches to show.
+ * says alone is therefore not always plausible. `rideNamed`, `firstSet`, `music`, `arms`, `suited`, `center`,
+ * `gauge`, `parting`, `giveUp`, `hunt` and `protect` were chosen by hand. Before changing anything, compare with
+ * `tools/arena.ts habit habit@…`: a difference of one percent takes about 10,000 matches to show.
  */
 export const TUNING = {
   // ── Damage ─────────────────────────────────────────────────────────────────────────────────────
@@ -26,12 +26,20 @@ export const TUNING = {
   ...IN_HAND,
   /** Extra for a set order as long as none has been played. */
   firstSet: 0.4,
-  /** A unit to be stacked on another one (overDress) that is within reach. */
+  /** Music, for a vanguard with which several can be played in a turn. */
+  music: 0.6,
+  /** A unit to be stacked on another one (overDress, Explosive Growth) that is within reach. */
   piece: 1.1,
+  /** Arms that a vanguard can hold, now or later, for as long as it has none of that name. */
+  arms: 0.3,
+  /** For every line of an Attack that suits a vanguard of the player. */
+  suited: 0.05,
 
   // ── Units on the field ─────────────────────────────────────────────────────────────────────────
   front: 0.73,
   back: -0.13,
+  /** Attacking from the back row center, which leaves the front row to others and is out of reach of any attack. */
+  center: 0.4,
   /** For every 5,000 power. */
   frontPower: 0.058,
   backPower: 0.15,
@@ -47,6 +55,7 @@ export const TUNING = {
   // ── Other resources ────────────────────────────────────────────────────────────────────────────
   soul: 0.02,
   energy: 0.02,
+  gauge: 0.05,
 
   // ── Riding another vanguard ────────────────────────────────────────────────────────────────────
   /** Holding a card that would make a better vanguard. */

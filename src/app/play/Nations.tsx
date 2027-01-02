@@ -11,12 +11,19 @@ import { useFirst } from '../ui/focus.ts';
 import { SMALL, UPRIGHT, useMedia } from '../ui/useMedia.ts';
 import { Backdrop } from '../world/Backdrop.tsx';
 import { NationBar } from '../world/NationBar.tsx';
+import { isCrossover } from '../world/nations.ts';
 import { Ring } from '../world/Ring.tsx';
 import { EasyDecks } from './EasyDecks.tsx';
 import styles from './Nations.module.css';
 import { nth } from './nth.ts';
 
-/** All six nations side by side, each a way into its decks. Whoever is about to choose their first gets some advice. */
+/** The nations of Cray, and below them the crossovers. */
+const ROWS = [NATIONS.filter((nation) => !isCrossover(nation)), NATIONS.filter(isCrossover)];
+
+/**
+ * All nations side by side, each a way into its decks: those of Cray, and below them the crossovers. Whoever is about to
+ * choose their first gets some advice.
+ */
 export function Nations() {
   // Only what was true at first counts: a match that is started from here must not change what is being left.
   const [first] = useState(() => usePlayer.getState().matches === 0);
@@ -33,33 +40,39 @@ export function Nations() {
     >
       {first && <EasyDecks />}
       <ul className={styles.nations} data-arrows>
-        {NATIONS.map((nation, i) => (
-          <li key={nation} className={styles.nation} style={nth(i)}>
-            <a
-              ref={i === 0 ? start : undefined}
-              className={styles.enter}
-              href={href({ screen: 'play', nation })}
-              data-nation={nation}
+        {ROWS.flatMap((row) =>
+          row.map((nation, i) => (
+            <li
+              key={nation}
+              className={classes(styles.nation, isCrossover(nation) && styles.crossover)}
+              style={nth(i)}
             >
-              <Backdrop nation={nation} variant={inRows ? 'strip' : 'ground'} />
-              <span className={styles.name}>
-                <NationBar nation={nation} className={styles.bar ?? ''} />
-              </span>
-              <span className={styles.covers}>
-                {!inRows && (
-                  <span className={styles.ring}>
-                    <Ring vanguard={nation} state="usable" />
-                  </span>
-                )}
-                {STARTER_DECKS.filter((d) => d.nation === nation)
-                  .slice(0, 3)
-                  .map((deck) => (
-                    <DeckCover key={deck.id} deck={deck} className={styles.cover} travels />
-                  ))}
-              </span>
-            </a>
-          </li>
-        ))}
+              <a
+                ref={nation === NATIONS[0] ? start : undefined}
+                className={styles.enter}
+                href={href({ screen: 'play', nation })}
+                data-nation={nation}
+              >
+                <Backdrop nation={nation} variant={inRows ? 'strip' : 'ground'} />
+                <span className={styles.name}>
+                  <NationBar nation={nation} className={styles.bar ?? ''} />
+                </span>
+                <span className={styles.covers}>
+                  {!inRows && (
+                    <span className={styles.ring}>
+                      <Ring vanguard={nation} state="usable" />
+                    </span>
+                  )}
+                  {STARTER_DECKS.filter((d) => d.nation === nation)
+                    .slice(0, 3)
+                    .map((deck) => (
+                      <DeckCover key={deck.id} deck={deck} className={styles.cover} travels />
+                    ))}
+                </span>
+              </a>
+            </li>
+          )),
+        )}
       </ul>
       {(last || own.length > 0) && (
         <div className={styles.yours}>

@@ -83,13 +83,14 @@ export const GLOSSARY: GlossaryEntry[] = [
     also: ['tokens', 'Shadow Army token', 'Plant token'],
     topic: 'basics',
     meaning:
-      'A unit made by an ability instead of coming from a deck. It fights like any other rear-guard and disappears when it leaves the table.',
+      'A card made by an ability instead of coming from a deck: a unit that fights like any other rear-guard, a set order, or a persona. It disappears when it leaves the table.',
   },
   {
     term: 'Losing',
     also: ['win', 'winning', 'lose', 'deck out'],
     topic: 'basics',
-    meaning: 'You lose when you have six cards in your damage zone or when your deck runs out of cards.',
+    meaning:
+      'You lose when you have six cards in your damage zone or when your deck runs out of cards. A few abilities let you win the match outright.',
   },
 
   // Places on the table
@@ -228,7 +229,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
   {
     term: 'Persona ride',
-    also: ['persona', 'persona rode'],
+    also: ['persona rode'],
     topic: 'turn',
     meaning:
       'Riding a grade 3 with this mark over a vanguard of the same name. You draw a card, and your front row gets +10,000 power until the end of the turn.',
@@ -469,6 +470,11 @@ export const GLOSSARY: GlossaryEntry[] = [
     topic: 'costs',
     meaning: 'Put a card from your hand into your drop.',
   },
+  {
+    term: 'Say Persona',
+    topic: 'costs',
+    meaning: 'Pay by saying the word “Persona” aloud, which the button does for you here.',
+  },
 
   // Reading a card
   {
@@ -517,6 +523,13 @@ export const GLOSSARY: GlossaryEntry[] = [
       'An order for your opponent’s turn. You play it when you are attacked, before or after you guard.',
   },
   {
+    term: 'Trigger order',
+    also: ['trigger orders', 'play effect'],
+    topic: 'abilities',
+    meaning:
+      'An order that is also one of the 16 triggers of a deck. Many can guard like a trigger unit, and those that have an effect of their own are played like a normal order.',
+  },
+  {
     term: 'Regalis Piece',
     also: ['RegalisPiece', 'Regalis'],
     topic: 'abilities',
@@ -550,8 +563,10 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
   {
     term: 'Fight',
+    also: ['1/fight', '[1/fight]'],
     topic: 'abilities',
-    meaning: 'The whole match. “Until end of this fight” means until somebody wins.',
+    meaning:
+      'The whole match. “Until end of this fight” means until somebody wins, and “1/Fight” means only once in a match.',
   },
 
   // Special to some decks
@@ -613,6 +628,37 @@ export const GLOSSARY: GlossaryEntry[] = [
     term: 'Ritual',
     topic: 'special',
     meaning: 'This ability only works with that many grade 1 cards in your drop.',
+  },
+  {
+    term: 'Shinken Hissatsu',
+    topic: 'special',
+    meaning: 'This ability only works with three or more cards in your damage zone.',
+  },
+  {
+    term: 'Training',
+    also: ['conducting Training', 'conducts Training', 'Kiwame'],
+    topic: 'special',
+    meaning:
+      'With Training Equipment, one of your cards trains in the order zone until your ride deck is empty. Then you can ride its Kiwame form, and a crest makes all of your cards with that name grade 3 units with new abilities.',
+  },
+  {
+    term: 'Event',
+    topic: 'special',
+    meaning:
+      'A kind of set order. You can only play one while your order zone has no Event with another name.',
+  },
+  {
+    term: 'Forge',
+    topic: 'special',
+    meaning:
+      'Calls a unit from your deck once a turn. The more of them you have, the more units you can choose from.',
+  },
+  {
+    term: 'Protection Charm',
+    also: ['Protection Charm gauge'],
+    topic: 'special',
+    meaning:
+      'A gauge of one of your rear-guards. In your opponent’s turn, you may discard it to keep that unit on its circle.',
   },
   {
     term: 'originalDress',
@@ -690,11 +736,50 @@ export const GLOSSARY: GlossaryEntry[] = [
       'Machines that decks with Welstra keep in the order zone. To operate one means to use its “Operate” ability.',
   },
   {
+    term: 'TS',
+    also: ['Brave Knights'],
+    topic: 'special',
+    meaning:
+      'A machine of the Brave Knights. Each has a pilot, who can come back from your drop when it is called, and makes it stronger from the place behind.',
+  },
+  {
     term: 'Base',
     also: ['Scout', 'scouted'],
     topic: 'special',
     meaning:
       'A kind of set order, such as the home of the Galactic B-Heroes. To scout a card means to put it there face up, ready to be called later.',
+  },
+  {
+    term: 'Music',
+    topic: 'special',
+    meaning:
+      'An order that stays on the circle behind your vanguard for the rest of the turn. The unit there is retired, and Music goes to the drop when you call one over it.',
+  },
+  {
+    term: 'Attack card',
+    also: ['Attack cards', 'Hitting Attack', 'Pinching Attack', 'Throwing Attack'],
+    topic: 'special',
+    meaning:
+      'A set order of a Mushiking deck. When one of your beetles attacks, you can rest an Attack card to use it. The better it suits that beetle, the more it does.',
+  },
+  {
+    term: 'Finishing Attack',
+    also: ['Super Finishing Attack'],
+    topic: 'special',
+    meaning:
+      'How a Mushiking beetle fights. An Attack card compares its own conditions with the Skill, the Finishing Attack, and the Super Finishing Attack of the beetle that attacks.',
+  },
+  {
+    term: 'Memory',
+    topic: 'special',
+    meaning:
+      'The order zone of a deck with the Quintuplets, once their crest is there. Only cards of the five sisters stay in it, and many abilities count the different names among them.',
+  },
+  {
+    term: 'Grimoire',
+    topic: 'special',
+    meaning:
+      'A mark on the set orders that Frieren collects in her order zone. Each does something when it arrives there, and Frieren can use that again.',
   },
   {
     term: 'Dragontree marker',
@@ -740,14 +825,20 @@ export const GLOSSARY: GlossaryEntry[] = [
     also: ['Arm', 'Armed'],
     topic: 'special',
     meaning:
-      'A card that arms your vanguard lies beside it, one on the left and one on the right, and lends it its abilities. A new vanguard takes the Arms over if its name fits as well.',
+      'A card that arms your vanguard shares its circle and lends it its abilities. There is room for one of each kind: Right Deity Arms, Left Deity Arms, Völundr, and the Items of Buddyfight. A new vanguard takes the Arms over if it fits what they ask for.',
+  },
+  {
+    term: 'Völundr',
+    topic: 'special',
+    meaning:
+      'The mark of a fighter and the Valkyrie who becomes his weapon. With a name behind it, you can call the unit, or play it as an order that arms the vanguard of that name.',
   },
   {
     term: 'D-Legion',
     also: ['Legion', 'Mate Unit', 'Seek Mate'],
     topic: 'special',
     meaning:
-      'Once per match, against a vanguard of grade 3 or greater, put four cards from your drop back into your deck, and a partner from there joins your vanguard. Both attack together with the sum of their power.',
+      'Against a vanguard of grade 3 or greater, put four cards from your drop back into your deck, and a partner from there joins your vanguard. Both attack together with the sum of their power. Each vanguard can do so once.',
   },
   {
     term: 'Alchemix',
@@ -764,7 +855,68 @@ export const GLOSSARY: GlossaryEntry[] = [
     also: ['gauge zone', 'regress gauge', 'Arma gauge', 'ArmaArms'],
     topic: 'special',
     meaning:
-      'A card that lies face up in the gauge zone. Liael’s cards count their regress gauges, and an Arma gauge strengthens the unit it belongs to.',
+      'A card in the gauge zone. Liael’s cards count their regress gauges, and an Arma gauge strengthens the unit it belongs to. In Buddyfight, gauges are paid for orders, abilities, and call costs: each one goes to your drop zone.',
+  },
+  {
+    term: 'Flag',
+    also: ['Raise the Flag', 'say Raise the Flag', 'say Raise the Flag!', 'Buddyfighter'],
+    topic: 'special',
+    meaning:
+      'The starting vanguard of a Buddyfight deck. It names the World whose cards you can use, and makes you a Buddyfighter, who can play Arms and has a Buddy Monster.',
+  },
+  {
+    term: 'Buddy Monster',
+    also: ['Buddy Call'],
+    topic: 'special',
+    meaning:
+      'The unit of your ride deck that you put into the order zone when the fight begins. Every card with its name is your Buddy Monster, and a Buddy Call brings one from the order zone to the field.',
+  },
+  {
+    term: 'Call Cost',
+    topic: 'special',
+    meaning:
+      'What has to be paid whenever a unit is called to a rear-guard circle, also by an ability. A unit that is not paid for goes to the drop zone.',
+  },
+  {
+    term: 'Buddy Soul',
+    topic: 'special',
+    meaning:
+      'The cards beneath a rear-guard or a set order of Buddyfight. They move with it, and go to the drop zone when it leaves.',
+  },
+  {
+    term: 'Soulguard',
+    topic: 'special',
+    meaning:
+      'When an attack or an effect would remove this unit from its circle, you may put a card of its Buddy Soul into the drop zone to keep it there.',
+  },
+  {
+    term: 'Link Attack',
+    topic: 'special',
+    meaning: 'Units in this state add their power to the attack of your other unit until the battle ends.',
+  },
+  {
+    term: 'Double Attack',
+    topic: 'special',
+    meaning:
+      'At the end of its attack, you may pay the cost to stand this rear-guard again, if your grade 3 or greater vanguard is still standing.',
+  },
+  {
+    term: 'Shadow Dive',
+    topic: 'special',
+    meaning: 'While this unit attacks, your opponent cannot intercept.',
+  },
+  {
+    term: 'Spectral Strike',
+    topic: 'special',
+    meaning:
+      'When its attack hits a rear-guard, your opponent’s vanguard takes one damage, unless your own vanguard has the higher grade.',
+  },
+  {
+    term: 'Impact order',
+    also: ['Impact', 'Impact orders', 'Final phase', 'declare final phase', 'declare the final phase'],
+    topic: 'special',
+    meaning:
+      'A finishing move of Buddyfight. It is not played like other orders: you use it from your hand at the end of your turn, and that is the final phase. Most Impact orders say that you can use only one in a match.',
   },
   {
     term: 'Sinastery',
@@ -776,6 +928,117 @@ export const GLOSSARY: GlossaryEntry[] = [
     term: 'Plant',
     topic: 'special',
     meaning: 'A grade 0 token with 5,000 power that can boost.',
+  },
+  {
+    term: 'OverSoul',
+    also: ['Over Soul'],
+    topic: 'special',
+    meaning:
+      'A mark on abilities of shamans. To pay for one, you put a rear-guard that it names, mostly a spirit, into your soul. Other cards ask whether your vanguard has used one this turn.',
+  },
+  {
+    term: 'Horohoro Order',
+    also: ['Jeanne Order', 'Lyserg Order'],
+    topic: 'special',
+    meaning: 'An order with the name of that shaman printed next to its type.',
+  },
+  {
+    term: 'Skeleton Army',
+    topic: 'special',
+    meaning: 'A grade 0 token with 5,000 power that can boost, called by decks with Faust VIII.',
+  },
+  {
+    term: 'Dangerous Skill',
+    topic: 'special',
+    meaning:
+      'An ability of the cards that go with Dangerous Grandpa. It is used when he binds the card from your deck.',
+  },
+  {
+    term: 'Retry',
+    topic: 'special',
+    meaning:
+      'When a card lets a unit with this ability retry, it stands up again and gets 5,000 power, but its next attack has a critical and a drive of 1. Each unit can do so once a turn.',
+  },
+  {
+    term: 'Version Up',
+    topic: 'special',
+    meaning: 'This ability only works if you persona rode this turn or have four or more damage.',
+  },
+  {
+    term: 'Deal',
+    topic: 'special',
+    meaning:
+      'A state that Black puts rear-guards in if you have Camera-chan. They are stronger for a turn, and can stand up again after his attack.',
+  },
+  {
+    term: 'Oversized!',
+    topic: 'special',
+    meaning:
+      'The state of both halves of Dekka-kun while the upper body stands in front of the lower body. Your opponent cannot choose them, and they guard together.',
+  },
+  {
+    term: 'Explosive Growth',
+    topic: 'special',
+    meaning:
+      'Call this unit onto one that its text describes, and that one is not retired. It stays beneath as the growth factor.',
+  },
+  {
+    term: 'Growth Factor',
+    topic: 'special',
+    meaning:
+      'A unit beneath one that was called onto it with Explosive Growth. It goes wherever that unit goes, unless it is left on its circle.',
+  },
+  {
+    term: 'Zombie state',
+    topic: 'special',
+    meaning:
+      'A state of units that Black called from your drop. One of them can stand up again after his attack, and all of them retire at the end of the turn.',
+  },
+  {
+    term: 'Arcana',
+    also: ['Arcana marker', 'Arcana markers'],
+    topic: 'special',
+    meaning:
+      'The name behind this word belongs to the unit. It does nothing by itself, but some cards put markers with that name into your order zone, and other abilities count them.',
+  },
+  {
+    term: 'Persona',
+    topic: 'special',
+    meaning:
+      'A mark on the abilities that give a unit its persona, a token that lends it power and skills. Other cards can ask for it.',
+  },
+  {
+    term: 'Persona Gauge',
+    also: ['Persona token', 'Persona tokens'],
+    topic: 'special',
+    meaning:
+      'The persona of a unit, which lies in the gauge zone. That of a rear-guard disappears when the unit leaves the field or is locked. That of your vanguard passes to the next one when you ride.',
+  },
+  {
+    term: 'Skill',
+    topic: 'special',
+    meaning:
+      'Something a persona can do for its unit. Whenever that unit attacks, you may use one skill of its personas, and pay the cost if there is one. On a Mushiking beetle, it is a word that Attack cards look at.',
+  },
+  {
+    term: 'Awaken',
+    also: ['awakened'],
+    topic: 'special',
+    meaning:
+      'Put the persona named behind this word beside the one that the unit has. The unit then has the power and the skills of both.',
+  },
+  {
+    term: 'Transfigure',
+    also: ['transfigured'],
+    topic: 'special',
+    meaning:
+      'Like awaken, but only while three or more markers in your order zone have the name of the unit’s Arcana.',
+  },
+  {
+    term: 'Transform',
+    also: ['transformed'],
+    topic: 'special',
+    meaning: 'The same as transfigure, on the personas of P5.',
   },
 ];
 

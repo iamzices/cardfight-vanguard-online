@@ -56,12 +56,6 @@ export default defineCards({
       (c) => c.give(c.self, { power: 5000 }, 'turn'),
     ),
   ],
-  // Refresh Breeze, Ailu
-  'D-LBT03/072': [
-    cont('GC', (c) => {
-      if (c.vgIs(MEDIELL) && c.battle?.targets.includes(c.vg)) c.give(c.self, { shield: 5000 });
-    }),
-  ],
   // Heartsome Smile, Noelia
   'D-LBT04/023': [
     act('RC', { if: (c) => c.vgIs(MEDIELL), cost: [moveSelf('soul')] }, (c) => c.count(generous(c.vg))),

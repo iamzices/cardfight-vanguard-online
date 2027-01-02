@@ -40,6 +40,29 @@ describe('battles', () => {
     t.battle().attack('FL', 'V').until('battle', 'main', 'ride');
     expect([t.me.at('FL'), t.me.energy]).toEqual([restless, 1]);
   });
+  test('an attack that is stopped does not hit, and neither does one whose attacker has left (10.7.1.7)', () => {
+    const trap = card([auto(when.guards(), (c) => void c.retire(c.battle!.attacker))], {
+      grade: 1,
+      shield: 0,
+    });
+    const misses = (guardian?: string): number => {
+      let count = 0;
+      const watcher = card([
+        auto(
+          when.event('missed', 'RC', (e, c) => e.side === c.me),
+          () => void count++,
+        ),
+      ]);
+      const t = scenario({
+        me: { FL: G2, FR: G2, BR: watcher },
+        opp: { V: G1, hand: guardian ? [guardian] : 0 },
+      });
+      t.battle().attack('FL', 'V');
+      if (guardian) t.guard(guardian);
+      return count;
+    };
+    expect([misses(), misses(G1), misses(trap)]).toEqual([0, 1, 1]);
+  });
   test('a booster that leaves stops boosting, even if the card is called again at once (7.47.1.2)', () => {
     const recall = auto(when.vanguardAttacks('VC'), function* (c) {
       const [booster] = c.units({ at: 'BC' });
@@ -65,6 +88,25 @@ describe('battles', () => {
     const early = card([act('RC', {}, (c) => c.give(c.self, { power: 5000 }, 'battle'))]);
     const t = scenario({ me: { FL: early } });
     expect(t.act('FL').me.power('FL')).toBe(10_000);
+  });
+  test('but it means the attack that the same ability orders (7.36.4)', () => {
+    const order = (rests: boolean): string =>
+      card([
+        act('RC', { limit: 'turn' }, (c) => {
+          c.dominate(c.self, 'vanguard');
+          c.give(c.self, { power: 5000 }, 'battle');
+          if (rests) c.rest(c.self);
+        }),
+      ]);
+    const t = scenario({ me: { FL: order(false) }, opp: { hand: 1 } }).act('FL');
+    expect(t.attacking).toBe(15_000);
+    expect(t.noGuard().me.power('FL')).toBe(10_000);
+    // Nothing is left of it either if the unit cannot attack.
+    expect(
+      scenario({ me: { FL: order(true) } })
+        .act('FL')
+        .me.power('FL'),
+    ).toBe(10_000);
   });
   test('what the last damage sets off comes before the abilities that wait for the hit (10.7.1.5, 10.7.1.6)', () => {
     const order: string[] = [];
@@ -171,6 +213,55 @@ describe('battles', () => {
     expect(t.me.count('hand')).toBe(3);
     expect(t.me.count('soul')).toBe(soul + 1);
     expect([t.opp.at('FL'), t.opp.at('FR'), t.opp.count('damage')]).toEqual([null, null, 1]);
+  });
+  test('a change of what is attacked leaves that unit as the only one (7.38.1.1)', () => {
+    const sweeping = card([cont('RC', (c) => c.flag(c.self, 'attacksAllFront'))]);
+    const evasive = card([auto(when.attacked('VC'), (c) => c.redirect(c.rears({ at: 'FL' })[0]!))]);
+    const t = scenario({ me: { FL: sweeping }, opp: { V: evasive, FL: G1, FR: G1, hand: [G1] } });
+    t.battle().attack('FL', 'V');
+    expect(t.expect('guard').targets.map(({ uid }) => uid)).toEqual([t.opp.uid('FL')]);
+    t.guard(G1);
+    expect([t.opp.at('FL'), t.opp.at('FR'), t.opp.count('damage')]).toEqual([G1, G1, 0]);
+    const late = card([auto(when.attacked('VC'), (c) => c.redirect(c.rears({ at: 'BL' })[0]!))]);
+    const u = scenario({ me: { FL: G2 }, opp: { V: late, BL: G1, hand: 0 } });
+    u.battle().attack('FL', 'V');
+    expect([u.opp.at('BL'), u.opp.count('damage')]).toEqual([null, 0]);
+  });
+  test('an attack that hits none of the units it is made on does not hit (10.7.1.7)', () => {
+    const sweeping = card([
+      cont('RC', (c) => c.flag(c.self, 'attacksAll')),
+      auto(
+        when.event('missed', 'RC', (e, c) => e.uid === c.self),
+        (c) => void c.draw(1),
+      ),
+    ]);
+    const attack = (BC?: string) =>
+      scenario({ me: { FL: sweeping }, opp: { V: G3, FR: G3, ...(BC && { BC }) } })
+        .battle()
+        .attack('FL', 'V');
+    expect(attack().me.count('hand')).toBe(1);
+    // The back row is attacked as well, and one hit is enough.
+    const hit = attack(G1);
+    expect([hit.me.count('hand'), hit.opp.at('BC')]).toEqual([0, null]);
+  });
+  test('a changed attack is made on the new unit, and counts as an attack on it from the start (7.38, 10.1.5)', () => {
+    let onVanguards = -1;
+    const turned = (besides: boolean, BC = G1) => {
+      const turning = card([
+        auto(when.attacks('RC'), (c) => c.redirect(c.oppRears({ row: 'back' }), { besides })),
+        auto(when.attackEnds('RC'), (c) => {
+          onVanguards = c.past('attacked', (e) => e.targets.includes(c.oppVg)).length;
+        }),
+      ]);
+      const t = scenario({ me: { FL: turning }, opp: { V: 'BLANK/1', BC, hand: 0 } });
+      t.battle().attack('FL', 'V');
+      return [t.opp.at('BC'), t.opp.count('damage'), onVanguards];
+    };
+    expect(turned(false)).toEqual([null, 0, 0]);
+    expect(turned(true)).toEqual([null, 1, 1]);
+    // It stays as it is if the new unit cannot be attacked.
+    const untouchable = card([cont('RC', (c) => c.flag(c.self, 'cannotBeAttacked'))]);
+    expect(turned(false, untouchable)).toEqual([untouchable, 1, 1]);
   });
   test('whoever is put on (GC) guards a unit its player chooses, if several are attacked (10.4.1.10)', () => {
     const wave = card([cont('RC', (c) => c.flag(c.self, 'attacksAllFront'))], { power: 13_000 });

@@ -4,6 +4,8 @@ import type { Query } from '#engine/query.ts';
 import { REAR_CIRCLES } from '#engine/types.ts';
 import { alsoRegardedAs, otherName } from '../scripts/phrases.ts';
 import { inTurn, lend } from './abilities.ts';
+import { allOf, unitsOf } from './cards.ts';
+import { SILENCED } from './gifts.ts';
 import { define, say, spell } from './phrases.ts';
 import { forEvery, Scene, type State, type Which } from './slots.ts';
 
@@ -90,26 +92,51 @@ define('entry', [
       ...entry,
     ],
   ),
+  say('[cont]:this card can be played from drop<.|>', () => [
+    cont('drop', (c) => c.flag(c.self, 'playableFromPile')),
+  ]),
   say(
     "if your vanguard's grade is less than your opponent's vanguard's grade, this ability can be played while ignoring grade.\n{entry}",
     ({ entry }) => [ignoringGrade(), ...entry],
   ),
   say('[cont]:this card can only be ridden from {one}.', ({ one }) => riddenOnlyFrom(one)),
   say(
+    '[cont]:this card can only be ridden from {one}, and the normal ride from that card also becomes a persona ride.',
+    ({ one }) => [...riddenOnlyFrom(one), cont('VC', (c) => c.personaWith(c.self, one(c, new Scene())))],
+  ),
+  say(
     '[cont]:the normal ride from hand of a unit with {names} in its different card name from this unit on this unit also becomes a persona ride<.|>',
     ({ names }) => [cont('VC', (c) => c.personaWith(c.self, { has: names, where: otherName(c, [c.self]) }))],
   ),
-  say('[cont]:you may have up to sixteen {name} in a deck<.|>', () => [note()]),
-  say('[cont]:you may only have one {name} in a deck.', () => [note()]),
+  ...['{name}', 'of this card'].map((card) =>
+    say(`[cont]:you may have up to <eight|nine|sixteen> ${card} in a deck<.|>`, () => [note()]),
+  ),
+  ...['{name}', '<flag>'].map((card) =>
+    say(`[cont]:you may only have one ${card} in a deck.`, () => [note()]),
+  ),
+  say('[cont]:you may have up to four {name} and {name2} in total in a deck.', () => [note()]),
+  // No card takes abilities from cards in the order zone.
+  say(
+    "[cont]:this card's abilities cannot be nullified by the abilities of cards other than this card.",
+    () => [note()],
+  ),
+  // The card that puts a token there says so itself.
+  say('[cont]:this card can be placed into the buddy soul of {name}.', () => [note()]),
   // Advice for beginners, printed on cards of the first start decks
   spell(/Units with \[Intercept\] can guard by moving [\s\S]*$/iy, () => []),
-  spell(/\[?Glitter\]?-\w+\.?$/iy, () => []),
 ]);
 
 /** Whether such a card is the next one in the ride deck. */
 const nextRide = (c: Query, s: Scene, card: Which): boolean =>
   c.rideDeck(card(c, s)).some((uid) => c.grade(uid) === c.vgGrade + 1);
 define('state', [
+  say("this card cannot leave soul by a card's ability", (): State => (c) => c.flag(c.self, 'staysInSoul')),
+  say(
+    'when this unit would move to (gc), you may move your {unit} to (gc) at the same time',
+    ({ unit }): State =>
+      (c, s) =>
+        c.guardsWith(c.self, allOf(unit)(c, s)),
+  ),
   say(
     'you can only ride cards with {names} in their card name',
     ({ names }): State =>
@@ -136,6 +163,11 @@ define('state', [
       },
   ),
   say(
+    'when you would ride from ride deck, you can ride without discarding a card from hand',
+    (): State => (c) => c.rule('me', { ridesFree: true }),
+  ),
+  say('you cannot normal ride from hand', (): State => (c) => c.rule('me', { noRideFromHand: true })),
+  say(
     'when you would ride from ride deck, you can ride with "[soul-blast 1]" instead of "choose a card from hand, and discard it"',
     (): State => (c) => c.rule('me', { ridesWith: { soul: {} } }),
   ),
@@ -147,10 +179,31 @@ define('state', [
       },
   ),
   say(
-    'when you would ride <a |an |>{card} from ride deck, you can ride with "[soul-blast 1] card with {names} in its card name" instead of "choose a card from hand, and discard it"',
-    ({ card, names }): State =>
+    'when you would ride <a |an |>{card} from ride deck, you can ride with "[soul-blast 1 {card2}]" instead of "choose a card from hand, and discard it"',
+    ({ card, card2 }): State =>
       (c, s) => {
-        if (nextRide(c, s, card)) c.rule('me', { ridesWith: { soul: { has: names } } });
+        if (nextRide(c, s, card)) c.rule('me', { ridesWith: { soul: card2(c, s) } });
+      },
+  ),
+  say('this unit does not [stand]', (): State => (c) => c.flag(c.self, 'doesNotStand', 'notStoodByCards')),
+  say(
+    'this unit cannot be affected by {name}',
+    ({ name }): State =>
+      (c) =>
+        c.unaffectedBy(c.self, name),
+  ),
+  say(
+    'your {unit} can attack from <the |>back row center< (rc)|>',
+    ({ unit }): State =>
+      (c, s) =>
+        c.flag(c.rears(unit.which(c, s)), 'attacksFromCenterBack'),
+  ),
+  say(
+    'your {card} can be called while ignoring grade, and can attack from the back row center (rc)',
+    ({ card }): State =>
+      (c, s) => {
+        c.flag(c.hand(card(c, s)), 'ignoresGrade');
+        c.flag(c.rears(card(c, s)), 'attacksFromCenterBack');
       },
   ),
   say(
@@ -174,6 +227,26 @@ define('state', [
     },
   ),
   say(
+    "all of the abilities of your opponent's non-sentinel cards other than order cards on (vc), (rc), (gc), and soul are nullified, and they cannot get abilities",
+    (): State => (c) => {
+      const cards = [...c.g.allUnitsOf(c.opp), ...c.oppGuardians(), ...c.oppSoul()];
+      c.flag(
+        cards.filter((uid) => c.is(uid, { sentinel: false }) && !c.is(uid, { order: true })),
+        ...SILENCED,
+      );
+    },
+  ),
+  say(
+    "all of the abilities of your opponent's sentinel unit cards are nullified",
+    (): State => (c) => {
+      const cards = c.g.s.cards.slice(1).flatMap(({ side, uid }) => (side === c.opp ? uid : []));
+      c.flag(
+        cards.filter((uid) => c.is(uid, { sentinel: true, unit: true })),
+        ...SILENCED,
+      );
+    },
+  ),
+  say(
     'if you have another unit in the same column as this unit, that unit and this unit become "friends"',
     (): State => (c) => {
       const others = c.sameColumn(c.self);
@@ -187,15 +260,13 @@ define('state', [
         if (c.is(c.vg, unit.which(c, s))) c.flag(c.self, 'doubleToSoulForVanguard');
       },
   ),
-  say(
-    'all of your front row units get {stat} +{digits} instead of this unit',
-    ({ stat, digits }): State =>
-      (c) =>
-        c.give(c.allUnits({ row: 'front', other: true }), { [stat]: digits }),
-  ),
 ]);
 
 // ── What only a few cards change ─────────────────────────────────────────────────────────────────
+define('kinds', [
+  say('[act] abilities', () => ['act'] as const),
+  say('[auto] abilities and [act] abilities', () => ['auto', 'act'] as const),
+]);
 define('state', [
   say(
     'when you would ride from ride deck, you can ride with "put this unit into soul" instead of "choose a card from hand, and discard it"',
@@ -212,6 +283,24 @@ define('state', [
         c.rule('me', { moreEnergy: digits }),
   ),
   say(
+    "this unit gets all of that card's {kinds}",
+    ({ kinds }): State =>
+      (c, s) => {
+        for (const card of s.it) {
+          const { id } = c.def(card);
+          for (const { key, kind } of c.g.db.script(id).abilities)
+            if (kinds.some((wanted) => wanted === kind)) c.grant(c.self, { def: id, key });
+        }
+        s.it = [c.self];
+      },
+  ),
+  say(
+    'the cost of this unit\'s [act] abilities can be paid with "{costlist}"',
+    ({ costlist }): State =>
+      (c) =>
+        c.payActsWith(c.self, costlist),
+  ),
+  say(
     'your persona ride also increases the [power] of your back row units',
     (): State => (c) => c.rule('me', { personaForAll: true }),
   ),
@@ -220,6 +309,12 @@ define('state', [
     (): State => (c) => c.rule('me', { personaDraw: 1, personaPower: 5000 }),
   ),
   say('this unit cannot attack or boost', (): State => (c) => c.flag(c.self, 'cannotAttack', 'cannotBoost')),
+  say(
+    'you cannot call <a|an> {unit}',
+    ({ unit }): State =>
+      (c, s) =>
+        c.rule('me', { neverCalled: [unit.which(c, s)] }),
+  ),
   say(
     'your opponent cannot call {card} <from hand |>to (gc)<| from hand>',
     ({ card }): State =>
@@ -240,6 +335,26 @@ define('state', [
     "when an order card would be discarded from hand by your card's ability, this card may be discarded as an order card",
     (): State => (c) => c.flag(c.self, 'discardedAsOrder'),
   ),
+  say(
+    "when this card would be discarded from hand for the cost of your vanguard's ability, it may be regarded as discarding two cards",
+    (): State => (c) => c.flag(c.self, 'doubleDiscardForVanguard'),
+  ),
+  say(
+    "when this unit's [power] would be increased by your trigger effect, double the value of that increase",
+    (): State => (c) => c.flag(c.self, 'doublesTriggers'),
+  ),
+  say(
+    'when your [over] trigger would be removed by its trigger effect, you may put it into hand instead of removing it',
+    (): State => (c) => c.rule('me', { keepsOver: true }),
+  ),
+  say(
+    'you may choose to not [stand] this unit in your stand phase',
+    (): State => (c) => c.flag(c.self, 'mayStayRested'),
+  ),
+  say(
+    'when you would look at the deck, you can only look at the top card of the deck',
+    (): State => (c) => c.rule('me', { seesOnlyTop: true }),
+  ),
 ]);
 define('clause', [
   say(
@@ -255,6 +370,9 @@ define('clause', [
 define('entry', [
   say('[cont]:this card cannot be ridden, and cannot be normal called to (rc)<.|>', () => [
     ...neverRidden(),
+    cont('hand', (c) => c.flag(c.self, 'noNormalCall')),
+  ]),
+  say('[cont]:this unit cannot be normal called to (rc)<.|>', () => [
     cont('hand', (c) => c.flag(c.self, 'noNormalCall')),
   ]),
   say('[cont]:this card cannot be ridden, and can only be called to the back row center (rc)<.|>', () => [
@@ -276,7 +394,15 @@ define('state', [
   ),
   say('cannot play blitz orders from hand', (): State => (c) => c.rule('opp', { noBlitz: true })),
   say(
-    "this unit can attack your opponent's back row units",
+    'you cannot put set orders into order zone other than this card and {card}',
+    ({ card }): State =>
+      (c, s) =>
+        c.rule('me', {
+          noOrderZone: [{ order: 'set', where: (uid) => uid !== c.self && !c.is(uid, card(c, s)) }],
+        }),
+  ),
+  say(
+    "<this unit|it> can attack your opponent's back row units",
     (): State => (c) => c.flag(c.self, 'attacksIntoBack'),
   ),
   say(
@@ -285,6 +411,10 @@ define('state', [
   ),
   say(
     "when you would count the number of {card} put from order zone into drop for the cost of your vanguard's ability, this card counts as two cards",
+    (): State => (c) => c.flag(c.self, 'countsTwice'),
+  ),
+  say(
+    "when your vanguard's ability would count the number of units retired for that cost, this card is counted as two cards",
     (): State => (c) => c.flag(c.self, 'countsTwice'),
   ),
   say(
@@ -327,30 +457,39 @@ define('state', [
       },
   ),
   say(
-    "all of your opponent's rear-guards in the same column as this unit cannot move to (gc) or other (rc)",
-    (): State => (c) =>
-      c.flag(
-        c.oppColumn(c.self).filter((uid) => uid !== c.oppVg),
-        'cannotMoveToGuard',
-        'cannotMove',
-      ),
-  ),
-  say(
-    'this unit cannot be retired by card effects',
-    (): State => (c) => c.flag(c.self, 'cannotBeRetired', 'cannotBeRetiredByYou'),
-  ),
-  say(
     "when this unit would attack a rear-guard, it battles all of your opponent's units in the same column as that unit",
     (): State => (c) => c.flag(c.self, 'attacksColumnOfRear'),
+  ),
+  say(
+    "when this unit would attack a vanguard, it also battles all of your opponent's {unit}",
+    ({ unit }): State =>
+      (c, s) => {
+        for (const uid of unitsOf(unit.rank, unit.which, 'opp')(c, s)) {
+          const { circle } = c.card(uid);
+          if (circle && circle !== 'V') c.flag(c.self, `attacksVanguardAnd${circle}`);
+        }
+      },
   ),
 ]);
 define('clause', [
   say(
-    'during the battle your {unit} attacks, {clause}',
+    'during the battle your {unit} <attacks|attacked>, {clause}',
     ({ unit, clause }): State =>
       (c, s) => {
         const attacker = c.battle?.attacker;
-        return attacker !== undefined && c.units(unit.which(c, s)).includes(attacker) && clause(c, s);
+        return (
+          attacker !== undefined &&
+          unitsOf(unit.rank, unit.which, 'me')(c, s).includes(attacker) &&
+          clause(c, s)
+        );
+      },
+  ),
+  say(
+    'during the battle your {unit} is attacked, {clause}',
+    ({ unit, clause }): State =>
+      (c, s) => {
+        const attacked = allOf(unit)(c, s).some((uid) => c.battle?.targets.includes(uid));
+        return attacked && clause(c, s);
       },
   ),
 ]);
@@ -387,19 +526,52 @@ define('state', [
       (c, s) =>
         c.discount(them.of(c, s), { [resource]: digits, kind: 'auto' }),
   ),
-]);
-define('clause', [
   say(
-    'during your battle phase, {clause}',
-    ({ clause }): State =>
+    'when you would play <a|an> {card}, the gauge paid for that cost is reduced by {digits}, and the number of cards put into damage zone for that cost becomes 0',
+    ({ card, digits }): State =>
       (c, s) =>
-        c.myTurn && c.phase === 'battle' && clause(c, s),
+        c.discount(card(c, s), { gauge: digits, damage: 99, kind: 'play' }),
   ),
 ]);
 define('state', [
   say(
+    'when you would put the top card of the deck into trigger zone for this unit\'s drive check, perform "look at the top two cards of the deck, choose a card from among them, put it into trigger zone, and put the rest on the bottom of the deck" instead',
+    (): State => (c) => c.flag(c.self, 'drivesOneOfTwo'),
+  ),
+  say(
+    'this unit can boost during the battle your unit in another column attacked',
+    (): State => (c) => c.flag(c.self, 'boostsOtherColumns'),
+  ),
+  say(
     'this unit gets the trigger effects that your vanguard gets',
     (): State => (c) => c.flag(c.self, 'sharesTriggers'),
+  ),
+  say(
+    'your vanguard gets the trigger effects that this unit gets',
+    (): State => (c) => c.flag(c.self, 'passesTriggers'),
+  ),
+  say(
+    'your vanguards lose all of their original abilities, and become grade {n}/[power] {digits}/[critical] {digits2} units with "twin drive"',
+    ({ n, digits, digits2 }): State =>
+      (c) => {
+        c.flag(c.vanguards, 'noOriginal');
+        c.original(c.vanguards, { grade: n, power: digits, critical: digits2, drive: 2 });
+      },
+  ),
+  say('you cannot ride', (): State => (c) => c.rule('me', { rideOnly: [{ has: [] }] })),
+  say(
+    'you cannot call {card} to (rc)',
+    ({ card }): State =>
+      (c, s) =>
+        c.rule('me', { noRearCalls: [card(c, s)] }),
+  ),
+  say(
+    'when this card would be called to (rc) other than from the ability of {card}, put it into drop instead of (rc)',
+    ({ card }): State =>
+      (c, s) =>
+        c.reroute(c.self, (to, by) =>
+          to === 'circle' && !(by && c.is(by.uid, card(c, s))) ? { to: 'drop' } : null,
+        ),
   ),
   say(
     "this unit cannot be chosen by your opponent's card's ability or retired by your opponent's card's ability",
@@ -426,7 +598,7 @@ define('state', [
 ]);
 define('state', [
   say(
-    "your unit in front of this unit cannot be chosen by your opponent's effects",
+    "your unit in front of this unit cannot be chosen by your opponent's card effects",
     (): State => (c) =>
       c.flag(
         c.sameColumn(c.self).filter((uid) => c.is(uid, { row: 'front' })),

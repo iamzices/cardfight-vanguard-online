@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CardDef } from '#engine/types.ts';
+import { type CardDef, hasGrade } from '#engine/types.ts';
 import { classes } from '../ui/classes.ts';
 import { cardPicture, keptPicture, printOf, smallPicture } from './art.ts';
 import back from './back.webp';
@@ -56,7 +56,7 @@ export function CardFace({ card, variant = 'full', grade }: CardFaceProps) {
       )}
       {variant === 'unit' && (kept || is === 'here') && (
         <>
-          {card.kind !== 'crest' && (
+          {hasGrade(card) && (
             <GradeBadge
               nation={card.nation}
               grade={grade ?? card.grade}

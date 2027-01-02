@@ -22,15 +22,17 @@ test('every ride line in the cards has a title and a nation', () => {
 test('every ride line has a ride deck: that of its only ready-made deck, or else one of its own', () => {
   const known = [...STARTER_DECKS.map((deck) => deck.line), ...Object.keys(RIDE_DECKS)];
   expect(known.toSorted()).toEqual(LINES.map((line) => line.id).toSorted());
-  for (const { id, nation, ride } of LINES) {
-    expect(vanguardOf({ ride })?.lines, id).toContain(id);
+  for (const { id, nation, ride, partner } of LINES) {
+    expect(vanguardOf({ ride, partner })?.lines, id).toContain(id);
     expect(
       ride.map((each) => findCard(each)!).filter(({ kind }) => kind !== 'crest'),
       id,
     ).toHaveLength(4);
     for (const place of nation ? [nation] : NATIONS)
       expect(
-        problemsOf({ name: id, nation: place, ride, main: {} }).filter(({ kind }) => kind === 'rule'),
+        problemsOf({ name: id, nation: place, ride, partner, main: {} }).filter(
+          ({ kind }) => kind === 'rule',
+        ),
         `${id} in ${place}`,
       ).toEqual([]);
   }

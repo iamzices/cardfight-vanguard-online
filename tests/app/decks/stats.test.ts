@@ -10,6 +10,12 @@ test('every card of a deck is in the list, however high its grade', () => {
   }
 });
 
+test('counts a trigger order among the triggers alone', () => {
+  const [deck] = STARTER_DECKS;
+  const { triggers, orders, groups } = statsOf({ ...deck!, main: { [cardNamed('Buddy Help')!.id]: 4 } });
+  expect([triggers, orders, groups.map(({ title }) => title)]).toEqual([4, 0, ['Triggers']]);
+});
+
 test('counts the units by grade, up to the highest', () => {
   const [deck] = STARTER_DECKS;
   const tree = cardNamed('Dragontree of Advent, Sephirogila')!;

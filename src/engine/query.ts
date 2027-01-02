@@ -2,15 +2,20 @@
 import { besideVanguard } from './beside.ts';
 import { type Filter, gradesFor } from './filter.ts';
 import type { Game, PastTest } from './game.ts';
+import { musicOn } from './music.ts';
 import {
+  type AbilityRef,
   type Battle,
   type Beside,
+  BUDDY_GAUGE,
+  BUDDY_SOUL,
   type CardState,
   type Counter,
   type EventOf,
   type EventType,
   isBlank,
 } from './state.ts';
+import { hasAbility, printedAbilities } from './text.ts';
 import {
   type CardDef,
   CIRCLES,
@@ -72,6 +77,9 @@ export class Query {
   }
   get handSize(): number {
     return this.g.s.players[this.me].hand.length;
+  }
+  get deckSize(): number {
+    return this.g.s.players[this.me].deck.length;
   }
   /**
    * What has happened this turn, for every "if … this turn":
@@ -153,23 +161,33 @@ export class Query {
   originalPower(uid: number): number {
     return this.g.values(uid).original.power ?? this.def(uid).power;
   }
+  /** The same for the original [Shield]. */
+  originalShield(uid: number): number {
+    return this.g.values(uid).original.shield ?? this.def(uid).shield ?? 0;
+  }
   critical(uid: number): number {
     return this.g.critical(uid);
   }
+  originalCritical(uid: number): number {
+    return this.g.values(uid).original.critical ?? this.def(uid).critical;
+  }
   /** Whether you are, or a unit is, in a named state; see `enterState`. */
   inState(name: string, uid?: number): boolean {
-    return uid === undefined
-      ? this.g.s.mods.some((m) => m.state === name && m.side === this.me)
-      : this.g.values(uid).states.includes(name);
+    return uid === undefined ? this.g.isInState(this.me, name) : this.g.values(uid).states.includes(name);
   }
   hasTripleDrive(uid: number): boolean {
     return this.g.def(uid).drive === 3 || this.g.has(uid, 'tripleDrive');
+  }
+  /** Whether a card has an ability of that name, printed or given to it. */
+  hasAbility(uid: number, name: string): boolean {
+    const isGiven = this.g.values(uid).granted.some((ref) => this.g.ability(ref)?.options.name === name);
+    return isGiven || hasAbility(this.def(uid), name);
   }
   drive(uid: number): number {
     return this.g.drive(uid);
   }
   /** Cards stacked beneath a unit (its originalDress). */
-  under(uid: number): number[] {
+  under(uid: number): readonly number[] {
     return this.g.card(uid).under;
   }
   /** Still on a vanguard or rear-guard circle. */
@@ -178,6 +196,12 @@ export class Query {
   }
   is(uid: number, filter: Filter): boolean {
     return this.g.matches(uid, filter, this.self);
+  }
+  /** Whether an ability is printed as a skill of this name, which stands in brackets in front of it. */
+  isSkill(ref: AbilityRef, name: string): boolean {
+    const text = this.g.ability(ref)?.text ?? null;
+    const printed = text === null ? undefined : printedAbilities(this.g.db.def(ref.def))[text - 1];
+    return printed?.startsWith(`[${name}]`) ?? false;
   }
 
   // ── Groups of cards ──────────────────────────────────────────────────────────────────────────
@@ -203,6 +227,10 @@ export class Query {
   rears(filter?: Filter): number[] {
     return this.pick(this.g.rearsOf(this.me), filter);
   }
+  /** Music on your circles, which is no unit (17.4.3). */
+  music(filter?: Filter): number[] {
+    return this.pick(musicOn(this.g, this.me), filter);
+  }
   guardians(filter?: Filter): number[] {
     return this.pick(this.g.s.players[this.me].gc, filter);
   }
@@ -219,8 +247,10 @@ export class Query {
   hand(filter?: Filter): number[] {
     return this.pick(this.g.handOf(this.me), filter);
   }
+  /** Cards in your deck that you can look at. Use `deckSize` to count the deck. */
   deck(filter?: Filter): number[] {
-    return this.pick(this.g.s.players[this.me].deck, filter);
+    const { deck } = this.g.s.players[this.me];
+    return this.pick(this.g.rules(this.me).seesOnlyTop ? deck.slice(0, 1) : deck, filter);
   }
   rideDeck(filter?: Filter): number[] {
     return this.pick(this.g.s.players[this.me].ride, filter);
@@ -241,14 +271,33 @@ export class Query {
   orderZone(filter?: Filter): number[] {
     return this.pick(this.g.s.players[this.me].order, filter);
   }
+  /** Your memory: the order zone, if that is regarded as memory as well (17.14.1). */
+  memory(filter?: Filter): number[] {
+    return this.g.rules(this.me).memory ? this.orderZone(filter) : [];
+  }
   /** Your gauges, of one kind or all of them. */
   gauges(name?: string, filter?: Filter): number[] {
     const all = this.g.s.players[this.me].gauge;
     return this.pick(name ? all.filter((uid) => this.g.card(uid).gauge?.name === name) : all, filter);
   }
+  /** What Buddyfight cards simply call your gauge (17.16.5.2). */
+  gauge(filter?: Filter): number[] {
+    return this.gauges(BUDDY_GAUGE, filter);
+  }
   /** The gauges of a card. */
   gaugesOf(uid: number): number[] {
     return this.g.gaugesOf(uid);
+  }
+  /** What a unit in the Explosive Growth state was called onto. */
+  growthFactorOf(uid: number): number | undefined {
+    return this.g.growthFactorOf(uid);
+  }
+  /** The Buddy Soul of a unit or set order (17.16.7). */
+  buddySoul(uid: number, filter?: Filter): number[] {
+    return this.pick(
+      this.g.gaugesOf(uid).filter((u) => this.g.card(u).gauge!.name === BUDDY_SOUL),
+      filter,
+    );
   }
   /** Arms, attached units or the mate of a legion: what is on your vanguard circle besides the vanguard. */
   beside(what: Beside, filter?: Filter): number[] {
@@ -337,7 +386,7 @@ export class Query {
       .reduce((n, m) => n + (m.give?.critical ?? 0), 0);
     return this.critical(uid) - fromTriggers;
   }
-  /** Your rear-guard circles without a unit. */
+  /** Your open rear-guard circles, on which there is no card at all. */
   open(row?: 'front' | 'back', side: Side = this.me): RearCircle[] {
     const { circles } = this.g.s.players[side];
     return REAR_CIRCLES.filter((c) => circles[c] === null && (!row || isFront(c) === (row === 'front')));

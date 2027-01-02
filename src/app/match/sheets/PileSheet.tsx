@@ -3,7 +3,7 @@ import { Dialog } from '../../ui/Dialog.tsx';
 import { capital } from '../../ui/text.ts';
 import type { Board } from '../core/board.ts';
 import type { Frame } from '../core/frame.ts';
-import { ZONE_NAMES } from '../core/words.ts';
+import { zoneName } from '../core/words.ts';
 import { useShownMatch, useUi, useUiState } from '../state/context.ts';
 import type { Prompt } from '../state/prompt.ts';
 import type { Pile } from '../state/ui.ts';
@@ -12,12 +12,13 @@ import { PickCard } from './PickCard.tsx';
 import styles from './PileSheet.module.css';
 
 const cardsIn = (board: Board, { side, zone, unit }: Pile): number[] =>
-  (unit === undefined ? board.view.sides[side][zone as 'drop'] : board.card(unit)?.under) ?? [];
+  unit === undefined ? board.pile(side, zone) : board.beneath(unit);
 
 function titleOf(board: Board, pile: Pile): string {
   const { side, zone, unit } = pile;
   const whose = side === board.you ? '' : `${board.players[side].name}: `;
-  const name = unit === undefined ? capital(ZONE_NAMES[zone]) : `Under ${board.name(unit)}`;
+  const name =
+    unit === undefined ? capital(zoneName(zone, board.view.sides[side])) : `Under ${board.name(unit)}`;
   return `${whose}${name} ${cardsIn(board, pile).length}`;
 }
 

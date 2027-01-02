@@ -10,7 +10,7 @@ import { classes } from '../../ui/classes.ts';
 import { CriticalIcon, PowerIcon, ShieldIcon, TwinDriveIcon } from '../../ui/icons.tsx';
 import { amount, signed } from '../../ui/numbers.ts';
 import type { Board } from '../core/board.ts';
-import { FLAGS, listed } from '../core/words.ts';
+import { FLAGS, listed, MARKS } from '../core/words.ts';
 import type { Inspected } from '../state/ui.ts';
 import styles from './CardDetails.module.css';
 
@@ -76,19 +76,30 @@ export function CardDetails({
   );
 }
 
-/** Values and effects that are not what is printed. */
+/** Values, effects, and marks that are not what is printed. */
 function Now({ board, uid }: { board: Board; uid: number }) {
   const card = board.card(uid);
   const def = board.def(uid);
-  if (!card || !def || card.zone !== 'circle') return null;
+  if (!card || !def) return null;
+  if (card.zone === 'order' && card.buddySoul)
+    return (
+      <ul className={styles.effects}>
+        <li>{board.soulOf(card.buddySoul)}</li>
+      </ul>
+    );
+  const marks = [...Object.entries(card.marks ?? {}), ...board.gaugesOf(uid)];
+  if (card.zone !== 'circle') {
+    const says = marks.flatMap(([name]) => MARKS[name] ?? []);
+    return says.length > 0 && <p className={`label ${styles.state}`}>{says}</p>;
+  }
   const power = board.power(uid);
   const critical = board.critical(uid);
   const grade = board.grade(uid);
   const drive = board.drive(uid);
-  const states = card.states ?? [];
+  const states = board.statesOf(uid);
   const flags = (card.flags ?? []).map((flag) => FLAGS[flag]).filter((text) => text !== undefined);
-  const marks = Object.entries(card.marks ?? {});
   const under = card.under?.map((below) => board.name(below)) ?? [];
+  const { companion } = card;
   return (
     <>
       <p className={`num ${styles.now}`}>
@@ -127,7 +138,8 @@ function Now({ board, uid }: { board: Board; uid: number }) {
           </span>
         )}
       </p>
-      {states.length + flags.length + marks.length + under.length > 0 && (
+      {(states.length + flags.length + marks.length + board.beneath(uid).length > 0 ||
+        companion !== undefined) && (
         <ul className={styles.effects}>
           {states.map((state) => (
             <li key={state} className={`label ${styles.state}`}>
@@ -135,9 +147,11 @@ function Now({ board, uid }: { board: Board; uid: number }) {
             </li>
           ))}
           {under.length > 0 && <li>Over {listed(under)}</li>}
+          {card.buddySoul && <li>{board.soulOf(card.buddySoul)}</li>}
           {flags.map((text) => (
             <li key={text}>{text}</li>
           ))}
+          {companion !== undefined && <li>Guards together with {board.name(companion)}</li>}
           {marks.map(([name, n]) => (
             <li key={name}>
               {name}

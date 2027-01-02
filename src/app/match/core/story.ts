@@ -58,5 +58,7 @@ export function moral({ blow }: Story, view: PlayerView, players: readonly [Play
       return loser === you ? '' : `${name} conceded.`;
     case 'noVanguard':
       return `${name} had no vanguard left.`;
+    case 'effect':
+      return `${name} lost by the effect of a card.`;
   }
 }

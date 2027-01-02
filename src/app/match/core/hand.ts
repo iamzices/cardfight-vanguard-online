@@ -29,7 +29,7 @@ export function handOrder(view: PlayerView): number[] {
   const rank = (uid: number): [number, string] => {
     const def = findCard(view.cards[uid]?.def ?? '');
     if (!def) return [99, ''];
-    return [def.kind === 'order' ? 10 : def.trigger ? 20 : def.grade, `${def.trigger ?? ''}${def.name}`];
+    return [def.trigger ? 20 : def.kind === 'order' ? 10 : def.grade, `${def.trigger ?? ''}${def.name}`];
   };
   return hand
     .map((uid) => ({ uid, rank: rank(uid) }))

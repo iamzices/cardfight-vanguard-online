@@ -31,7 +31,7 @@ const CASES: Case[] = [
     (rested): Case => [
       'D-BT05/016',
       rested ? 'was at rest and stands' : 'stood already',
-      { FL: 'D-BT05/016', soul: CRITICALS.slice(0, 9), rested: rested ? ['FL'] : [] },
+      { V: 'D-BT05/008', FL: 'D-BT05/016', soul: CRITICALS.slice(0, 9), rested: rested ? ['FL'] : [] },
       (t) => endTurn(attack(t, false, 'V')),
       (t) => t.me.at('FL'),
       rested ? null : 'D-BT05/016',
@@ -50,7 +50,7 @@ const CASES: Case[] = [
   [
     'D-BT08/013',
     'puts Ririmi into the soul',
-    { V: 'D-BT07/001', FL: 'D-BT08/012', BL: 'D-BT08/013' },
+    { V: 'D-BT05/007', FL: 'D-BT08/012', BL: 'D-BT08/013' },
     (t) => attack(t, true),
     (t) => t.me.power('V'),
     18_000,
@@ -58,7 +58,7 @@ const CASES: Case[] = [
   [
     'D-BT08/013',
     'puts another unit into the soul',
-    { V: 'D-BT07/001', FL: G2, BL: 'D-BT08/013' },
+    { V: 'D-BT05/007', FL: G2, BL: 'D-BT08/013' },
     (t) => attack(t, true),
     (t) => t.me.power('V'),
     13_000,

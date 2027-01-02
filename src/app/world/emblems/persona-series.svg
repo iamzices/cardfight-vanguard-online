@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+<title>Persona Series</title>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#4a4c55"/><stop offset=".5" stop-color="#15161a"/><stop offset="1" stop-color="#000"/></linearGradient>
+<path fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round" d="M3 62.5L20 44l-10 3.5L26 30l-8 1L38 12l-4.5 8.5L56 6.5 42.5 23 63 14 48 29.5l16-4.5L50.5 38l10-1.5L40 53.5l7-8L25.5 62l7-9.5L9.5 68l9-10.5zM9 31L25.5 6.5 21.5 23zM3.5 45L20 24.5 13.5 42zM46 17.5L69 3 52 22.5zM31.5 11L50 2 37.5 15.5zM54 42.5L70 27.5 62 41.5z"/>
+<path fill="url(#a)" d="M3 62.5L20 44l-10 3.5L26 30l-8 1L38 12l-4.5 8.5L56 6.5 42.5 23 63 14 48 29.5l16-4.5L50.5 38l10-1.5L40 53.5l7-8L25.5 62l7-9.5L9.5 68l9-10.5z"/>
+<path fill="#ffe11c" stroke="#fff" stroke-width=".8" stroke-linejoin="round" d="M9 31L25.5 6.5 21.5 23z"/>
+<path fill="#e8112d" stroke="#fff" stroke-width=".8" stroke-linejoin="round" d="M3.5 45L20 24.5 13.5 42z"/>
+<path fill="#1c6fe0" stroke="#fff" stroke-width=".8" stroke-linejoin="round" d="M46 17.5L69 3 52 22.5z"/>
+<path fill="#7b2fd0" stroke="#fff" stroke-width=".8" stroke-linejoin="round" d="M31.5 11L50 2 37.5 15.5z"/>
+<path fill="#1fc3ee" stroke="#fff" stroke-width=".8" stroke-linejoin="round" d="M54 42.5L70 27.5 62 41.5z"/>
+</svg>

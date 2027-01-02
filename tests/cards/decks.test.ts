@@ -4,6 +4,7 @@ import { CARDS, findCard } from '#cards';
 import { STARTER_DECKS, type StarterDeck } from '#cards/decks/index.ts';
 import { TOKENS } from '#cards/tokens.ts';
 import type { CardDef } from '#engine';
+import { inRideDeck } from '#engine/deck.ts';
 
 describe('the sentences of ready-made decks', () => {
   const VERBS = new Set(
@@ -59,8 +60,9 @@ describe('the cards of ready-made decks', () => {
   const names = ({ name, text }: CardDef): string =>
     [name, ...text.filter((paragraph) => paragraph.includes('regarded as'))].join().toLowerCase();
   /** Whether everything that an ability names is in the deck, or a token. */
-  const isComplete = (text: string, { ride, main, stride = {} }: StarterDeck): boolean => {
-    const all = [...[...ride, ...Object.keys(main), ...Object.keys(stride)].map(card), ...TOKENS].map(names);
+  const isComplete = (text: string, deck: StarterDeck): boolean => {
+    const ids = [...inRideDeck(deck), ...Object.keys({ ...deck.main, ...deck.stride })];
+    const all = [...ids.map(card), ...TOKENS].map(names);
     return partners(text).every((group) => group.some((name) => all.some((each) => each.includes(name))));
   };
   /** "deck: card" for every card in the main decks, but sentinels and triggers, of which this is true. */
@@ -76,6 +78,9 @@ describe('the cards of ready-made decks', () => {
     expect(inMain((each, deck) => !abilities(each).some((text) => isComplete(text, deck)))).toEqual([
       'Levidras: Connection Hunter, Severin', // Gives any vanguard power.
       'Rorowa: Burrow Mushrooms', // Calls Plant tokens for any vanguard.
+      'Tarandus Stag-beetle: Burrow Mushrooms', // Calls Plant tokens as well.
+      'Ave Mujica: Hardworking Leader, Tsukushi Futaba', // Turns a damage face up if it finds no Mashiro.
+      'Kiri Hyoryu: Symbel Gard', // Draws two cards for a gauge.
     ]);
   });
 
@@ -86,12 +91,16 @@ describe('the cards of ready-made decks', () => {
       inMain(
         (each) => isUnit(each) && each.grade < 3 && abilities(each).every((text) => FOR_VANGUARDS.test(text)),
       ),
-    ).toEqual([]);
+    ).toEqual([
+      'Nino Nakano: The Quintessential Quintuplets', // One of the seven names for the memory.
+      'Superbia: Brandished Passion, Superbia (Deathdrives)', // Lulu stands up again for any Superbia.
+      'Yotsuba Nakano: The Quintessential Quintuplets', // One of the seven names that win the match.
+    ]);
   });
 
   test('do something in the ride deck, if any card of their grade and line does', () => {
     // Whatever has been ridden goes to the soul, and may be spent from there.
-    const RIDES = /\(VC\)|rode upon|by riding|this unit rides|^\[\w+\](?:Soul|Drop):/;
+    const RIDES = /\(VC\)|rode upon|by riding|this unit rides|^\[\w+\](?:Soul|Drop)(?:\[1\/\w+\])?:/;
     const works = (each: CardDef, deck: StarterDeck): boolean =>
       abilities(each).some((text) => RIDES.test(text) && isComplete(text, deck)) ||
       deck.ride.some((id) => card(id).text.some((text) => text.includes(`"${each.name}"`)));

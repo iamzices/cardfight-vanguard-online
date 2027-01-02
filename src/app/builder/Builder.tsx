@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CardDef } from '#engine';
-import { type DeckList, LONGEST_DECK_NAME, MAIN_DECK_SIZE } from '#engine/deck.ts';
+import { type DeckList, inRideDeck, LONGEST_DECK_NAME, MAIN_DECK_SIZE } from '#engine/deck.ts';
 import { CardDetail } from '../browse/CardDetail.tsx';
 import { CardFace } from '../cards/CardFace.tsx';
 import { ShareDeck } from '../decks/ShareDeck.tsx';
-import { statsOf } from '../decks/stats.ts';
+import { PARTNER_PLACE, partnerTitle, statsOf } from '../decks/stats.ts';
 import { Title } from '../page/Title.tsx';
 import { cardIn, type Deck, isPlayable } from '../state/decks.ts';
 import { findCard } from '../state/pool.ts';
@@ -24,14 +24,18 @@ import {
   addToMain,
   goesInRide,
   inDeck,
+  isPartnerFor,
   newBan,
   putInRide,
+  putPartner,
   replaceable,
   replaceInMain,
   takeFromMain,
   takeFromRide,
+  takePartner,
   whyBanned,
   whyNotMain,
+  whyNotPartner,
   whyNotRide,
 } from './rules.ts';
 import { type CardDrag, useCardDrag } from './useCardDrag.ts';
@@ -43,7 +47,9 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
   const name = useName(deck.name, editor.rename);
   const phone = useMedia('(max-width: 720px)');
   const [side, setSide] = useState<'cards' | 'deck'>('cards');
-  const [picking, setPicking] = useState<number | null>(null);
+  const [place, setPicking] = useState<number | null>(null);
+  // The place of a partner goes with the card that needs one.
+  const picking = place === PARTNER_PLACE && !partnerTitle(deck) ? null : place;
   const [open, setOpen] = useState<CardDef | null>(null);
   const { total } = statsOf(deck);
   const root = useRef<HTMLElement>(null);
@@ -87,18 +93,20 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
     put(replaceInMain(deck, out, card.id));
     letGo();
   };
-  const ride = (card: CardDef): void => {
-    const problem = whyNotRide(deck, card);
+  /** Every card has one place in the ride deck, unless it is to be the partner. */
+  const ride = (card: CardDef, place: number | null = null): void => {
+    const isPartner = place === PARTNER_PLACE;
+    const problem = (isPartner ? whyNotPartner : whyNotRide)(deck, card);
     if (problem) {
       toast(problem);
       return;
     }
-    put(putInRide(deck, card.id));
+    put((isPartner ? putPartner : putInRide)(deck, card.id));
     setPicking(null);
   };
-  const pick = (grade: number): void => {
+  const pick = (place: number): void => {
     setAsked(null);
-    setPicking(grade);
+    setPicking(place);
     setSide('cards');
   };
 
@@ -108,7 +116,7 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
     const out = cardAtPlace(over);
     if (out && replaceable(deck, card).includes(out)) replace(out, card);
     else if ((out || over === 'main') && from === 'pool') add(card);
-    if (over.startsWith('ride')) ride(card);
+    if (over.startsWith('ride')) ride(card, Number(over.slice('ride-'.length)));
     if (over === 'pool' && from === 'main') editor.change(takeFromMain(deck, id));
   });
   const dragged = drag.drag && findCard(drag.drag.id);
@@ -126,7 +134,7 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
   };
   const finish = (): void => {
     const done = completeDeck(deck);
-    const sizeOf = (of: DeckList): number => statsOf(of).total + statsOf(of).strides + of.ride.length;
+    const sizeOf = (of: DeckList): number => statsOf(of).total + statsOf(of).strides + inRideDeck(of).length;
     const added = sizeOf(done) - sizeOf(deck);
     rework(done, added > 0 ? `${count(added, 'card')} added` : 'Broken rules fixed');
   };
@@ -186,7 +194,7 @@ export function Builder({ deck, editor }: { deck: Deck; editor: DeckEditor }) {
           picking={picking}
           onStopPicking={() => setPicking(null)}
           waiting={waiting}
-          onTake={(card) => (picking === null ? add(card) : ride(card))}
+          onTake={(card) => (picking === null ? add(card) : ride(card, picking))}
           onOpen={setOpen}
           drag={drag}
         />
@@ -246,7 +254,7 @@ interface CopiesProps {
   deck: DeckList;
   card: CardDef;
   onAdd: (card: CardDef) => void;
-  onRide: (card: CardDef) => void;
+  onRide: (card: CardDef, place?: number) => void;
   onChange: DeckEditor['change'];
 }
 
@@ -282,6 +290,16 @@ function Copies({ deck, card, onAdd, onRide, onChange }: CopiesProps) {
           onClick={() => (deck.ride.includes(card.id) ? onChange(takeFromRide(deck, card.id)) : onRide(card))}
         >
           Ride deck
+        </Button>
+      )}
+      {isPartnerFor(deck, card) && (
+        <Button
+          aria-pressed={deck.partner === card.id}
+          onClick={() =>
+            deck.partner === card.id ? onChange(takePartner(deck)) : onRide(card, PARTNER_PLACE)
+          }
+        >
+          {partnerTitle(deck)}
         </Button>
       )}
       {reason && card.kind !== 'crest' && <p className={styles.reason}>{reason}</p>}

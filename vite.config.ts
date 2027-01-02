@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => ({
     target: 'es2023',
     rolldownOptions: { output: { codeSplitting } },
     // Compressed, the cards are an eighth of that.
-    chunkSizeWarningLimit: 2600,
+    chunkSizeWarningLimit: 3600,
   },
 }));
 

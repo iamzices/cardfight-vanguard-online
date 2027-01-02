@@ -1,5 +1,6 @@
 /** Questions that abilities and triggers ask. */
 import type { DecisionOf, Verb } from '#engine';
+import { canGuard } from '#engine/types.ts';
 import { amount, count, signed } from '../../ui/numbers.ts';
 import type { Board } from '../core/board.ts';
 import { TRIGGER_NAMES } from '../core/words.ts';
@@ -63,9 +64,11 @@ const isFull = (q: Pick<Cards, 'd' | 'draft'>): boolean => {
 /** What leads to the drop zone. */
 const LOST: ReadonlySet<Verb> = new Set(['Discard', 'Retire', 'Soul-Blast', 'To drop']);
 const signFor = ({ verb }: Cards['d']): Sign => (LOST.has(verb) ? 'drop' : 'check');
-/** "Choose a card, and call it" also allows orders, but those end up in the drop zone (4.4.3). */
-const isStray = ({ d, board }: Pick<Cards, 'd' | 'board'>, uid: number): boolean =>
-  d.intent === 'call' && board.def(uid)?.kind === 'order';
+/** "Choose a card, and call it" also allows orders, but those end up in the drop zone (4.4.3) unless they can guard. */
+function isStray({ d, board }: Pick<Cards, 'd' | 'board'>, uid: number): boolean {
+  const def = board.def(uid);
+  return d.intent === 'call' && def?.kind === 'order' && !(d.verb === 'Guard' && canGuard(def));
+}
 const STRAY = { sign: 'drop', say: 'goes to the drop zone instead' } as const;
 
 /** Help in the middle of an attack is most likely meant for the unit that is attacked. */
@@ -144,9 +147,15 @@ const circleGoals = ({ d, board }: Q<'circle'>): Goal[] =>
   d.circles.map((circle) => {
     const at: Target = { on: 'circle', side: d.of, circle };
     const resident = board.unitAt(d.of, circle);
-    return d.card !== null && resident !== null && resident !== d.card
-      ? { at, sign: 'drop', tone: 'bad', say: 'Call here and retire' }
-      : { at, say: d.prompt };
+    if (d.card === null || resident === null || resident === d.card) return { at, say: d.prompt };
+    if (d.growsFrom?.includes(resident))
+      return { at, sign: 'stack', say: `Place over ${board.name(resident)}` };
+    return {
+      at,
+      sign: 'drop',
+      tone: 'bad',
+      say: `Call here and ${board.isMusic(resident) ? 'replace' : 'retire'}`,
+    };
   });
 
 export const circle: Mode<'circle'> = {
@@ -162,13 +171,13 @@ export const circle: Mode<'circle'> = {
       return null;
     const move: Move = { answer: { kind: 'circle', circle: at.circle } };
     const resident = board.unitAt(d.of, at.circle);
-    if (!tapped || d.card === null || resident === null) return move;
+    if (!tapped || d.card === null || resident === null || d.growsFrom?.includes(resident)) return move;
     return twice(draft, at, [
       {
         label: 'Call',
         look: 'main',
         note: { sign: 'drop', text: board.name(resident) },
-        say: `Call, retiring ${board.name(resident)}`,
+        say: `Call, ${board.isMusic(resident) ? 'replacing' : 'retiring'} ${board.name(resident)}`,
         move,
       },
     ]);

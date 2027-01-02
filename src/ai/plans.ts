@@ -1,5 +1,6 @@
 /** The answers worth trying out, most promising first. */
 import { type Answer, type Decision, type DecisionOf, type Match, other, type Side } from '#engine';
+import { normalCalls } from '#engine/callCost.ts';
 import type { Game } from '#engine/game.ts';
 import { possibleAttacks, threats } from './habits/battle.ts';
 import { bestTogether, rank } from './habits/choices.ts';
@@ -7,7 +8,7 @@ import { Formation, isForCalling } from './habits/formation.ts';
 import { guardOptions } from './habits/guard.ts';
 import { deedOf, type Habits } from './habits/index.ts';
 import { dressCircle } from './habits/main.ts';
-import { canLead, handWorth, isPersonaCopy } from './worth.ts';
+import { canLead, handWorth, isPersonaCopy, isRising } from './worth.ts';
 
 /** Something to try: an answer, and the habits with which the player means to go on. */
 export interface Plan {
@@ -96,7 +97,9 @@ function others(g: Game, d: Decision): Answer[] {
     case 'circle':
       return d.circles.map((circle): Answer => ({ kind: 'circle', circle }));
     case 'option':
-      return d.options.map((_, i): Answer => ({ kind: 'option', picks: [i] }));
+      return [...d.options.flatMap((_, i) => (d.offers?.[i]?.idle ? [] : [[i]])), ...(d.min ? [] : [[]])].map(
+        (picks): Answer => ({ kind: 'option', picks }),
+      );
     case 'trigger':
       return gifts(g, d);
     case 'stack':
@@ -128,6 +131,8 @@ const orders = (cards: number[]): number[][] =>
     : cards.flatMap((card) => orders(cards.filter((u) => u !== card)).map((rest) => [card, ...rest]));
 
 function rides(g: Game, d: DecisionOf<'ride'>): Answer[] {
+  // What the vanguard takes from its ride deck is worth more than a look at one turn shows.
+  if (isRising(g, d.side)) return [];
   const known = new Set<string>();
   const discards = d.discard
     .filter((u) => !known.has(g.card(u).def) && known.add(g.card(u).def))
@@ -149,8 +154,7 @@ function actions(g: Game, d: DecisionOf<'main'>): Answer[] {
     .filter((u) => isForCalling(g, u))
     .filter((u) => !known.has(g.card(u).def) && known.add(g.card(u).def))
     .flatMap((uid) =>
-      g
-        .callableTo(uid)
+      normalCalls(g, d.side, uid)
         .map((circle) => ({ uid, circle, value: formation.call(uid, circle) }))
         .sort((a, b) => b.value - a.value)
         .slice(0, 2),

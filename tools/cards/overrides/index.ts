@@ -1,10 +1,16 @@
-/** Corrections for entries the catalogue gets wrong, by card name. Each nation keeps its own list. */
+/** Corrections for entries that the sources get wrong, by card name. Each nation keeps its own list. */
+import bangDream from './bang-dream.ts';
 import brandtGate from './brandt-gate.ts';
+import buddyfight from './buddyfight.ts';
+import corocoro from './corocoro.ts';
 import darkStates from './dark-states.ts';
 import dragonEmpire from './dragon-empire.ts';
 import keterSanctuary from './keter-sanctuary.ts';
 import lyricalMonasterio from './lyrical-monasterio.ts';
+import recordOfRagnarok from './record-of-ragnarok.ts';
+import shamanKing from './shaman-king.ts';
 import stoicheia from './stoicheia.ts';
+import toukenRanbu from './touken-ranbu.ts';
 import type { Overrides } from './types.ts';
 
 const anyNation: Overrides = {
@@ -31,4 +37,10 @@ export const OVERRIDES: Overrides = {
   ...keterSanctuary,
   ...stoicheia,
   ...lyricalMonasterio,
+  ...toukenRanbu,
+  ...recordOfRagnarok,
+  ...shamanKing,
+  ...bangDream,
+  ...buddyfight,
+  ...corocoro,
 };

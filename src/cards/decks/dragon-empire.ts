@@ -10,7 +10,7 @@ const decks: StarterDeck[] = [
     pitch: 'Stand your dragon up again after its attack, and strike a second time every turn.',
     style: 'Aggressive',
     difficulty: 1,
-    strength: 73,
+    strength: 74,
     tips: [
       'For one Counter-Blast, Overlord stands up again after its first attack, hit or not. If you persona rode this turn, put a card from hand into the soul to keep Twin Drive.',
       'Let Conroe find Scarlet Flamme and play it early. From the turn after you reach grade 3, it activates a persona ride from the drop zone for three Energy and a card from hand.',
@@ -40,7 +40,7 @@ const decks: StarterDeck[] = [
       'D-BT05/022': 1, // Stealth Fiend, Amaviera
     },
   },
-  // 1st of 227 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/1Z94H
+  // 1st of 232 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/1Z94H
   {
     id: 'nirvana',
     line: 'nirvana',
@@ -49,7 +49,7 @@ const decks: StarterDeck[] = [
     pitch: 'Stack units on top of each other into one giant attacker and let it attack twice.',
     style: 'Combo',
     difficulty: 3,
-    strength: 23,
+    strength: 30,
     tips: [
       'Ars, Baur, Mirrors, and Vils go on top of a Trickstar and a Prayer Dragon. Trickstar & Suendi counts as both, and later it can guard from beneath the stack.',
       'Discard Ars when you ride, because it puts Trickstar & Suendi into the drop zone. From there Nirvana calls a Trickstar and a Prayer Dragon every turn, for a card from hand.',
@@ -81,7 +81,7 @@ const decks: StarterDeck[] = [
       'D-SD01/014': 4, // Blaze Maiden, Rona
     },
   },
-  // 3rd of 342 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/5GMC5
+  // 3rd of 354 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/5GMC5
   {
     id: 'varga',
     line: 'varga',
@@ -90,7 +90,7 @@ const decks: StarterDeck[] = [
     pitch: 'Sweep both front rows away with one attack, then stand up and strike again.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 80,
+    strength: 82,
     tips: [
       'Attack with your rear-guards first. When Varga attacks the vanguard, every rear-guard in both front rows is retired, your own included.',
       'Put one Shuura of each kind in front. Against a grade 3 vanguard, both return at once with 10,000 more power: Ashen Flower for three Energy, the other for one Counter-Blast. A single Zalva Dragnia is not retired at all.',
@@ -119,7 +119,7 @@ const decks: StarterDeck[] = [
       'D-BT03/030': 2, // Burning Flail Dragon
       'DZ-SS14/015': 1, // Embodiment of Spear, Tahr
       'DZ-SS09/021': 1, // Zero Tendo
-      'DZ-TD01/014': 1, // Rogue Beast, Sunegosuri
+      'DZ-BT03/EX36': 1, // MyGO!!!!! Tomori Takamatsu
       'DZ-BT16/024': 3, // Dragritter, Misbaah
       'DZ-BT01/146': 2, // Wood Elemental, Leafy
       'D-BT05/022': 1, // Stealth Fiend, Amaviera
@@ -135,7 +135,7 @@ const decks: StarterDeck[] = [
     pitch: 'Retire units with a rain of arrows, and make your front row stronger with each of them.',
     style: 'Control',
     difficulty: 2,
-    strength: 51,
+    strength: 46,
     tips: [
       'For each opposing rear-guard retired on your turn, bind a card from your drop zone face down. Each gives your front row 2,000 power, and five give Gandeeva a critical.',
       'For one Counter-Blast, Gandeeva retires one unit of each grade among your top five cards. Play Best Harvest first to draw a card for each of them.',
@@ -166,7 +166,8 @@ const decks: StarterDeck[] = [
       'DZ-SS14/017': 4, // Dragon Monk, Genjo
     },
   },
-  // 20th of 331 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/3LF4V
+  // 20th of 340 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/3LF4V
+  // The Sephirogila on the list stand for Adagitsune, as its title says.
   {
     id: 'shojodoji',
     line: 'shojodoji',
@@ -175,7 +176,7 @@ const decks: StarterDeck[] = [
     pitch: 'Make units vanish for a turn, and swap tired attackers for fresh ones in mid-battle.',
     style: 'Tricky',
     difficulty: 3,
-    strength: 40,
+    strength: 30,
     tips: [
       'Once per turn, for three Energy, Shojodoji binds three "Stealth" cards from your soul, everything on two opposing circles, and a card from your opponent’s hand.',
       'Your opponent’s cards return to hand at the end of the turn. To remove three of them for good, put Ougijishi and Izasaou into the soul when Shojodoji attacks.',
@@ -217,7 +218,7 @@ const decks: StarterDeck[] = [
     pitch: 'Take control of your opponent’s rear-guards and let them attack their own vanguard.',
     style: 'Tricky',
     difficulty: 3,
-    strength: 34,
+    strength: 29,
     tips: [
       'Stride as often as you can. Each time Shiranui dominates a rear-guard: it stands up, gains power, and attacks its own vanguard or another unit for you.',
       'Pay for the first stride with Bliorvis to draw a card, and choose Maguntenbu: it turns another G unit face up, which is enough for Mujinlord on your next stride. Mukuro needs a Shiranui from hand as its cost.',
@@ -254,7 +255,7 @@ const decks: StarterDeck[] = [
       'D-SS09/018': 4, // Enma Stealth Dragon, Maguntenbu
     },
   },
-  // 20th of 227 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/5X4JV
+  // 20th of 232 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/5X4JV
   {
     id: 'draegforce',
     line: 'draegforce',
@@ -263,7 +264,7 @@ const decks: StarterDeck[] = [
     pitch: 'Ride from one form into another in the middle of the battle and attack again.',
     style: 'Combo',
     difficulty: 3,
-    strength: 30,
+    strength: 35,
     tips: [
       'Keep a Dynast and a Counter-Blast for every turn. After its attack Drægforce becomes Dynast and attacks again, and at the end of the turn it changes back.',
       'Discard dragons whenever you may. Each one in the drop zone gives every attack of your vanguard 1,000 power, and Defiance Dragon also looks for a Dynast.',
@@ -292,7 +293,7 @@ const decks: StarterDeck[] = [
       'D-BT01/066': 4, // White Light Dragon, Parasolace
     },
   },
-  // 1st of 496 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/6GKH7
+  // 1st of 515 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/6GKH7
   {
     id: 'lisciafael',
     line: 'lisciafael',
@@ -301,7 +302,7 @@ const decks: StarterDeck[] = [
     pitch: 'Put rear-guards that have attacked into the soul, and call fresh ones from your deck.',
     style: 'Combo',
     difficulty: 2,
-    strength: 56,
+    strength: 55,
     tips: [
       'Attack with your rear-guards first. When Lisciafael attacks, every two you put into the soul call a Moonflower from the deck and give your front row 5,000 power.',
       'Let Lisciafael call Albellina from the deck. Only then can Albellina stand up again for three Energy after it attacked a grade 3 vanguard.',
@@ -325,7 +326,7 @@ const decks: StarterDeck[] = [
       'DZ-BT01/054': 3, // Guardian Monk of Raging Flames, Monju
       'D-SS08/023': 1, // Elementaria Sanctitude
       'D-BT01/013': 1, // Dragon Deity King of Resurgence, Dragveda
-      'DZ-TD01/014': 4, // Rogue Beast, Sunegosuri
+      'D-PR/747': 4, // The Ancient Magus' Bride
       'D-BT03/030': 3, // Burning Flail Dragon
       'DZ-BT16/024': 4, // Dragritter, Misbaah
       'D-SS05/036': 2, // Stealth Dragon, Shikintan
@@ -341,7 +342,7 @@ const decks: StarterDeck[] = [
     pitch: 'Grow stronger with every damage you take, then deal three damage with a single attack.',
     style: 'Comeback',
     difficulty: 2,
-    strength: 57,
+    strength: 65,
     tips: [
       'Do not guard every early attack. From three damage on, Alphard can retire a rear-guard each turn, or cost your opponent a card from hand if there is none.',
       'Discard Recurrence Dragon when you ride: it returns from the drop zone for three Energy when Alphard’s ability takes a unit or a card from your opponent.',
@@ -368,7 +369,7 @@ const decks: StarterDeck[] = [
       'DZ-TD01/017': 4, // Refreshing Wind Dragon, Dinobreeze
     },
   },
-  // 91st of 179 at Summer Festival 2026, Mexico City: https://decklog-en.bushiroad.com/view/2BFLR
+  // 91st of 187 at Summer Festival 2026, Mexico City: https://decklog-en.bushiroad.com/view/2BFLR
   {
     id: 'vyrgilla',
     line: 'vyrgilla',
@@ -377,7 +378,7 @@ const decks: StarterDeck[] = [
     pitch: 'Bring your grade 2 units back from the drop zone and let them attack twice.',
     style: 'Many attacks',
     difficulty: 2,
-    strength: 44,
+    strength: 47,
     tips: [
       'Discard Ezerwur and Flare Cosmor early. Each turn, for three Energy, Vyrgilla binds an opposing rear-guard and calls Ezerwur back, and Flare Cosmor comes along for free.',
       'Attack with Ezerwur before Vyrgilla. For one Counter-Blast, Ezerwur then stands up again, together with Flare Cosmor behind it.',
@@ -409,7 +410,7 @@ const decks: StarterDeck[] = [
       'DZ-TD01/017': 4, // Refreshing Wind Dragon, Dinobreeze
     },
   },
-  // 111th of 275 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/7K0TK
+  // 111th of 282 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/7K0TK
   {
     id: 'venatiol',
     line: 'venatiol',
@@ -418,7 +419,7 @@ const decks: StarterDeck[] = [
     pitch: 'Give up your whole team for a single huge attack of your vanguard.',
     style: 'Power',
     difficulty: 2,
-    strength: 22,
+    strength: 32,
     tips: [
       'Attack with all rear-guards before Dhinbarada. When it attacks, it retires two to five of them: each adds 5,000 power, and three or more add a drive check.',
       'Retire four or more against a grade 3 vanguard, and your opponent has to guard with three or more cards from hand at once. Hakusui&Remred and Bunyip help you fill the field.',
@@ -457,7 +458,7 @@ const decks: StarterDeck[] = [
     pitch: 'Collect sealed weapons and wield two of them at once.',
     style: 'Combo',
     difficulty: 3,
-    strength: 49,
+    strength: 55,
     tips: [
       'Once per turn, for a card from hand, Bavsargra takes up an Arms card from the drop zone. When you ride it, Halibadra Balaht puts two there and arms one at once.',
       'With two Arms Bavsargra can retire your opponent’s front row and gain a critical each turn. One has to be Bowdhanath, because Dyaava and Suriiya replace each other.',
@@ -484,9 +485,12 @@ const decks: StarterDeck[] = [
       'D-PR/WO01': 3, // Stealth Fiend, Souko
       'D-SS08/023': 1, // Elementaria Sanctitude
       'DZ-SS01/002': 1, // Spiritual King of Nightsky, Nyxlaszelia
-      'DZ-TD01/014': 4, // Rogue Beast, Sunegosuri
       'D-PR/803': 3, // Having Fun at Round1, Nao Inabe
-      'D-SS05/033': 1, // Stealth Dragon, Madowazu
+      'D-BT11/EX16': 1, // Roselia, Yukina Minato
+      'D-BT11/EX17': 1, // Roselia, Sayo Hikawa
+      'D-BT11/EX18': 1, // Roselia, Lisa Imai
+      'D-BT11/EX19': 1, // Roselia, Ako Udagawa
+      'D-BT11/EX20': 1, // Roselia, Rinko Shirokane
       'D-BT02/030': 3, // Blaze Maiden, Parama
       'D-BT05/022': 2, // Stealth Fiend, Amaviera
       'D-PR/466': 2, // Divinez, Nao Inabe
@@ -501,7 +505,7 @@ const decks: StarterDeck[] = [
     pitch: 'Deal damage without an attack, and make your rear-guards as strong as vanguards.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 70,
+    strength: 64,
     tips: [
       'Once per turn, for two Soul-Blasts, Aelquilibra chooses three rear-guards. Only chosen units can use Overcharge, and if you choose two or more with it, you draw a card.',
       'Attack with your front row rear-guards first. When Aelquilibra attacks a grade 3 vanguard, use Shalhuub after Feuer Frei Dragon, which only works if no ability has stood up a rear-guard this turn.',
@@ -534,7 +538,7 @@ const decks: StarterDeck[] = [
       'D-SD01/014': 4, // Blaze Maiden, Rona
     },
   },
-  // 45th of 326 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/5U18K
+  // 45th of 328 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/5U18K
   {
     id: 'brawler',
     line: 'brawler',
@@ -543,7 +547,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fuse two brawlers into one, and battle the whole front row with a single attack.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 64,
+    strength: 62,
     tips: [
       'The fusion needs a grade 3 vanguard on the other side and four cards in your drop zone. At most two may be triggers, and heal and over triggers do not count.',
       'On the turn of the fusion, one attack battles your opponent’s whole front row. Hits on rear-guards count for Ethan and Spark Spike Dragon as well.',
@@ -571,7 +575,7 @@ const decks: StarterDeck[] = [
       'D-BT09/039': 4, // Stealth Fiend, Temarihime
     },
   },
-  // 82nd of 326 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/7T67H
+  // 82nd of 328 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/7T67H
   {
     id: 'sybilt',
     line: 'sybilt',
@@ -580,11 +584,11 @@ const decks: StarterDeck[] = [
     pitch: 'Drive your own units mad and let them attack twice before they fall.',
     style: 'Many attacks',
     difficulty: 3,
-    strength: 62,
+    strength: 59,
     tips: [
       'Sybilt puts Mental Pollution on as many rear-guards as the grade of the opposing vanguard. Let all of them attack or boost before Sybilt attacks, as they are retired at the end of the turn.',
       'After its attack on a grade 3 vanguard, Sybilt and a rear-guard with Mental Pollution can stand up again. With Dragresonance your front row then gains 10,000 power.',
-      'Begin your main phase with a normal order: Conflagrate Dragon then returns from the drop zone, and Lateefa finds another unit or order when you place it.',
+      'Begin your main phase with a normal order: Conflagrate Dragon then returns from the drop zone, and you find another unit or order when you place Gebe and Owner.',
       'The order Who We Once Were returns a retired unit to your hand. Soul-Blast it for Mental Pollution: from the drop zone it can give Sybilt’s second attack a drive check, for a card from hand.',
     ],
     cover: 'DZ-BT09/001',
@@ -593,7 +597,7 @@ const decks: StarterDeck[] = [
       'DZ-BT09/001': 3, // Malwyrm, Sybilt
       'DZ-BT12/003': 4, // Dragonvortex, Belligeacro
       'DZ-BT09/002': 4, // Desolate Flare Dragon
-      'D-BT11/FFR03': 4, // Dragritter, Lateefa
+      'DZ-SS05/002': 4, // Gebe and Owner
       'DZ-SS01/Re37': 4, // Stealth Fiend, Shenryi
       'DZ-BT12/022': 3, // Conflagrate Dragon
       'DZ-BT09/003': 1, // Battle Monk of Water Scales, Ryuutou
@@ -618,7 +622,7 @@ const decks: StarterDeck[] = [
     pitch: 'Strike a whole row at once like lightning, and deal extra damage after the attack.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 39,
+    strength: 44,
     tips: [
       'For one Soul-Blast, the attack of THE BLOOD battles two circles and the vanguard at once. Boost it, because a sentinel saves only one of them.',
       'Play a normal order every turn: only then can Vermillion deal one damage after its attack, for a card from hand. Eternal Thunderbolt serves twice: from hand and from the drop zone.',
@@ -656,7 +660,7 @@ const decks: StarterDeck[] = [
     pitch: 'Grow a seed for three turns, and see it turn into a whole forest.',
     style: 'Power',
     difficulty: 3,
-    strength: 56,
+    strength: 63,
     tips: [
       'This deck does not ride as usual. Sephirosid takes a Blessing each turn, grows by itself, and turns into Sephirogila with the third one.',
       'First pay three Energy for a marker and a unit, then bind a Dragontree card or a Masque of Hydragrum: each marked circle gives 5,000 power and one Energy.',
@@ -681,6 +685,49 @@ const decks: StarterDeck[] = [
       'DZ-BT01/143': 4, // Light Elemental, Pachiri
       'D-BT02/030': 3, // Blaze Maiden, Parama
       'DZ-BT01/146': 4, // Wood Elemental, Leafy
+    },
+  },
+  // 2nd of 232 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/2306V
+  {
+    id: 'kiryu',
+    line: 'kiryu',
+    name: 'Kazuma Kiryu',
+    nation: 'dragon-empire',
+    pitch: 'Gather a whole clan in your soul, and strike twice with the strength of every member.',
+    style: 'Combo',
+    difficulty: 3,
+    strength: 65,
+    tips: [
+      'Do not ride in your first three turns: each puts a card from the ride deck into the soul, and the third one brings Kiryu. Choose Morning Glory first, because it also puts Kashiwagi there.',
+      'For one Counter-Blast, Kiryu attacks twice, and Tanaka behind it boosts both attacks. Each turn, put a Yakuza into the soul to look for another: every one there gives Kiryu 1,000 power.',
+      'Put Mine in the front row on the left and Kanda behind it. Attack with Kanda from there first and with Mine last, because Mine gains 15,000 power when Kiryu stands up again.',
+      'For a card from hand, Haruka returns from the soul to the ride deck and finds your next persona ride. When Kiryu is attacked, bind Kashiwagi from the soul or Tanaka for 10,000 power each.',
+    ],
+    cover: 'DZ-BT16/EX01',
+    ride: ['DZ-BT16/EX37', 'DZ-BT16/EX35', 'DZ-BT16/EX29', 'DZ-BT16/EX32', 'DZ-TD01/005'],
+    main: {
+      'DZ-BT16/EX01': 4, // Kazuma Kiryu
+      'DZ-BT16/EX09': 1, // Shintaro Kazama
+      'DZ-BT16/EX07': 4, // Yoshitaka Mine
+      'DZ-BT16/EX33': 4, // Tsuyoshi Kanda
+      'DZ-BT16/EX04': 2, // Goro Majima
+      'DZ-BT16/EX08': 2, // Daigo Dojima
+      'DZ-BT16/EX02': 1, // Akira Nishikiyama
+      'DZ-BT16/EX11': 1, // Jo Amon
+      'DZ-BT16/EX13': 1, // Kazuki
+      'DZ-BT16/EX21': 4, // Shinji Tanaka
+      'DZ-BT16/EX24': 2, // Yuya
+      'DZ-BT16/EX16': 1, // Osamu Kashiwagi
+      'DZ-BT02/076': 1, // Dragresonance
+      'DZ-BT15/023': 1, // Elegant Flames Sword Dance, "Sairei"
+      'DZ-BT03/043': 1, // Protection: Twincast
+      'DZ-BT16/EX36': 3, // Komaki Fist Reversal
+      'D-SS08/023': 1, // Elementaria Sanctitude
+      'DZ-BT16/EX38': 1, // Dragon Style: Unmatched Strength
+      'DZ-BT16/EX39': 4, // Beast Style: Overwhelming Suppression
+      'DZ-BT16/EX40': 4, // Rush Style: Splendid Footwork
+      'D-BT02/030': 3, // Blaze Maiden, Parama
+      'DZ-BT16/EX43': 4, // The Gourmet of Kamurocho
     },
   },
 ];

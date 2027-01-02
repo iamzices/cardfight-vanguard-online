@@ -55,6 +55,15 @@ describe('card search', () => {
     expect(search('perfect guard').cards.every((card) => card.sentinel)).toBe(true);
   });
 
+  test('knows the Worlds of Buddyfight, and that a card may have two', () => {
+    for (const world of ['Magic World', 'Dungeon World']) {
+      const found = search(world).cards;
+      const all = POOL.filter((card) => card.world?.split('/').includes(world));
+      expect(all.length, world).toBeGreaterThan(20);
+      expect(found, world).toEqual(expect.arrayContaining(all));
+    }
+  });
+
   test('finds costs however players write them', () => {
     const saying = (cost: string) => POOL.filter((card) => card.text.join('\n').includes(cost));
     for (const [typed, cost] of [
@@ -125,10 +134,12 @@ describe('card filters', () => {
     }
   });
 
-  test('find orders that are sentinels under both types', () => {
-    const both = POOL.filter((card) => card.kind === 'order' && card.sentinel);
-    expect(both.length).toBeGreaterThan(0);
-    for (const type of ['order', 'sentinel'] as const)
-      expect(search('', { type }).cards).toEqual(expect.arrayContaining(both));
+  test('find orders that are triggers or sentinels under both types', () => {
+    for (const second of ['trigger', 'sentinel'] as const) {
+      const both = POOL.filter((card) => card.kind === 'order' && card[second]);
+      expect(both.length).toBeGreaterThan(0);
+      for (const type of ['order', second] as const)
+        expect(search('', { type }).cards).toEqual(expect.arrayContaining(both));
+    }
   });
 });

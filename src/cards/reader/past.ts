@@ -4,8 +4,7 @@ import type { Filter } from '#engine/filter.ts';
 import type { PastTest } from '#engine/game.ts';
 import type { Query } from '#engine/query.ts';
 import type { EventOf } from '#engine/state.ts';
-import { hasAbility } from '#engine/text.ts';
-import type { Side } from '#engine/types.ts';
+import type { Side, Zone } from '#engine/types.ts';
 import {
   byVanguard,
   fromRear,
@@ -15,11 +14,11 @@ import {
   wasNamesake,
   wasStood,
 } from '../scripts/phrases.ts';
-import { unitsOf } from './cards.ts';
+import { allOf, unitsOf } from './cards.ts';
 import { justNow, placements } from './conditions.ts';
 import { define, say } from './phrases.ts';
-import type { EventTest } from './slots.ts';
-import { printedOn, wasRidden } from './timings.ts';
+import { type EventTest, isFrom, type Place } from './slots.ts';
+import { leftRow, printedOn, wasRidden } from './timings.ts';
 
 type Paid = EventOf<'paid'>;
 /** How much of something was spent this turn, on whatever is asked about. */
@@ -38,6 +37,13 @@ const rodeFrom = (c: Query, uid: number, which: Filter): boolean => {
   const previous = c.arrival(uid)?.previous;
   return c.past('rodeUpon', (e, then) => e.by === uid && e.uid === previous && then.is(which)).length > 0;
 };
+/** The times that the [ACT] abilities of such cards have been used this turn. */
+export const usesOfAct = (c: Query, which: Filter): EventOf<'custom'>[] =>
+  c.past('custom', (e, then) => e.name === 'activated' && e.side === c.me && then.is(which));
+/** Whether a card of yours with the name of this one went from a place to a zone this turn. */
+const wentAway = (c: Query, place: Place, to: Zone): boolean =>
+  c.past('moved', (e, then) => e.side === c.me && isFrom(place, e) && e.to === to && wasNamesake(c, then))
+    .length > 0;
 export const fits = (
   e: Parameters<EventTest>[0],
   c: Query,
@@ -122,7 +128,7 @@ define('test', [
           .length > 0,
   ),
   say(
-    "your opponent's rear-guard was retired{hows} this turn",
+    "your opponent's rear-guard <was|is> retired{hows} this turn",
     ({ hows }) =>
       (c) =>
         c.past('retired', (e, { phase }) => e.side === c.opp && e.circle !== null && fits(e, c, hows, phase))
@@ -158,6 +164,23 @@ define('test', [
             then.is(card(c, s)) &&
             fits(e, c, hows, then.phase),
         ).length,
+  ),
+  say(
+    'you did not bind a card with the same card name as this card from {place} this turn',
+    ({ place }) =>
+      (c) =>
+        !wentAway(c, place, 'bind'),
+  ),
+  ...[
+    'you did not put a card with the same card name as this card from {place} into {place2} this turn',
+    'your card with the same card name as this card was not put from {place} into {place2} this turn',
+  ].map((words) =>
+    say(
+      words as '{place}{place2}',
+      ({ place, place2 }) =>
+        (c: Query) =>
+          !place2.zones.some((zone) => wentAway(c, place, zone)),
+    ),
   ),
   say(
     'your {card} was removed this turn',
@@ -208,6 +231,11 @@ define('test', [
     'this unit was not placed this battle phase',
     () => (c) => !c.pastOf(c.self, 'placed', (_, { phase }) => phase === 'battle').length,
   ),
+  say('you did not call another {name} this turn', ({ name }) => (c) => {
+    const { life } = c.card(c.self);
+    const calls = c.past('placed', (e, then) => e.side === c.me && e.circle !== 'V' && then.is({ name }));
+    return calls.length <= c.past('placed', (e, then) => e.uid === c.self && then.life === life).length;
+  }),
   say('you called a rear-guard only from hand this turn', () => (c) => {
     const called = c.past('placed', (e) => e.side === c.me && e.circle !== 'V');
     return called.length > 0 && called.every((e) => e.from === 'hand');
@@ -227,6 +255,12 @@ define('test', [
     ({ n }) =>
       (c) =>
         c.past('attacked', (e) => e.side === c.me).length >= n,
+  ),
+  say(
+    'you did not attack a total of {n} or more times this turn',
+    ({ n }) =>
+      (c) =>
+        c.past('attacked', (e) => e.side === c.me).length < n,
   ),
   say(
     'you did not normal ride or persona ride this turn',
@@ -249,6 +283,17 @@ define('test', [
             (e, { phase }) => isTheirs(c, e.side) && e.circle !== null && fits(e, c, hows, phase),
           ).length > 0,
     ),
+  ),
+  say(
+    "your opponent's <front|back> row rear-guard was retired{hows} this turn",
+    ({ hows }, _, said) =>
+      (c) =>
+        c.past('retired', (e, { phase }) => leftRow(e, c, said) && fits(e, c, hows, phase)).length > 0,
+  ),
+  // Nobody retires a unit that an attack has hit: that is done by the rules (10.7.1.10).
+  say(
+    "you retired your opponent's <front|back> row rear-guard this turn",
+    (_, __, said) => (c) => c.past('retired', (e) => leftRow(e, c, said) && e.by?.side === c.me).length > 0,
   ),
   say(
     '<|a total of >{n} or more of your {card} were put into {place}{hows} this turn',
@@ -310,6 +355,20 @@ define('test', [
     () => (c) => !c.past('attacked', (e) => e.targets.includes(c.vg)).length,
   ),
   say(
+    'your {unit} was attacked {n} or more times and was not hit this turn',
+    ({ unit, n }) =>
+      (c, s) =>
+        unitsOf(
+          unit.rank,
+          unit.which,
+          'me',
+        )(c, s).some(
+          (uid) =>
+            c.past('attacked', (e) => e.targets.includes(uid)).length >= n &&
+            !c.past('hit', (e) => e.target === uid).length,
+        ),
+  ),
+  say(
     'this unit <[stand]|was [stand]> by {bywhom} this turn',
     ({ bywhom }) =>
       (c, s) =>
@@ -326,6 +385,13 @@ define('test', [
     ({ card }) =>
       (c, s) =>
         c.pastOf(c.self, 'chosen', (_, then) => then.isBy(card(c, s))).length > 0,
+  ),
+
+  say(
+    'you used the [act] ability of <a|an> {card} this turn',
+    ({ card }) =>
+      (c, s) =>
+        usesOfAct(c, card(c, s)).length > 0,
   ),
 
   // ── Placed, ridden, played, revealed ──
@@ -402,6 +468,22 @@ define('test', [
   ),
   say('it is on (vc)', () => (c) => c.vg === c.self),
   say('your vanguard is [stand]', () => (c) => c.is(c.vg, { stand: true })),
+  say(
+    'your {unit} is [stand]',
+    ({ unit }) =>
+      (c, s) =>
+        allOf(unit)(c, s).some((uid) => c.is(uid, { stand: true })),
+  ),
+  say(
+    'it is the first battle this unit performed this turn',
+    () => (c) => c.pastOf(c.self, 'attacked').length === 1,
+  ),
+  say(
+    'it is the first battle {that} attacked this turn',
+    ({ that }) =>
+      (c, s) =>
+        that(c, s).some((uid) => c.pastOf(uid, 'attacked').length === 1),
+  ),
   say('it is not', () =>
     justNow((c, s) => s.it.some((uid) => !c.onField(uid) && c.card(uid).zone !== 'hand')),
   ),
@@ -409,8 +491,9 @@ define('test', [
     justNow((c, s) => s.cardsOf(c, 'put').length > 0),
   ),
   say('they could not bind {n} cards', ({ n }) => justNow((c, s) => s.cardsOf(c, 'bind').length < n)),
+  say('they cannot move it', () => justNow((c, s) => !s.cardsOf(c, 'move').length)),
   say('it was not retired', () => justNow((c, s) => s.it.some((uid) => c.onField(uid)))),
-  say('an attack hit this battle', () => hasHit),
+  say('<an attack hit this battle|that attack hit>', () => hasHit),
   say('<the|this> attack did not hit<| this battle>', () => (c) => !hasHit(c)),
   say('you looked at {n} or more cards', ({ n }) => justNow((_, s) => s.seen.length >= n)),
   say(
@@ -419,25 +502,31 @@ define('test', [
       (c, s) =>
         c.tally(spent(c, s).filter((uid) => c.is(uid, card(c, s)))) >= n,
   ),
-  say('they did not retire a card', () => justNow((c, s) => !s.cardsOf(c, 'retire').length)),
+  say('no units were retired', () => justNow((c, s) => !s.justDone(c, 'retire').length)),
+  say('{n} or less cards were revealed', ({ n }) => justNow((c, s) => s.justDone(c, 'reveal').length <= n)),
   say('you [soul-charge] a total of {n} or more cards', ({ n }) =>
     justNow((c, s) => s.cardsOf(c, 'soulCharge').length >= n),
   ),
   say('you put {n} cards into {place}', ({ n, place }) =>
-    justNow((c, s) => s.cardsOf(c, 'put', { to: place.zones }).length === n),
+    justNow((c, s) => s.justDone(c, 'put', { to: place.zones }).length === n),
+  ),
+  // This one speaks of the cost.
+  say(
+    'you put a card from the back row center (rc) into soul',
+    () => (c, s) => s.paidWith(c, ['toSoul']).some((uid) => c.g.lastCircle(uid) === 'BC'),
   ),
   say('you put a card from {place} into {place2}', ({ place, place2 }) =>
-    justNow((c, s) => s.cardsOf(c, 'put', { from: place.zones, to: place2.zones }).length > 0),
+    justNow((c, s) => s.justDone(c, 'put', { from: place, to: place2.zones }).length > 0),
   ),
   say('you put {n} {card} into {place}', ({ n, card, place }) =>
     justNow(
-      (c, s) => s.cardsOf(c, 'put', { to: place.zones }).filter((uid) => c.is(uid, card(c, s))).length >= n,
+      (c, s) => s.justDone(c, 'put', { to: place.zones }).filter((uid) => c.is(uid, card(c, s))).length >= n,
     ),
   ),
-  say('all of the chosen units have different card name', () =>
+  say('all of the chosen <units|cards> have different card name', () =>
     justNow((c, s) => c.distinct(s.chosen, 'name') === s.chosen.length),
   ),
-  say("{that} is less than or equal to your vanguard's grade", ({ that }) =>
+  say("{that}<'s grade|> is less than or equal to your vanguard<'s grade|>", ({ that }) =>
     justNow((c, s) => that(c, s).some((uid) => c.grade(uid) <= c.vgGrade)),
   ),
   say('that boosted unit is [stand]', () => (c, s) => s.about.some((uid) => c.is(uid, { stand: true }))),
@@ -463,7 +552,7 @@ define('test', [
         unitsOf(unit.rank, unit.which, 'me')(c, s).some((uid) => c.battle?.targets.includes(uid)),
   ),
   say(
-    'it is the battle this unit is attacking <a|an> {unit}',
+    '<it is the battle this unit|this unit|it> is attacking <a|an> {unit}',
     ({ unit }) =>
       (c, s) =>
         c.battle?.attacker === c.self &&
@@ -482,12 +571,6 @@ define('test', [
         c.units().reduce((sum, uid) => sum + c.grade(uid), 0) >= n,
   ),
   say(
-    '{place} has a total of {n} or more {card}',
-    ({ place, n, card }) =>
-      (c, s) =>
-        place.cards(c, s, card(c, s)).length >= n,
-  ),
-  say(
     'you have {n} or more {markername} markers',
     ({ n, markername }) =>
       (c) =>
@@ -500,10 +583,16 @@ define('test', [
         c.rears({ name: names }).length > 0,
   ),
   say(
+    '<a|an> {name} unit is on your (rc)',
+    ({ name }) =>
+      (c) =>
+        c.rears({ name }).length > 0,
+  ),
+  say(
     'your vanguard has <the |>{keyword}<| ability>',
     ({ keyword }) =>
       (c) =>
-        hasAbility(c.def(c.vg), keyword),
+        c.hasAbility(c.vg, keyword),
   ),
   say('you have {n} or {n2} or more {unit}', ({ n, n2, unit }) => (c, s) => {
     const have = unitsOf(unit.rank, unit.which, 'me')(c, s).length;
@@ -549,6 +638,9 @@ define('test', [
     ({ digits }) =>
       (c) =>
         !!c.battle && c.power(c.battle.attacker) >= digits,
+  ),
+  say("{that}'s [power] is {digits} or <greater|more>", ({ that, digits }) =>
+    justNow((c, s) => that(c, s).some((uid) => c.power(uid) >= digits)),
   ),
   say('it boosted <a |an |>{unit}', ({ unit }) => (c, s) => {
     const { event } = c as Ctx;
@@ -636,13 +728,13 @@ define('test', [
   ),
   say('this unit is in the back row center (rc)', () => (c) => c.is(c.self, { at: 'BC' })),
   say(
-    'this unit is <boosted by|being boosted by> {one}',
+    '<this unit is|it is|it was> <boosted by|being boosted by> {one}',
     ({ one }) =>
       (c, s) =>
         c.battle?.attacker === c.self && c.battle.boosters.some((uid) => c.is(uid, one(c, s))),
   ),
   say(
-    'this unit is boosting {one}',
+    '<this unit|it> is boosting {one}',
     ({ one }) =>
       (c, s) =>
         !!c.battle?.boosters.includes(c.self) && c.is(c.battle.attacker, one(c, s)),

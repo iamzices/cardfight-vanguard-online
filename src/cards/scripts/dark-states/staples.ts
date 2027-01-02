@@ -1,6 +1,7 @@
-import { auto, defineCards, play, when } from '#engine/abilities.ts';
+import { type Ability, auto, defineCards, play, when } from '#engine/abilities.ts';
 import { energyBlast, soulBlast } from '#engine/costs.ts';
 import {
+  alsoRegardedAs,
   anyOf,
   callOrTake,
   chooseAmong,
@@ -10,17 +11,22 @@ import {
   sendsOrderAhead,
 } from '../phrases.ts';
 
+/** "When your card is put into soul by [Soul-Charge], …, this unit gets [Power] +5000", for each of the cards. */
+const swirling = (): Ability[] => [
+  auto(when.placed('RC'), (c) => void c.soulCharge(1)),
+  auto(
+    when.event('soulCharged', 'RC', (e, c) => e.side === c.me),
+    { if: (c) => c.vgGrade >= 3 },
+    (c) => c.give(c.self, { power: 5000 * c.on('soulCharged').cards.length }, 'turn'),
+  ),
+];
+
 /** Cards of the Dark States that fit into many decks. */
 export default defineCards({
   // Brainwash Swirler
-  'D-BT04/006': [
-    auto(when.placed('RC'), (c) => void c.soulCharge(1)),
-    auto(
-      when.event('soulCharged', 'RC', (e, c) => e.side === c.me),
-      { if: (c) => c.vgGrade >= 3 },
-      (c) => c.give(c.self, { power: 5000 * c.on('soulCharged').cards.length }, 'turn'),
-    ),
-  ],
+  'D-BT04/006': swirling(),
+  // "100% Pascal-sensei" Pascal-sensei
+  'DZ-SS05/CR04': [...alsoRegardedAs('Brainwash Swirler'), ...swirling()],
   // Famed Blazing Demonic Lady, Oriens
   'D-BT11/FFR06': [
     auto(

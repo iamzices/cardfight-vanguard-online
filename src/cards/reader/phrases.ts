@@ -9,7 +9,7 @@
  * `<a|b>` stands for either wording and `<a|>` for one that may be missing. Capitals do not matter.
  */
 import type { Ability } from '#engine/abilities.ts';
-import type { Slots } from './slots.ts';
+import type { Rewording, Slots } from './slots.ts';
 
 /** A text while it is being read. */
 export class Text {
@@ -17,6 +17,10 @@ export class Text {
   readonly lower: string;
   /** Abilities the card quotes in order to hand them out, or to do them later. They become the script's `grants`. */
   readonly grants: Record<string, Ability>;
+  /** The abilities in the lines below, by their names, for a text that hands out "all of the following". */
+  readonly below: string[] = [];
+  /** What this says about the words of another ability of the card. */
+  rewording?: Rewording;
   /** How far any reading has come: where the reader got stuck. */
   furthest = 0;
   /** What each rule has read, by the place where it did. */

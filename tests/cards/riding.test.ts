@@ -43,13 +43,15 @@ describe('can only be ridden from', () => {
       const { asking } = scenario({ phase: 'ride', me: { V, ...from } });
       return asking.kind === 'ride' && [...asking.hand, ...asking.deck].length > 0;
     });
-  const asked = (card: CardDef) => card.text[0]?.match(/can only be ridden from a (.*)with "(.*?)"/);
+  // A name can have quotation marks of its own.
+  const asked = (card: CardDef) =>
+    card.text[0]?.match(/can only be ridden from a (.*)with "((?:"[^"]*"|[^"])+?)"/);
   /** Its name, and the one it is also regarded as. */
   const names = (card: CardDef): string =>
     [card.name, ...card.text.filter((text) => text.includes('is also regarded as "'))].join();
 
   const cards = CARDS.filter((card) => asked(card));
-  test('is what 17 cards say', () => expect(cards).toHaveLength(17));
+  test('is what 22 cards say', () => expect(cards).toHaveLength(22));
 
   test.each(cards.map((c): [string, CardDef] => [c.name, c]))('%s', (_, card) => {
     const [, what, name] = asked(card)!;

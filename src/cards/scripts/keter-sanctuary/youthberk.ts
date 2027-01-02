@@ -2,8 +2,7 @@ import { act, auto, cont, defineCards, play, when } from '#engine/abilities.ts';
 import { counterBlast, discard, soulBlast } from '#engine/costs.ts';
 import type { Ctx } from '#engine/ctx.ts';
 import type { Filter } from '#engine/filter.ts';
-import type { Flow } from '#engine/questions.ts';
-import { attacking, byRevolDress, duringMy, otherName, rodeUponBy, searchDeckOr } from '../phrases.ts';
+import { attacking, byRevolDress, duringMy, otherName, rodeUponBy } from '../phrases.ts';
 import { sinkRear, takeOrCall } from './common.ts';
 
 const YOUTHBERK: Filter = { has: 'Youthberk' };
@@ -19,8 +18,6 @@ const ZEST = 'Youthberk "RevolForm: Zest"';
 // ── The change of form ───────────────────────────────────────────────────────────────────────────
 
 const formed = () => when.placed('VC', byRevolDress);
-/** The same, seen from a rear-guard. */
-const vanguardForms = () => when.event('placed', 'RC', byRevolDress);
 
 /** "Ride it as [Stand], and it gets drive -2 until end of turn." */
 function takeForm(c: Ctx, form: number): void {
@@ -52,12 +49,6 @@ const revert = () =>
 
 /** "Increase or decrease its drive to 1 until end of turn." */
 const setDriveTo1 = (c: Ctx): void => c.give(c.vg, { drive: 1 - c.drive(c.vg) }, 'turn');
-
-/** "If your soul has three or more cards with "RevolForm" in their different card names, [COST]…, and draw a card." */
-function* tradeForCard(c: Ctx): Flow {
-  const others = { where: (u: number) => !c.is(u, FORM) };
-  if (c.distinct(c.soul(FORM), 'name') >= 3 && (yield* c.mayPay([soulBlast(1, others)]))) c.draw();
-}
 
 /** Youthberk: attack, change into a RevolForm, attack again. */
 export default defineCards({
@@ -96,16 +87,6 @@ export default defineCards({
       if (zest && gust && tempest) c.give(c.allUnits({ row: 'front' }), { power: 15_000 }, 'turn');
     }),
     revert(),
-  ],
-  // Witch of Extinguishment, Fergosa
-  'D-BT13/030': [
-    auto(when.placed('RC'), { if: (c) => c.vgIs(YOUTH), cost: [soulBlast(1)] }, function* (c) {
-      yield* searchDeckOr(c, ['drop'], FORM, 'soul');
-      yield* tradeForCard(c);
-    }),
-    // "If you have a … Youth" covers its own sentence only (11.2.2).
-    auto(when.placed('RC'), { text: 1, if: (c) => !c.vgIs(YOUTH) }, tradeForCard),
-    auto(vanguardForms(), (c) => c.give(c.self, { power: 5000 }, 'turn')),
   ],
   // Youthberk "Protofall Arms"
   'D-TD03/001': [

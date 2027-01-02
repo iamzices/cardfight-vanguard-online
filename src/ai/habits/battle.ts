@@ -1,9 +1,10 @@
 /** Choosing attacks: who goes next, at what, and what each attack is likely to cost the opponent. */
-import { type Answer, type DecisionOf, isFront, other, type Side } from '#engine';
+import { type Answer, type DecisionOf, type Offer, other, type Side } from '#engine';
+import { mayAttackNow, reachOf } from '#engine/battle.ts';
 import type { Game } from '#engine/game.ts';
-import { type AttackOrder, readingOf } from '../reading.ts';
+import { type AttackOrder, criticalOnAttack, readingOf } from '../reading.ts';
 import { TUNING as T } from '../tuning.ts';
-import { damageWorth, unitWorth } from '../worth.ts';
+import { cheapest, damageWorth, priceWorth, unitWorth, usefulGain } from '../worth.ts';
 
 /** An attack that could be made this turn. */
 interface Threat {
@@ -22,7 +23,7 @@ function threat(g: Game, uid: number): Threat {
     uid,
     booster,
     power: g.power(uid) + (booster === null ? 0 : g.power(booster)),
-    critical: g.critical(uid),
+    critical: g.critical(uid) || criticalOnAttack(g.def(uid)),
     drives: g.drive(uid),
   };
 }
@@ -31,10 +32,8 @@ function threat(g: Game, uid: number): Threat {
 export function threats(g: Game, side: Side): Threat[] {
   return g
     .unitsOf(side)
-    .filter((u) => {
-      const { rest, circle } = g.card(u);
-      return !rest && !g.has(u, 'cannotAttack') && (isFront(circle!) || g.has(u, 'attacksFromBack'));
-    })
+    .filter((u) => !g.card(u).rest && !g.has(u, 'cannotAttack'))
+    .filter((u) => mayAttackNow(g, u) && reachOf(g, u).length)
     .map((u) => threat(g, u));
 }
 
@@ -68,6 +67,20 @@ export function strikeOn(g: Game, target: number): Strike {
     // Guarding well takes the right cards, so more power always helps a little.
     return Math.min(loss, guard) + 0.02 * steps;
   };
+}
+
+/** What a [Skill] does for the attack that has just begun, and beside it, beyond what it gives up. */
+export function skillWorth(g: Game, side: Side, { def, key = '', prices = [], idle }: Offer): number {
+  const skill = readingOf(g.db.def(def)).skills.get(key);
+  const { battle } = g.s;
+  if (!skill || !battle || idle) return 0;
+  const { power = 0, critical = 0, ...others } = skill.effects;
+  const [target] = battle.targets;
+  const strike = target === undefined || g.has(target, 'cannotBeHit') ? () => 0 : strikeOn(g, target);
+  const [strength, hits] = [g.attackPower(), g.critical(battle.attacker)];
+  const stronger = strike(strength + power * 5000, hits + critical) - strike(strength, hits);
+  const lost = skill.leaves ? unitWorth(g, battle.attacker) : 0;
+  return stronger + usefulGain(g, side, others) - priceWorth(g, side, cheapest(g, side, prices)) - lost;
 }
 
 /** What the player usually does: whatever suits the vanguard, or the vanguard as second attacker. */

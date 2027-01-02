@@ -6,6 +6,9 @@ import { card, RECALLER } from '../../support/card.ts';
 import { G0, G1, G2, G3, type Scenario, type SideSetup, scenario } from '../../support/scenario.ts';
 
 const BLANKS = [G0, G0, G1, G2];
+/** A vanguard over which another one is ridden as it attacks. */
+const riddenOver = (name: string): string =>
+  card([auto(when.attacks('VC'), (c) => c.ride(c.hand()[0]!))], { grade: 3, name });
 /** The card that asks its player something, if one does. */
 const asker = (t: Scenario): string | null =>
   'source' in t.asking && t.asking.source ? t.asking.source.def : null;
@@ -73,6 +76,14 @@ describe('"by your card\'s ability"', () => {
     const t = scenario({ active: 'opp', opp, me: { V: G3, damage: 1, FR: id } }).act('FL');
     expect([t.opp.at('FL'), asker(t)]).toEqual([null, null]);
   });
+});
+
+test('Music is "put on (RC)" once it has been resolved', () => {
+  // KiLLKiSS: "look at the top five cards of your deck, choose up to one <Ave Mujica> from among them, …"
+  const [KILLKISS, OBLIVIONIS] = ['DZ-BT09/EX45', 'DZ-BT09/EX15'];
+  const t = scenario({ me: { hand: [KILLKISS], deck: [G1, OBLIVIONIS] } }).play(KILLKISS);
+  expect([t.me.at('BC'), asker(t)]).toEqual([KILLKISS, KILLKISS]);
+  expect(t.pick(OBLIVIONIS).me.zone('hand')).toEqual([OBLIVIONIS]);
 });
 
 describe('"placed on (RC) in the same column as this unit" is not said of a unit that is ridden', () => {
@@ -196,10 +207,8 @@ describe('"at the end of the battle this unit boosted a …" asks what it booste
   });
   test('a vanguard over which another one is ridden: Lavamane Wyvern', () => {
     const LAVAMANE = 'D-BT07/033';
-    const vanguard = (name: string): string =>
-      card([auto(when.attacks('VC'), (c) => c.ride(c.hand()[0]!))], { grade: 3, name });
     const asked = ['Nirvana', 'Triumph Dragon'].map((name) => {
-      const me = { V: vanguard(name), BC: LAVAMANE, FL: G2, under: { FL: [G1] }, hand: [G3] };
+      const me = { V: riddenOver(name), BC: LAVAMANE, FL: G2, under: { FL: [G1] }, hand: [G3] };
       const t = scenario({ phase: 'battle', me, opp: { V: G3 } }).attack('V', 'V', true);
       return [t.me.at('V'), asker(t.noGuard())];
     });
@@ -208,6 +217,20 @@ describe('"at the end of the battle this unit boosted a …" asks what it booste
       [G3, null],
     ]);
   });
+});
+
+test('"when the attack of your … does not hit" asks what attacked, even if that has left (10.7.1.7): Anna', () => {
+  // Goddess of Victory, Anna Kyoyama
+  const ANNA = 'D-TB03/004';
+  const asked = ['Yoh Asakura', 'Tao Ren'].map((name) => {
+    const me = { V: riddenOver(name), BC: ANNA, hand: [G3], damage: 1 };
+    const t = scenario({ phase: 'battle', me, opp: { V: G3 } }).attack('V', 'V');
+    return [t.me.at('V'), asker(t.noGuard())];
+  });
+  expect(asked).toEqual([
+    [G3, ANNA],
+    [G3, null],
+  ]);
 });
 
 describe("a release from the opponent's Prison is an ability of the opponent's card", () => {

@@ -3,12 +3,13 @@
  *
  * The bytes are: version and nation, how many ride deck cards, their keys, then for 4, 3, 2 and 1 copies how many
  * different cards and their keys, the name in UTF-8, and a checksum. A card with more than four copies is listed
- * several times. All of it is written as base64url, which survives in an address and in any messenger.
+ * several times. If the number of ride deck cards has its highest bit set, one more key follows theirs: the partner's.
+ * All of it is written as base64url, which survives in an address and in any messenger.
  *
  * A card's key is a hash of its id, so old codes stay valid when the pool changes. A test makes sure that no two cards
- * share one.
+ * share one; the later one of such a pair goes into `TAKEN`.
  */
-import { type DeckList, LONGEST_DECK_NAME } from '#engine/deck.ts';
+import { type DeckList, inRideDeck, LONGEST_DECK_NAME } from '#engine/deck.ts';
 import { NATIONS, type Nation } from '#engine/types.ts';
 import { findCard, POOL } from '../state/pool.ts';
 
@@ -21,9 +22,17 @@ const NUMBER: Record<Nation, number> = {
   'keter-sanctuary': 3,
   stoicheia: 4,
   'lyrical-monasterio': 5,
+  'touken-ranbu': 6,
+  'record-of-ragnarok': 7,
+  'shaman-king': 8,
+  'bang-dream': 9,
+  corocoro: 10,
+  buddyfight: 11,
+  'persona-series': 12,
 };
 /** The order in which the cards are listed: first those with four copies. */
 const BY_COPIES = [4, 3, 2, 1] as const;
+const HAS_PARTNER = 0x80;
 /** Characters that break lines or turn the text around them back to front. No honest name has them. */
 const TRICKS = /[\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu;
 
@@ -32,9 +41,11 @@ const hash = (values: Iterable<number>): number => {
   for (const value of values) h = Math.imul(h ^ value, 0x01000193) >>> 0;
   return h;
 };
+/** Cards whose key belonged to an older one already. Theirs is that of their id with a star behind it. */
+const TAKEN: ReadonlySet<string> = new Set(['DZ-BT12/EX12', 'DZ-TB01/112']);
 /** 24 bits, which is four characters of the finished code. */
 export const cardKey = (id: string): number => {
-  const h = hash(new TextEncoder().encode(id));
+  const h = hash(new TextEncoder().encode(TAKEN.has(id) ? `${id}*` : id));
   return (h ^ (h >>> 24)) & 0xffffff;
 };
 const cardWith = new Map(POOL.map((card) => [cardKey(card.id), card.id]));
@@ -49,7 +60,8 @@ export function writeDeckCode(deck: DeckList): string {
   const cards = [...Object.entries(deck.main), ...Object.entries(deck.stride ?? {})];
   const bytes = [
     (VERSION << 4) | NUMBER[deck.nation],
-    ...list(deck.ride),
+    deck.ride.length | (deck.partner ? HAS_PARTNER : 0),
+    ...inRideDeck(deck).flatMap(key),
     ...BY_COPIES.flatMap((n) => list(cards.flatMap(([id, copies]) => timesListed(id, copies, n)))),
     ...new TextEncoder().encode([...deck.name].slice(0, LONGEST_DECK_NAME).join('')),
   ];
@@ -89,20 +101,23 @@ function decode(code: string): ReadDeck {
 
   let at = 1;
   let missing = 0;
-  const list = (): string[] => {
+  const number = (): number => body[at++] ?? 0;
+  const cards = (n: number): string[] => {
     const ids: string[] = [];
-    for (let left = body[at++] ?? 0; left > 0; left--, at += 3) {
-      const id = cardWith.get(((body[at] ?? 0) << 16) | ((body[at + 1] ?? 0) << 8) | (body[at + 2] ?? 0));
+    for (let i = 0; i < n; i++) {
+      const id = cardWith.get((number() << 16) | (number() << 8) | number());
       if (id) ids.push(id);
       else missing++;
     }
     return ids;
   };
-  const ride = list();
+  const first = number();
+  const ride = cards(first & ~HAS_PARTNER);
+  const [partner] = cards(first & HAS_PARTNER ? 1 : 0);
   const main: Record<string, number> = {};
   const stride: Record<string, number> = {};
   for (const n of BY_COPIES)
-    for (const id of list()) {
+    for (const id of cards(number())) {
       const part = findCard(id)?.stride ? stride : main;
       part[id] = (part[id] ?? 0) + n;
     }
@@ -111,6 +126,7 @@ function decode(code: string): ReadDeck {
     .replace(TRICKS, ' ')
     .trim();
   const deck: DeckList = { name: name || 'Shared deck', nation, ride, main };
+  if (partner) deck.partner = partner;
   if (Object.keys(stride).length) deck.stride = stride;
   return { ok: true, code, deck, missing };
 }
@@ -134,8 +150,8 @@ export function readDeckCodes(text: string): ReadDecks {
     if (read.ok) {
       if (!decks.some((deck) => deck.code === read.code)) decks.push(read);
     }
-    // A long word is no damaged code. Those of this version begin with an E or an F.
-    else if (problem !== 'newer' && (read.problem === 'newer' || /^[EF]/.test(code))) problem = read.problem;
+    // A long word is no damaged code. Those of this version begin with a letter from E to H.
+    else if (problem !== 'newer' && (read.problem === 'newer' || /^[E-H]/.test(code))) problem = read.problem;
   }
   return { decks, problem: problem ?? (decks.length ? null : 'none') };
 }

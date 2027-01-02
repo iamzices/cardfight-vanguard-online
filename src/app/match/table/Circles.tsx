@@ -6,7 +6,7 @@ import { NumberPlate } from '../../cards/NumberPlate.tsx';
 import { Ring } from '../../world/Ring.tsx';
 import type { Board } from '../core/board.ts';
 import { heightOf } from '../core/frame.ts';
-import type { Layout } from '../core/layout.ts';
+import { type Layout, liesDown } from '../core/layout.ts';
 import { useMatchClient } from '../state/context.ts';
 import styles from './Circles.module.css';
 
@@ -51,10 +51,10 @@ export const Circles = memo(function Circles({ layout, board }: { layout: Layout
   );
 });
 
-/** Lies crosswise under a unit, so that both ends stay visible whichever way the unit is turned. */
+/** Lies crosswise under a card, so that both ends stay visible whichever way the card is turned. */
 function turnOf(board: Board, side: Side, circle: Circle): number {
-  const unit = board.unitAt(side, circle);
-  return unit !== null && !board.card(unit)?.rest ? 90 : 0;
+  const uid = board.unitAt(side, circle);
+  return uid !== null && !liesDown(board.card(uid)) ? 90 : 0;
 }
 
 /** Marker names may end in `#0` or `#1`, the player they belong to; otherwise that is whose circle it is. */

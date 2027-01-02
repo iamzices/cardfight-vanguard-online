@@ -5,7 +5,7 @@
 <h1 align="center">Cardfight!! Vanguard Online</h1>
 
 <p align="center">
-  A Cardfight!! Vanguard simulator. Try it <a href="https://vanguard.zices.com">here</a>, or download the <a href="https://github.com/iamzices/cardfight-vanguard-online/releases/download/portable/cardfight-vanguard-online-portable.html">portable version</a>.
+  A Cardfight!! Vanguard simulator. Try it <a href="https://vanguard.zices.com">here</a>, or download the portable version <a href="https://github.com/iamzices/cardfight-vanguard-online/releases/download/portable/cardfight-vanguard-online-portable.html">here</a>.
 </p>
 
 <p align="center">
@@ -18,8 +18,8 @@
 
 ## Features
 
-- Explore every English Standard card (4,782)
-- Choose from 104 prebuilt decks or build your own
+- Explore every English Standard card
+- Choose from 156 prebuilt decks or build your own
 - Practice against the computer with three difficulty levels
 - Play against friends online
 - Learn the game in an interactive tutorial

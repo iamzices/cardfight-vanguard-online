@@ -6,7 +6,6 @@ import type { Query } from '#engine/query.ts';
 import type { Flow } from '#engine/questions.ts';
 import {
   attacking,
-  boosting,
   hasGrade3,
   isNewName,
   mayRevealGrade3,
@@ -17,10 +16,8 @@ import {
   removeKin,
   retireOne,
   rodeOnKin,
-  rodeUponBy,
   standRears,
   takeFromDrop,
-  unmoved,
   vanguardPlaced,
 } from '../phrases.ts';
 
@@ -35,7 +32,6 @@ function* callOrDiscard(c: Ctx): Flow {
 }
 
 const LIANORN: Filter = { has: 'Lianorn' };
-const LIANORN_3: Filter = { has: 'Lianorn', minGrade: 3 };
 const TRAUMEND: Filter = { name: 'Bandmaster of Blooming Dreams, Lianorn Traumend' };
 
 // ── Boosting with several units ──────────────────────────────────────────────────────────────────
@@ -212,13 +208,6 @@ export default defineCards({
     ],
     grants: { encore: encore() },
   },
-  // Budding of Pleasant Sounds, Gracia
-  'D-TD01/003': [
-    auto(rodeUponBy({ name: 'Brilliant Tune, Rektina' }), { if: unmoved, may: true }, (c) => c.call(c.self)),
-    cont('RC', (c) => {
-      if (boosting(c) && c.battle?.attacker === c.vg) c.give(c.self, { power: 5000 });
-    }),
-  ],
   // Bandmaster of Blooming Dreams, Lianorn Traumend
   'DZ-BT11/013': {
     abilities: [
@@ -263,22 +252,6 @@ export default defineCards({
     ),
     auto(when.turnEnds('RC'), { if: (c) => c.unmoved && c.vgIs(TRAUMEND), may: true }, (c) =>
       c.toSoul(c.self),
-    ),
-  ],
-  // Fidelitous Performance, Croine
-  'DZ-BT13/049': [
-    cont('hand/ride', (c) => c.flag(c.self, 'cannotBeRidden')),
-    cont(
-      'RC',
-      (c) => {
-        if (!c.vgIs(LIANORN)) c.flag(c.self, 'cannotAttack', 'cannotBoost');
-      },
-      { text: 1 },
-    ),
-    auto(
-      vanguardPlaced('drop', LIANORN_3),
-      { if: (c) => c.unmoved && isNewName(c), cost: [soulBlast(1, LIANORN)] },
-      (c) => c.call(c.self),
     ),
   ],
 });

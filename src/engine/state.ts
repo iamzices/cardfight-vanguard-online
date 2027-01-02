@@ -7,6 +7,7 @@ import type { Source } from './questions.ts';
 import type { RngState } from './rng.ts';
 import {
   type BattleStep,
+  type CardDef,
   type Circle,
   forLists,
   LIST_ZONES,
@@ -24,6 +25,17 @@ export interface Gauge {
   name: string;
   of?: number;
 }
+/** The state of a player whose Flag has found them a Buddy Monster (17.16.4). */
+export const BUDDYFIGHTER = 'Buddyfighter';
+/** The state of units that add their [Power] to an attack of their side (17.16.11). */
+export const LINK_ATTACK = 'Link Attack';
+/** What the cards of Buddyfight simply call "gauge" (17.16.5). */
+export const BUDDY_GAUGE = 'gauge';
+/** The cards beneath a unit or set order that are neither its originalDress nor units themselves (17.16.7). */
+export const BUDDY_SOUL = 'Buddy Soul';
+
+/** The gauge that a unit in the Explosive Growth state has: the unit that it was called onto (17.15.6.2). */
+export const GROWTH_FACTOR = 'growth factor';
 
 interface ExtraTurn {
   side: Side;
@@ -33,6 +45,7 @@ interface ExtraTurn {
 /** What a card on the vanguard circle can be, other than the vanguard. */
 export type Beside = 'arms' | 'attached' | 'mate';
 
+/** Its lists and records are replaced instead of changed, so that copies of a match can share them. */
 export interface CardState {
   uid: number;
   def: string;
@@ -47,13 +60,13 @@ export interface CardState {
   /** A locked card: face down on its circle, and no unit until it is unlocked. `unseen` if it was locked at once. */
   locked?: 'seen' | 'unseen';
   /** Cards stacked beneath this unit (its originalDress), nearest first. */
-  under: number[];
+  under: readonly number[];
   /** In the gauge zone: what kind of gauge it is, and the card it belongs to if it is not simply the player's. */
   gauge?: Gauge;
-  /** Beside the vanguard: what it is there as. */
+  /** Beside the vanguard: what it is there as. Arms are that from when they are played. */
   beside?: Beside;
   /** Named states and counters that last while the card stays where it is. */
-  marks: Record<string, number>;
+  marks: Readonly<Record<string, number>>;
   /** Began the match in the ride deck, and returns there instead of going to the deck. */
   home?: 'ride';
   /** Goes up whenever the card becomes a new object, so that old effects never follow it. */
@@ -81,7 +94,7 @@ export interface Stats {
   grade?: number;
 }
 
-export type Resource = 'counter' | 'soul' | 'energy';
+export type Resource = 'counter' | 'soul' | 'energy' | 'gauge';
 
 /** What is counted during a turn or a fight. Card scripts keep numbers of their own under names that say so. */
 export type Counter =
@@ -91,7 +104,6 @@ export type Counter =
   | 'fusing'
   | 'freeSet'
   | 'freeStride'
-  | 'noCallsFromDrop'
   | 'cannotArm'
   | 'weakTriggers'
   | 'battlePhases'
@@ -101,24 +113,29 @@ export type Counter =
   | 'legion'
   | 'regalis'
   | 'divine'
+  | 'unique'
+  | 'personaRode'
   | 'looked'
   | 'spared'
   | 'struckOn'
   | 'struckBy'
   | 'attached'
+  | 'impacts'
   /** Uses of an ability that is limited. */
   | `once:${string}`
   | `own ${string}`;
 type Counters = Partial<Record<Counter, number>>;
 
-/** What a cost can be reduced in: one of the resources, or cards from hand. */
-export type Saving = Resource | 'discard';
+/** What a cost can be reduced in: one of the resources, cards from hand, or cards that go to the damage zone. */
+export type Saving = Resource | 'discard' | 'damage';
 /** "Reduce the cost of … by …". Applies to the abilities printed on a card. */
 export type Discount = Partial<Record<Saving, number>> & {
-  /** Only for abilities of this kind. */
-  kind?: 'act' | 'auto';
+  /** Only for abilities of this kind, or for playing an order. */
+  kind?: 'act' | 'auto' | 'play';
   /** Only for orders that are played together (Alchemagic). */
   fused?: true;
+  /** Only for the order that is played next, whatever that one costs. */
+  nextOrder?: true;
 };
 
 /** Permissions and restrictions a unit can have. Scripts may only use these. */
@@ -127,15 +144,21 @@ export type Flag =
   | 'powerIsSet' // to a number by an effect, and no shield is added to that (11.11.1.9)
   | 'resist' // cannot be chosen by the opponent's card effects
   | 'immune' // not affected by the opponent's cards at all
+  | 'unaffected' // by any ability or effect but its own
   | 'cannotBeRetired' // by the opponent's card effects
   | 'cannotBeRetiredByYou' // by its own player's card effects; payments still can
   | 'cannotAttack'
   | 'cannotAttackVanguards'
+  | 'attacksOnFirstTurn' // even on the first turn of all
+  | 'canRetry' // has the [Retry] ability (17.15.2)
   | 'safeFromRears' // rear-guards cannot attack it
   | 'cannotBeAttacked'
   | 'attacksFromCenterBack' // from the back row center circle
   | 'attacksFromBack'
   | 'attacksVanguardFromBack' // only one of grade 3 or greater
+  | 'attacksFrontRearsFromBack' // only rear-guards in the front row
+  | 'attacksBackFromBack' // only units in the back row
+  | 'attacksAll'
   | 'attacksAllFront'
   | 'attacksFrontRears' // all of them, when it attacks a rear-guard
   | 'attacksColumn' // battles every unit in the column of its target, which may be in either row
@@ -152,22 +175,29 @@ export type Flag =
   | 'boost'
   | 'cannotBoost'
   | 'cannotBeBoosted'
+  | 'boostsOtherColumns' // a unit in another column as well, in place of any other booster
   | 'intercept'
   | 'interceptsFromBack'
   | 'cannotIntercept'
   | 'cannotMoveToGuard' // from its circle, whatever would put it there
+  | 'guardsTogether' // moves to the guardian circle at the same time as the one of its column that has this, too
   | 'drives' // performs drive checks although it is a rear-guard
   | 'doesNotStand'
+  | 'mayStayRested' // its player decides in every stand phase whether it stands
   | 'notStoodByCards' // stands in the stand phase, but not through any card's ability
   | 'driveCannotDrop'
   | 'sharesTriggers' // gets what triggers give its vanguard as well
+  | 'passesTriggers' // its vanguard gets what triggers give it as well
+  | 'doublesTriggers' // gets twice the [Power] that its player's trigger effects would give it
   | 'drivesToBottom' // what its drive checks reveal goes to the bottom of the deck, not to hand
+  | 'drivesOneOfTwo' // each of its drive checks takes one of the top two cards, and puts the other on the bottom
   | 'cannotBeRidden'
   | 'cannotBeCalled'
   | 'cannotBeCalledToRear' // which leaves the guardian circle
   | 'noNormalCall' // from hand to a rear-guard circle in the main phase
   | 'cannotMove' // to another rear-guard circle
   | 'immovable' // the opponent's card effects cannot put it anywhere but on a rear-guard circle
+  | 'immovableOnce' // the same, but only until they would do so
   | 'gathersPlants' // Plant tokens become its gauges instead of units, and pay for costs from there
   | 'cannotStride' // a G unit that has a condition of its own
   | 'stridesAsThree' // may be discarded as a grade 3 while paying for a stride
@@ -175,26 +205,38 @@ export type Flag =
   | 'anyGradeForG' // may be discarded as any grade from 0 to 3 for the costs of G units
   | 'pastGenerations' // its [Generation Break] abilities are active whatever the G zone has
   | 'refusesSoul' // cannot be put into soul by its vanguard's ability, which "Greedon" does only as a cost
+  | 'refusesDeck' // cannot be put into the deck by its own abilities
+  | 'staysInSoul' // cannot leave the soul by any card's ability, not even for its cost
   | 'cannotBeBound' // other than by its own ability, or for the cost of a [Fantôme Skill] ability
   | 'staysBound' // cannot be chosen or moved while it is in the bind zone
   | 'moonlit' // regarded as a Crimson Moon card by the abilities of Crimson Moon cards
   | 'safeInBind' // cannot be moved from the bind zone by the opponent's card effects
+  | 'keepsBuddySoul' // its Buddy Soul cannot be moved by the opponent's card effects
+  | 'noSoulguard' // cannot get [Soulguard]
   | 'staysInHand' // on its owner's turn, cannot be discarded or chosen from hand
+  | 'noOriginal' // has lost its original abilities, but not those that it gets from elsewhere
+  | 'givesNoPower' // a trigger whose effect no longer increases [Power]
+  | 'noOriginalCont' // has lost its original [CONT] abilities, among them "Twin Drive"
   | 'noCont' // has lost its [CONT] abilities
   | 'noAct' // its [ACT] abilities cannot be used
+  | 'unusable' // none of its abilities can be used, as an Impact order says of itself
   | 'countsAsNormal' // a trigger unit or an order regarded as a normal unit
   | 'countsAsSetOrder' // a unit in the order zone regarded as a set order
   | 'cannotBePlayed'
-  | 'ignoresGrade' // an order that can be played whatever the grade of the vanguard is
+  | 'ignoresGrade' // can be played or called whatever the grade of the vanguard is
   | 'hitsBelowGrade3' // hits whatever the [Power] if the guardians have lower grades than that in all
   | 'bindsWhatItHits' // rear-guards that it hits are bound instead of retired
+  | 'staysWhenHit' // is not retired by an attack that hits it
   | 'hitsBelow15000' // hits whatever the [Power] if the guardians have less [Shield] than that in all
   | 'noAuto' // its [AUTO] abilities do not activate
+  | 'freeAuto' // the costs of its [AUTO] abilities are lost
+  | 'reworded' // another ability of it puts other words in the place of some in its [AUTO] ability
   | 'playableFromPile' // an order that may be played from drop or soul, wherever it says so
   | 'boundAfterPlay' // an order that is bound instead of going to the drop zone after it was played
   | 'bottomAfterPlay' // an order that goes to the bottom of the deck instead of the drop after it was played
   | 'losesRegalis' // is no Regalis Piece any more
   | 'playedOnly' // cannot be put into the order zone by abilities
+  | 'onlyOneInOrderZone' // an order that its player's order zone holds one of at most
   | 'attacksForDiscard' // cannot attack unless its player discards a card from hand
   | 'foundAsUnit' // an order that can be found in the deck where the text asks for a unit card
   | 'countsAsToken' // a unit regarded as a token unit
@@ -203,6 +245,7 @@ export type Flag =
   | 'countsAsItself' // a name of its own for every copy when an ability counts names
   | 'discardedAsOrder' // may be discarded where the text asks for an order
   | 'doubleDiscard' // may count as two cards when discarded for a cost
+  | 'doubleDiscardForVanguard' // the same, but only for the abilities of its player's vanguard
   | 'doubleReveal' // the same when revealed for a cost that asks for grade 3 cards
   | 'revealedAsGrade3' // may be revealed for such a cost
   | 'doubleRetire' // may count as two rear-guards when retired for a cost
@@ -222,6 +265,8 @@ export interface SideRules {
   noOrders: boolean;
   /** Only orders like this may be played. */
   ordersOnly: Filter | null;
+  /** The card whose abilities alone may put set orders into the order zone. Playing them is out of the question, then. */
+  setOrdersBy: string | null;
   /** Sentinels may not be called to the guardian circle from hand. */
   noSentinels: boolean;
   /** Orders with Sentinel may not be played. */
@@ -231,8 +276,10 @@ export interface SideRules {
   noPersonaRide: boolean;
   /** "You can perform [Stride]". */
   strides: boolean;
-  /** What may be ridden, for every limit there is: only cards with this in their name, from some grade on. */
-  rideOnly: { has?: string | string[]; tag?: string; from?: number; zone?: Zone }[];
+  /** What may be ridden, for every limit there is: only cards like this, from some grade on. */
+  rideOnly: (Pick<Filter, 'name' | 'has' | 'tag' | 'race'> & { from?: number; zone?: Zone })[];
+  /** "You cannot normal ride from hand". Effects can still ride such a card. */
+  noRideFromHand: boolean;
   /** Nothing has to be discarded to ride from the ride deck. */
   ridesFree: boolean;
   /** "You cannot [Stride]", whatever says that you can. */
@@ -252,18 +299,28 @@ export interface SideRules {
   moreOrders: number;
   /** An additional order of these kinds. */
   moreOrdersOf: Filter[];
-  /** No order may have the name of one that was played this turn. */
-  noOrderTwice: boolean;
+  /** What is taken off the costs of the player's cards of some kind. */
+  discounts: (Discount & { of: Filter })[];
+  /** No order of this kind may have the name of one that was played this turn. */
+  noOrderTwice: Filter | null;
+  /** Taken off the damage that abilities deal to this player. */
+  lessDamage: number;
   /** Added to the [Power] this player's triggers give. */
   triggerBonus: number;
-  /** Added to the [Power] that such cards give as triggers. */
-  triggerBonusOf: { cards: Filter; by: number }[];
+  /** Added to the [Power] that such cards give as triggers, or only as triggers that this player's drive checks reveal. */
+  triggerBonusOf: { cards: Filter; by: number; drive?: true }[];
   /** What triggers of a kind give instead. */
   triggersGive: Partial<Record<TriggerKind, number>>;
   /** Additional effects of the triggers that this player's drive checks reveal. */
   triggersAlso: (AbilityRef & { uid: number })[];
+  /** What such triggers do instead of all but giving [Power], if the drive check of the vanguard reveals them. */
+  triggersChanged: (AbilityRef & { uid: number; cards: Filter })[];
+  /** What meets a trigger that the other player's drive check reveals, before that does anything. */
+  meetsTriggers: (AbilityRef & { uid: number })[];
   /** "Your trigger effects activate twice." */
   triggersTwice: boolean;
+  /** An over trigger may go to this player's hand where its effect would remove it. */
+  keepsOver: boolean;
   /** No [AUTO] ability of this player's cards activates. */
   silent: boolean;
   /** Abilities behind White Wings and Black Wings work whatever lies in the bind zone. */
@@ -274,15 +331,31 @@ export interface SideRules {
   chargedAsWell: Filter | null;
   /** The other player's Prison does not let this player's cards go. */
   noRelease: boolean;
+  /** What may not be put into the order zone. */
+  noOrderZone: Filter[];
+  /** The order zone is also regarded as memory (17.14.1). */
+  memory: boolean;
+  /** Only cards like this go to memory. Any other goes to the drop zone instead. */
+  memoryOnly: Filter | null;
+  /** This player's vanguard cannot heal with its abilities. */
+  noVanguardHeal: boolean;
   /** Where a second normal order may come from when playing one (Alchemagic), and which ability says so. */
   alchemagic: { from: Fusion; source: Source | null }[];
   maxEnergy: number;
   /** What effects add to `maxEnergy`. */
   moreEnergy: number;
+  /** How many Arcana markers with one name this player's order zone can have. */
+  maxArcana: number;
+  /** Names of Arcana markers that this player cannot put there at all. */
+  noArcana: string[];
   /** A unit that rides over this player's vanguard keeps its trigger effects and what Strategy cards gave it. */
   passesOn: boolean;
   /** Circles that are an Astral Plane as well (17.3). */
   astralPlanes: RearCircle[];
+  /** Circles that this player cannot put unit cards on. */
+  closed: RearCircle[];
+  /** Music that this player may bind when it would go from its circle to the drop zone. */
+  bindsMusic: Filter[];
   /** Units can also move to the other circles of their row. */
   movesSideways: boolean;
   /** Persona rides strengthen the back row as well. */
@@ -292,22 +365,46 @@ export interface SideRules {
   personaDraw: number;
   /** Added to what each [Soul-Charge] puts into soul. */
   moreSoulCharge: number;
-  /** Names of cards whose [ACT] abilities this player cannot use. */
-  noAct: string[];
+  /** This player sees only the top card when looking at the deck, as in every search of it. */
+  seesOnlyTop: boolean;
+  /** Cards whose [ACT] abilities this player cannot use. */
+  noAct: Filter[];
+  /** The same for cards in hand. */
+  noActInHand: Filter[];
   /** Names of cards for whose [AUTO] abilities this player cannot pay. */
   noAutoCost: string[];
   /** Names of cards whose abilities cannot [Stand] this player's rear-guards. */
   noStandBy: string[];
+  /** Names of cards whose abilities cannot heal this player's damage. */
+  noHealBy: string[];
   /** Names of cards this player cannot call from hand to a rear-guard circle. */
   noCall: string[];
+  /** What this player cannot call at all, from wherever. */
+  neverCalled: Filter[];
+  /** What this player cannot call from the drop zone to a rear-guard circle. */
+  noCallFromDrop: Filter[];
+  /** What this player cannot call to a rear-guard circle, from wherever it comes. */
+  noRearCalls: Filter[];
+  /** Names of orders this player cannot play in the main phase of their turn. */
+  notPlayedInMain: string[];
   /** Names of cards this player cannot bind from the drop zone. */
   staysInDrop: string[];
   /** The same from anywhere. */
   noBind: string[];
-  /** Units that this player's vanguard battles as well when it attacks. */
-  alsoBattles: number[];
+  /** The other player's card effects cannot choose cards in this player's bind zone. */
+  bindResists: boolean;
+  /** This player's locked cards cannot be unlocked in the end phase. */
+  staysLocked: boolean;
+  /** Units that this player's vanguard battles as well when it attacks, if it has one of these names. */
+  alsoBattles: { units: number[]; has?: string[] }[];
   /** "Your World becomes …". */
   world: string | null;
+  /** Flags, which say what this player can ride, call, and use of the cards from their nation alone (17.16.3). */
+  raised: CardDef[];
+  /** Names of the cards that are this player's Buddy Monsters (17.16.4). */
+  buddies: string[];
+  /** "You have gauge": cards can be put there, and pay for costs (17.16.5). */
+  hasGauge: boolean;
 }
 
 /** A card from soul, energy, or a unit that goes into soul. */
@@ -352,6 +449,8 @@ export interface Modifier {
   once?: true;
   /** How long it lasts. When "your opponent's next turn" comes depends on whose effect it is and when that began. */
   until: Until;
+  /** The attack that it lasts until the end of, if that has only been ordered. */
+  attacker?: OrderedAttack['attacker'];
   by: Side;
   since: number;
   /** Came from a trigger, which a few cards care about. */
@@ -421,9 +520,15 @@ export type GameEvent =
       by: Cause | null;
       /** The unit that was there before, and the named states of one that is ridden over. */
       previous?: number;
-      previousStates?: string[];
+      previousStates?: readonly string[];
+      /** Everything that was called at that moment, if it was not the only one. */
+      together?: number[];
       /** The unit's own abilities do not react to this. */
       muted?: true;
+      /** Its call cost was paid (17.16.8). */
+      paid?: true;
+      /** The abilities of no card of this player do. */
+      mutedFor?: Side;
     }
   | { type: 'rodeUpon'; uid: number; side: Side; by: number }
   | {
@@ -463,6 +568,8 @@ export type GameEvent =
       together: number[];
       dominated?: true;
     }
+  /** An attack that hit nothing, for whatever reason (10.7.1.7). */
+  | { type: 'missed'; uid: number; side: Side; boosters: number[] }
   | {
       type: 'battleEnded';
       uid: number;
@@ -493,6 +600,8 @@ export type GameEvent =
       circle: Circle | null;
       /** The kind of gauge it has become, or has been until now. */
       gauge?: string;
+      /** What has been its Buddy Soul until now. */
+      buddySoul?: number[];
       /** It has been drawn, which no text calls "put into hand". */
       drawn?: true;
       /** It went to the bottom of the deck, and not to the top. */
@@ -513,6 +622,8 @@ export type GameEvent =
       cards: number[];
       by: Cause | null;
     }
+  /** A card has lost the last card of its Buddy Soul. */
+  | { type: 'emptied'; uid: number; side: Side }
   | { type: 'soulCharged'; uid: number; side: Side; cards: number[]; by: Cause | null }
   | { type: 'energyCharged'; uid: number; side: Side; amount: number; by: Cause | null }
   | { type: 'counterCharged'; uid: number; side: Side; amount: number; by: Cause | null }
@@ -523,7 +634,15 @@ export type GameEvent =
   | { type: 'locked'; uid: number; side: Side; circle: Circle; by: Cause | null }
   | { type: 'unlocked'; uid: number; side: Side; circle: Circle; by: Cause | null }
   | { type: 'chosen'; uid: number; side: Side; by: Cause }
-  | { type: 'personaRode'; uid: number; side: Side; power: number; forAll?: true }
+  /**
+   * An effect has increased or reduced the [Power] of a unit by so much, and not just for as long as something is so.
+   * `by` is null for that of a trigger.
+   */
+  | { type: 'strengthened'; uid: number; side: Side; power: number; by: Cause | null }
+  | { type: 'weakened'; uid: number; side: Side; power: number; by: Cause | null }
+  | { type: 'personaRode'; uid: number; side: Side; power: number }
+  /** A player's first vanguard was turned face up, which begins the match (7.45). */
+  | { type: 'stoodUp'; uid: number; side: Side }
   | { type: 'phase'; uid: number; side: Side; phase: Phase }
   | { type: 'attackStep'; uid: number; side: Side }
   | { type: 'driveStep'; uid: number; side: Side }
@@ -571,10 +690,10 @@ export interface Delayed extends AbilityRef {
   /** The paragraph of the card's text that set it up. */
   text: number | null;
   /** The attack that it waits for the end of, if that has only been ordered. */
-  attacker?: { uid: number; life: number };
+  attacker?: OrderedAttack['attacker'];
 }
 
-export type LossReason = 'damage' | 'deckOut' | 'noVanguard' | 'concede';
+export type LossReason = 'damage' | 'deckOut' | 'noVanguard' | 'effect' | 'concede';
 
 export interface GameState {
   rng: RngState;
@@ -661,6 +780,31 @@ export function addCard(
   return uid;
 }
 
+/** Makes one plain object the same as another. */
+function become<T extends object>(now: T, then: T): void {
+  for (const key of Object.keys(now)) if (!(key in then)) delete now[key as keyof T];
+  Object.assign(now, then);
+}
+/**
+ * Puts everything back to an earlier moment. Whoever is in the middle of something may hold on to cards, players, their
+ * zones, and the battle, so these stay the same objects.
+ */
+export function restoreState(s: GameState, before: GameState): void {
+  const { cards, players, battle, ...rest } = cloneState(before);
+  Object.assign(s, rest);
+  s.cards.length = cards.length;
+  for (const [i, card] of cards.entries()) become(s.cards[i]!, card);
+  for (const side of [0, 1] as const) {
+    const now = s.players[side];
+    for (const zone of LIST_ZONES) {
+      now[zone].splice(0, now[zone].length, ...players[side][zone]);
+      players[side][zone] = now[zone];
+    }
+    become(now, players[side]);
+  }
+  if (s.battle && battle) become(s.battle, battle);
+  else s.battle = battle;
+}
 /** Much faster than `structuredClone` for this shape, which matters to the computer's look-ahead. */
 export function cloneState(s: GameState): GameState {
   const player = (p: PlayerState): PlayerState => {
@@ -677,11 +821,7 @@ export function cloneState(s: GameState): GameState {
   return {
     ...s,
     rng: [...s.rng] as RngState,
-    cards: s.cards.map((c) => ({
-      ...c,
-      under: c.under.length ? c.under.slice() : [],
-      marks: { ...c.marks },
-    })),
+    cards: s.cards.map((c) => ({ ...c })),
     players: [player(s.players[0]), player(s.players[1])],
     battle: s.battle && {
       ...s.battle,

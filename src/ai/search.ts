@@ -8,7 +8,7 @@ import type { Plan } from './plans.ts';
 import { winChance } from './position.ts';
 
 export interface Limits {
-  /** Milliseconds. */
+  /** Milliseconds from the moment when the player is asked. */
   time: number;
   /** Guessed copies of the match, at most. */
   worlds: number;
@@ -71,11 +71,18 @@ function isOpen(a: Candidate, b: Candidate): boolean {
 
 /**
  * Picks the most promising plan. The first one is what the player would usually do. `guess` provides
- * copies of the match in which hidden cards are guessed: the same copy for the same number.
+ * copies of the match in which hidden cards are guessed: the same copy for the same number. The player
+ * was `asked` a while ago, and most of the time can have gone by already where a copy takes long.
  */
-export function search(guess: (n: number) => Match, side: Side, plans: Plan[], limits: Limits): Plan {
+export function search(
+  guess: (n: number) => Match,
+  side: Side,
+  plans: Plan[],
+  limits: Limits,
+  asked: number,
+): Plan {
   const start = performance.now();
-  const deadline = start + limits.time;
+  const deadline = asked + limits.time;
   let field: Candidate[] = plans.map((plan) => ({ ...plan, scores: [], sum: 0 }));
   const first = field[0]!;
   const best = (rounds: number): Candidate => {
@@ -88,7 +95,7 @@ export function search(guess: (n: number) => Match, side: Side, plans: Plan[], l
     // By index, because the field may shrink on the way.
     for (let i = 0; i < field.length; i++) {
       const c = field[i]!;
-      const score = follow(guess(round), side, c, deadline);
+      const score = performance.now() > deadline ? null : follow(guess(round), side, c, deadline);
       if (score === null) {
         // Out of time. Compare only what every remaining plan has been tried in.
         for (const x of field) if (x.scores.length > round) x.sum -= x.scores.pop()!;

@@ -94,7 +94,7 @@ export default defineCards({
         function* (c) {
           const circle = yield* c.chooseCircle('me', 'Which Crimson Moon marker?', markedRears(c, MOON));
           if (circle) c.gain(circle, 'turn');
-          c.rule('me', { noAct: [c.name(c.self)] }, 'turn');
+          c.rule('me', { noAct: [{ name: c.name(c.self) }] }, 'turn');
         },
       ),
     ],

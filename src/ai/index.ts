@@ -51,6 +51,7 @@ function seedFor({ game }: Match, d: Decision): string {
  * this folder only ever looks at those guesses.
  */
 export function think(match: Match, side: Side, style: Style): Answer {
+  const asked = performance.now();
   const d = match.decisionFor(side);
   if (!d) throw new Error('There is nothing to decide.');
   const mind = mindOf(match, side);
@@ -69,7 +70,7 @@ export function think(match: Match, side: Side, style: Style): Answer {
     const worthwhile = others.filter((x) => !mind.isTiredOf(x.answer));
     const best = paysOffLater(world.game, side, usual.answer)
       ? usual
-      : search(guess, side, [usual, ...worthwhile], style);
+      : search(guess, side, [usual, ...worthwhile], style, asked);
     mind.habits = best.habits;
     answer = best.answer;
   }

@@ -1,6 +1,6 @@
 /** Cards that any nation can play. The Energy Generator and the over trigger Olbaria are tested with the rules. */
 import { describe, expect, test } from 'vitest';
-import { G1, G2, G3, scenario } from '../support/scenario.ts';
+import { G0, G1, G2, G3, type SideSetup, scenario } from '../support/scenario.ts';
 
 const defending = { active: 'opp', phase: 'battle' } as const;
 
@@ -55,4 +55,63 @@ test('Shroud in Darkness calls two units whose grades add up to no more than the
   // With one unit or none the card itself goes into soul.
   const alone = scenario({ me: board }).play(SHROUD).pick(G3).to('FL');
   expect([alone.me.at('FL'), alone.me.zone('soul')]).toEqual([G3, [SHROUD]]);
+});
+
+describe('Valnout and the over triggers that are regarded as him', () => {
+  const VALNOUTS = [
+    'D-SS05/001', // Spiritual King of Ignition, Valnout
+    'BCS2425/VGS01', // Ancestral Dragon King of Zenith Colors, Founaherdio
+    'BCS2425/VGS02', // Great Dragon Emperor of Distant Blaze, Gidoradevalt
+    'BCS2425/VGS06', // Wise Dragon Emperor of Valiant Valor, Colleodegras
+    'BSF2025/01A', // Sword Emperor Dragon of Supremacy, Mordigarrah
+    'BSF2025/01B', // Star Quaking Dragon of Maximal Destruction, Vazquais
+    'BSF2025/04', // Beauteous Eternity, Lururatye
+  ];
+  const revealed = (over: string, me: SideSetup) =>
+    scenario({ me: { ...me, deck: [over, G1, G2] }, opp: { V: G3, hand: 0 } })
+      .battle()
+      .attack('V', 'V')
+      .trigger('V');
+  test.each(VALNOUTS)('let a [Stand] rear-guard attack twice (%s)', (over) => {
+    const t = revealed(over, { FL: G2, FR: G2, rested: ['FR'] }).until('battle');
+    t.attack('FL', 'V').yes();
+    expect(t.me.rested('FL')).toBe(false);
+    // There is nothing left that could attack after the second time.
+    expect(t.attack('FL', 'V').until('main').active).toBe('opp');
+  });
+  test.each(VALNOUTS)('call a unit from hand if nobody could be chosen (%s)', (over) => {
+    const t = revealed(over, { FL: G2, rested: ['FL'] });
+    // One card came for the trigger, and another one for this.
+    expect(t.ids(t.expect('cards').from)).toEqual([G1, G2]);
+    t.pick(G2).to('FR');
+    expect(t.me.at('FR')).toBe(G2);
+  });
+});
+
+test.each(['D-PR/316', 'D-PR/579'])('%s gives a second unit [Power] +100 Million', (over) => {
+  const t = scenario({ me: { V: G3, FL: G2, FR: G2, deck: [over] }, opp: { hand: 0 } });
+  t.battle().attack('V', 'V').trigger('V').pick('FL');
+  expect([t.me.power('FL'), t.me.power('FR')]).toEqual([100_010_000, 10_000]);
+});
+
+test('Bellringer Angel protects a unit, for a card if your hand has two or more', () => {
+  const BELLRINGER = 'D-PR/794';
+  const guarded = (...rest: string[]) => {
+    const t = scenario({ ...defending, me: { hand: [BELLRINGER, ...rest] } }).attack('V', 'V');
+    return t.guard(BELLRINGER);
+  };
+  const t = guarded(G1, G2, G3).pick(G1);
+  expect([t.expect('guard').targets[0]!.cannotBeHit, t.me.zone('hand')]).toEqual([true, [G2, G3]]);
+  const last = guarded(G1);
+  expect([last.expect('guard').targets[0]!.cannotBeHit, last.me.zone('hand')]).toEqual([true, [G1]]);
+});
+
+test('The Quintessential Quintuplets draws a card for a grade 1 sister if you went second', () => {
+  const [QUINTUPLETS, ICHIKA] = ['D-PR/291', 'DZ-BT02/EX12'];
+  const ridden = (ride: string, turn: number) =>
+    scenario({ turn, phase: 'ride', me: { V: QUINTUPLETS, ride: [ride], hand: [G0] } })
+      .ride(ride)
+      .until('main')
+      .me.count('hand');
+  expect([ridden(ICHIKA, 2), ridden(ICHIKA, 1), ridden(G1, 2)]).toEqual([1, 0, 0]);
 });

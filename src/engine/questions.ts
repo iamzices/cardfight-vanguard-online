@@ -4,7 +4,7 @@
  * A `Decision` is plain data that travels to the interface, the computer opponent or over the network.
  * Every decision lists exactly what is allowed, so none of those need to know the rules.
  */
-import type { RearCircle, Side, TriggerKind } from './types.ts';
+import type { RearCircle, Side, TriggerKind, Zone } from './types.ts';
 
 /** What picking a card will do to it, from the chooser's point of view. Guides hints and the computer. */
 export type Intent =
@@ -25,7 +25,10 @@ export type Verb =
   | 'Keep'
   | 'Call'
   | 'Ride'
+  | 'Play'
   | 'Scout'
+  | 'Check'
+  | 'Train'
   | 'Reveal'
   | 'Return'
   | 'Arm'
@@ -49,11 +52,16 @@ export type Verb =
   | 'Protect'
   | 'Heal'
   | 'Operate'
+  | 'Activate'
   | 'Alchemagic'
   | 'Soul-Blast'
+  | 'Pay'
+  | 'To gauge'
+  | 'To Buddy Soul'
   | 'To soul'
   | 'To drop'
   | 'To order zone'
+  | 'To memory'
   | 'To damage zone'
   | 'To the top'
   | 'To the bottom';
@@ -79,6 +87,9 @@ export interface Price {
   fromHand?: number;
   rears?: number;
   energy?: number;
+  gauge?: number;
+  /** Cards that go to the damage zone. */
+  damage?: number;
   /** 1 if the card that asks is given up itself, or if it is rested. */
   itself?: number;
   rested?: number;
@@ -86,11 +97,23 @@ export interface Price {
   others?: number;
 }
 
+/** What an option stands for, where that is a card that would be put somewhere, or a [Skill] that is printed on one. */
+export interface Offer {
+  def: string;
+  /** The name of the [Skill], and what it costs, for every way to pay it. */
+  key?: string;
+  prices?: Price[];
+  /** Nothing would come of it now, as far as its text tells. */
+  idle?: true;
+}
+
 export interface MainOptions {
   /** Hand cards that can be called, each to any rear-guard circle. */
   call: number[];
   /** For cards that cannot be called to every circle: where they can. */
   only?: Record<number, RearCircle[]>;
+  /** The units that stay beneath each of these cards if it is called onto them, instead of retiring. */
+  growsFrom?: Record<number, number[]>;
   /** Columns whose units may trade places: `[back, front]`. */
   move: [RearCircle, RearCircle][];
   act: {
@@ -116,7 +139,7 @@ export interface MainOptions {
 export interface AttackOption {
   uid: number;
   targets: number[];
-  /** The unit behind that could boost, if any. */
+  /** The unit that could boost, if any. Where there are several, they are asked about afterwards. */
   booster: number | null;
 }
 
@@ -124,6 +147,8 @@ export interface GuardOptions {
   /** Hand cards that can be put on the guardian circle. */
   hand: number[];
   intercept: number[];
+  /** Units that can only come along with one of those that intercept, by the one that they come with. */
+  company: Record<number, number[]>;
   blitz: number[];
   /** Must call at least this many cards at once. */
   atLeast: number;
@@ -185,6 +210,8 @@ type DecisionBody =
       /** Whose circles. */
       of: Side;
       circles: RearCircle[];
+      /** The units there that stay beneath the card instead of retiring. */
+      growsFrom?: number[];
     }
   | {
       kind: 'option';
@@ -197,10 +224,18 @@ type DecisionBody =
       confirm?: true;
       /** Nothing would come of a yes, unless what is paid is good for something. */
       idle?: true;
+      /** The unit that is on the field afterwards if the answer is yes, and only then. */
+      unit?: number;
       /** What a yes pays, in words, such as "Counter-Blast 1, Discard a card". */
       cost?: string;
       /** The same in numbers, for every way to pay it. If this is no yes/no question, the options are those ways. */
       prices?: Price[];
+      /** The effect grows with what is paid, from one way to the next. */
+      each?: true;
+      /** What each of the options stands for, where its words alone would not tell. */
+      offers?: Offer[];
+      /** The zones that each of the options searches. */
+      searches?: (readonly Zone[])[];
     }
   | {
       kind: 'trigger';

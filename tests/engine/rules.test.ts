@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { cont } from '#engine/abilities.ts';
+import { card } from '../support/card.ts';
 import { G1, G2, scenario } from '../support/scenario.ts';
 
 const CRITICAL = 'D-SD01/011';
@@ -148,6 +150,21 @@ describe('triggers', () => {
   test('front: +10,000 for the whole front row', () => {
     const t = attack([FRONT], { FL: G2, FR: G2, BL: G1 });
     expect([t.me.power('FL'), t.me.power('FR'), t.me.power('BL')]).toEqual([20_000, 20_000, 8000]);
+  });
+
+  test('what one unit gets can reach another one as well (11.10.4.1)', () => {
+    const sharing = card([cont('RC', (c) => c.flag(c.self, 'sharesTriggers'))], { power: 8000 });
+    const passing = card([cont('RC', (c) => c.flag(c.self, 'passesTriggers'))], { power: 9000 });
+    const powers = (top: string, to?: 'V' | 'FL' | 'BR') => {
+      const t = attack([top], { FL: passing, BR: sharing });
+      if (to) t.trigger(to, to);
+      return (['V', 'FL', 'BR'] as const).map((at) => t.me.power(at));
+    };
+    expect(powers(CRITICAL, 'V')).toEqual([23_000, 9000, 18_000]);
+    expect(powers(CRITICAL, 'FL')).toEqual([23_000, 19_000, 8000]);
+    expect(powers(CRITICAL, 'BR')).toEqual([13_000, 9000, 18_000]);
+    // A front trigger gives it to each unit of the front row, so the vanguard gets it twice.
+    expect(powers(FRONT)).toEqual([33_000, 19_000, 18_000]);
   });
 
   test('heal: only with at least as much damage as the opponent', () => {

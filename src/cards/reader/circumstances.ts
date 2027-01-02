@@ -2,9 +2,17 @@
 import type { Ctx } from '#engine/ctx.ts';
 import type { Query } from '#engine/query.ts';
 import { columnOf } from '#engine/types.ts';
-import { byVanguard, fromRear, hasWings, isNewName, sameName, wasStood } from '../scripts/phrases.ts';
-import { both, PARTICIPLES, unitsOf } from './cards.ts';
-import { counting, justNow, placements } from './conditions.ts';
+import {
+  byVanguard,
+  fromRear,
+  hasWings,
+  isNewName,
+  otherName,
+  sameName,
+  wasStood,
+} from '../scripts/phrases.ts';
+import { allOf, both, PARTICIPLES, unitsOf } from './cards.ts';
+import { counting, justNow, lying, placements } from './conditions.ts';
 import { isBy } from './events.ts';
 import { fits } from './past.ts';
 import { define, say } from './phrases.ts';
@@ -18,6 +26,10 @@ const byYou = (c: Query): number =>
   c
     .past('retired', (e) => e.side === c.opp && e.circle !== null && e.by?.side === c.me)
     .findLastIndex((e) => e.uid === (c as Ctx).event?.uid) + 1;
+
+/** Whether there is a card for every one of these names. */
+const eachNamed = (c: Query, cards: number[], names: string[]): boolean =>
+  names.every((has) => cards.some((uid) => c.is(uid, { has })));
 
 define('bywhom', []);
 
@@ -45,7 +57,7 @@ define('test', [
     ),
   ),
   say(
-    'your rear-guard was returned into hand{hows} this turn',
+    'your rear-guard <was|is> returned into hand{hows} this turn',
     ({ hows }) =>
       (c) =>
         c.past(
@@ -100,12 +112,50 @@ define('test', [
       (c) =>
         c.units().every((uid) => c.grade(uid) >= n),
   ),
-  say('all of your units are [rest]', () => (c) => c.units().every((uid) => c.is(uid, { stand: false }))),
   say(
-    'all of your units have different card name',
-    () => (c) => c.distinct(c.units(), 'name') === c.units().length,
+    'all of your {unit} are [rest]',
+    ({ unit }) =>
+      (c, s) =>
+        unitsOf(unit.rank, unit.which, 'me')(c, s).every((uid) => c.is(uid, { stand: false })),
   ),
+  say('all of your {unit} have different card name', ({ unit }) => (c, s) => {
+    const units = unitsOf(unit.rank, unit.which, 'me')(c, s);
+    return c.distinct(units, 'name') === units.length;
+  }),
   say('you have six units', () => (c) => c.units().length >= 6),
+  say('you have five rear-guards', () => (c) => c.rears().length >= 5),
+  say(
+    'you have one or more of each {unit} with {names} in their card name',
+    ({ unit, names }) =>
+      (c, s) =>
+        eachNamed(c, unitsOf(unit.rank, unit.which, 'me')(c, s), names),
+  ),
+  say(
+    'your <front|back> row has one of each {unit} with {names} in their card name',
+    ({ unit, names }, _, said) => {
+      const row = /^your front/i.test(said) ? 'front' : 'back';
+      const which = both(unit.which, () => ({ row }));
+      return (c, s) => eachNamed(c, unitsOf(unit.rank, which, 'me')(c, s), names);
+    },
+  ),
+  say(
+    '<you have |>one of each {unit} with {names} in their card name',
+    ({ unit, names }) =>
+      (c, s) =>
+        eachNamed(c, unitsOf(unit.rank, unit.which, 'me')(c, s), names),
+  ),
+  say(
+    '{place} has {card} with {names}, and {name} each in their card name',
+    ({ place, card, names, name }) =>
+      (c, s) =>
+        eachNamed(c, place.cards(c, s, card(c, s)), [...names, name]),
+  ),
+  say(
+    'the boosting unit has {names} in its card name',
+    ({ names }) =>
+      (c) =>
+        !!c.battle?.boosted.some((uid) => c.is(uid, { has: names })),
+  ),
   say(
     "the boosted unit's [critical] is {n} or more",
     ({ n }) =>
@@ -188,6 +238,20 @@ define('test', [
     () => (c) => c.g.s.mods.some((m) => m.trigger && m.on.includes(c.self)),
   ),
   say(
+    "your other unit's [power] was increased by trigger effects this turn",
+    () => (c) =>
+      c.past('strengthened', (e) => e.by === null && e.side === c.me && e.uid !== c.self).length > 0,
+  ),
+  say(
+    "the [power] of the unit being attacked was increased or decreased by your card's ability this turn",
+    () => (c) =>
+      c.battle?.targets.some((uid) =>
+        (['strengthened', 'weakened'] as const).some(
+          (type) => c.pastOf(uid, type, (e) => e.by?.side === c.me).length > 0,
+        ),
+      ) ?? false,
+  ),
+  say(
     'it is {worlds} instead',
     ({ worlds }) =>
       (c) =>
@@ -238,6 +302,10 @@ define('test', [
         c.triggerIcons(place.cards(c, s, {})) >= n,
   ),
   say(
+    'you have no other units in the same column<| as this unit>',
+    () => (c) => !c.sameColumn(c.self).length,
+  ),
+  say(
     "it is your opponent's first rear-guard retired by your card's ability this turn",
     () => (c) => byYou(c) === 1,
   ),
@@ -268,18 +336,12 @@ define('test', [
     () => (c) => !c.rears({ other: true, where: (uid) => sameName(c, uid, c.self) }).length,
   ),
   say(
-    'you have <a |an |>{names} on your <(vc) or (rc)|(rc) or (vc)>',
-    ({ names }) =>
-      (c) =>
-        c.units({ name: names }).length > 0,
-  ),
-  say(
     'your {unit} is <a |an |>{card}',
     ({ unit, card }) =>
       (c, s) =>
         unit.rank === 'vanguard' && c.vgIs(unit.which(c, s)) && c.vgIs(card(c, s)),
   ),
-  say('it was rode upon by {one}', ({ one }) => (c, s) => {
+  say('it <was|is> rode upon by {one}', ({ one }) => (c, s) => {
     const { event } = c as Ctx;
     return event?.type === 'rodeUpon' && c.is(event.by, one(c, s));
   }),
@@ -322,16 +384,13 @@ define('test', [
     () => (c) => !c.soul().length && !c.damage({ up: true }).length,
   ),
   say(
-    'you put a card from the back row center (rc) into soul',
-    () => (c, s) => s.paidWith(c, ['toSoul']).some((uid) => c.g.lastCircle(uid) === 'BC'),
-  ),
-  say(
     '{place} has {n} or more {card} with {names} in their different card name',
     ({ place, n, card, names }) =>
       (c, s) =>
         c.distinct(place.cards(c, s, both(card, () => ({ has: names }))(c, s)), 'name') >= n,
   ),
   say('this unit is on (rc)', () => (c) => c.onField(c.self) && c.card(c.self).circle !== 'V'),
+  say('this unit is on (vc)', () => (c) => c.card(c.self).circle === 'V'),
   say(
     "your rear-guards were put other than on (rc) by your opponent's card effect this turn",
     () => (c) =>
@@ -362,6 +421,15 @@ define('test', [
         c.rears(both(which, () => ({ other: true }))(c, s)).length + c.drop(which(c, s)).length,
       (many) => many >= n,
     ),
+  ),
+  say(
+    'your (rc) and drop have a total of {n} or more {card} with {names} in their different card name',
+    ({ n, card, names }) =>
+      counting(
+        (c, s, which = both(card, () => ({ has: names }))) =>
+          c.distinct([...c.rears(which(c, s)), ...c.drop(which(c, s))], 'name'),
+        (many) => many >= n,
+      ),
   ),
   say('<an|another> arena <in|from> order zone was <|not >[rest] this battle', (_, __, said) => (c) => {
     const { history } = c.g.s;
@@ -460,13 +528,20 @@ define('test', [
     ] as const
   ).map(([word, rank]) =>
     say(
-      `your ${word} did not [stand] <this battle phase|by a card's ability this battle phase>`,
-      () => (c: Query) =>
-        !c.past(
+      `your ${word} <did not |>[stand] <this battle phase|by a card's ability this battle phase|by a card's ability during the battle phase this turn>`,
+      (_, __, said) => (c: Query) => {
+        const stood = c.past(
           'stood',
           (e, { phase }) => e.side === c.me && phase === 'battle' && (rank === 'units' || e.uid === c.vg),
-        ).length,
+        );
+        return stood.length > 0 !== / did not /i.test(said);
+      },
     ),
+  ),
+  say(
+    'it was the first battle this battle phase',
+    () => (c) =>
+      c.phase === 'battle' && c.past('attacked', (_, { phase }) => phase === 'battle').length === 1,
   ),
   say(
     "your vanguard did not [stand] by a card's ability this turn",
@@ -484,12 +559,7 @@ define('test', [
     "the number of cards in damage zone is <more|greater> than your opponent's",
     () => (c) => c.damageCount > c.oppDamageCount,
   ),
-  say(
-    '{place} has {n} cards',
-    ({ place, n }) =>
-      (c, s) =>
-        place.cards(c, s, {}).length === n,
-  ),
+  say('{place} has {n} {card}', ({ place, n, card }) => lying(place, card, (many) => many === n)),
   say(
     "any player's rear-guard was put on the bottom of the deck or bound this turn",
     () => (c) => c.past('moved', (e) => fromRear(e) && (!!e.bottom || e.to === 'bind')).length > 0,
@@ -505,6 +575,15 @@ define('test', [
         c.past('chosen', (e, then) => e.side === c.me && then.isBy(card(c, s))).length >= n,
   ),
   say('all of your rear-guards have a different card name from this <card|unit>', () => isNewName),
+  say('it has a different card name from all of your {unit}', ({ unit }) =>
+    justNow((c, s) => s.it.some(otherName(c, allOf(unit)(c, s)))),
+  ),
+  say(
+    'all <other |of the |>cards in {place} have different card name from this <card|unit>',
+    ({ place }) =>
+      (c, s) =>
+        place.cards(c, s, { other: true }).every(otherName(c)),
+  ),
   say(
     '{n} or more are imprisoned',
     ({ n }) =>
@@ -527,10 +606,6 @@ define('test', [
   say(
     "your vanguard's grade is greater than your opponent's vanguard<'s grade|>",
     () => (c) => c.vgGrade > c.oppVgGrade,
-  ),
-  say(
-    "your opponent's <front|back> row has a rear-guard",
-    (_, __, said) => (c) => c.oppRears({ row: /front/i.test(said) ? 'front' : 'back' }).length > 0,
   ),
   say(
     "your vanguard was not attacked by a unit with [power] {digits} or greater during your opponent's preceding turn" as '{digits}',

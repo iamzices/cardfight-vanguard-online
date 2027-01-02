@@ -1,4 +1,5 @@
 import type { CardDef } from '#engine';
+import { hasGrade } from '#engine/types.ts';
 import { NumberPlate } from '../cards/NumberPlate.tsx';
 import { kindOf } from '../cards/names.ts';
 import { CriticalIcon } from '../ui/icons.tsx';
@@ -16,13 +17,14 @@ export function CardFacts({ card }: { card: CardDef }) {
   );
 }
 
-/** Grade, kind, race and nation. */
+/** Grade, kind, race, World, and nation. */
 function lineFor(card: CardDef): string {
   return [
-    card.kind !== 'crest' && `Grade ${card.grade}`,
+    hasGrade(card) && `Grade ${card.grade}`,
     kindOf(card),
     card.race,
-    card.nation ? NATION_INFO[card.nation].title : 'Any nation',
+    card.world,
+    card.nation ? NATION_INFO[card.nation].title : !card.token && 'Any nation',
     card.secondNation && NATION_INFO[card.secondNation].title,
   ]
     .filter(Boolean)

@@ -13,27 +13,31 @@ import {
 import type { Beat, MoveReason, Spot } from './beats.ts';
 import { besideVanguard, changeHands, legionOf, mateOf, unitsBeside } from './beside.ts';
 import {
+  type Active,
   type Board,
   baseValues,
   type Cont,
   computeBoard,
   emptyBoard,
+  isSettled,
   type Reroute,
   type Successor,
   type Values,
 } from './board.ts';
 import { Ctx } from './ctx.ts';
 import { type Filter, matchesFilter } from './filter.ts';
+import { type Attempt, midway } from './midway.ts';
+import { clearMusic, musicOn } from './music.ts';
 import { nextInt } from './rng.ts';
 import {
   type AbilityRef,
   addCard,
   type Battle,
   type Beside,
+  BUDDY_SOUL,
   type CardState,
   type Cause,
   type Counter,
-  circleOf,
   type Delayed,
   type EventOf,
   type EventType,
@@ -41,12 +45,17 @@ import {
   type GameEvent,
   type GameState,
   type Gauge,
+  GROWTH_FACTOR,
+  LINK_ATTACK,
   type LossReason,
   type Modifier,
+  type OrderedAttack,
   type Past,
   type Placement,
+  restoreState,
   type SideRules,
 } from './state.ts';
+import { hasParting, mayStay, partingOf, staysFor } from './staying.ts';
 import {
   behind,
   type CardDef,
@@ -54,8 +63,9 @@ import {
   CIRCLES,
   type Circle,
   columnOf,
+  isAllowedBy,
   isDeity,
-  isFront,
+  isMusic,
   type ListZone,
   other,
   type Phase,
@@ -88,7 +98,7 @@ interface Index {
   /** How many cards there were when it was made. */
   size: number;
   /** Continuous abilities, with the cards they are printed on. */
-  conts: { uid: number; ability: ContAbility }[];
+  conts: Active[];
   /** Cards with automatic abilities that watch for things happening elsewhere, by event. */
   watch: Partial<Record<EventType, number[]>>;
 }
@@ -125,6 +135,9 @@ export interface Then {
 }
 export type PastTest<T extends EventType> = (e: EventOf<T>, then: Then) => boolean;
 
+/** How often continuous abilities are applied at most, in case two of them undo each other again and again. */
+const MAX_ROUNDS = 8;
+
 export class Game {
   readonly s: GameState;
   readonly db: CardDb;
@@ -144,6 +157,12 @@ export class Game {
   private held: GameEvent[] | null = null;
   private current: Board | null = null;
   private computing: Board | null = null;
+  /** The kinds of events that continuous abilities have asked about. No other event can change the computed values. */
+  private readonly asked = new Set<EventType>();
+  /** The effect or the payment that is being carried out, which can be broken off to ask something. */
+  attempt: Attempt | null = null;
+  /** Above 0 while nobody is told what happens, because they have seen it before. */
+  unseen = 0;
   /**
    * Printed abilities that act by themselves, found once instead of searching both decks on every change.
    * Which card has which only changes when a deck is shuffled.
@@ -176,13 +195,18 @@ export class Game {
   vanguard(side: Side): number {
     return this.s.players[side].circles.V!;
   }
+  /** Whether a card on a circle is a unit. A locked card is none (7.30.5), and neither is Music (17.4.3). */
+  isUnit(uid: number): boolean {
+    return !this.card(uid).locked && !isMusic(this.def(uid));
+  }
   unitAt(side: Side, circle: Circle): number | null {
-    return this.isLocked(side, circle) ? null : this.s.players[side].circles[circle];
+    const uid = this.s.players[side].circles[circle];
+    return uid !== null && this.isUnit(uid) ? uid : null;
   }
   unitsOf(side: Side): number[] {
     const { circles } = this.s.players[side];
     const out: number[] = [];
-    for (const c of CIRCLES) if (circles[c] !== null && !this.isLocked(side, c)) out.push(circles[c]!);
+    for (const c of CIRCLES) if (circles[c] !== null && this.isUnit(circles[c])) out.push(circles[c]);
     return out;
   }
   /** Every unit of a side: also those beside the vanguard, for what is so for all of them (6.4, 6.9). */
@@ -192,7 +216,7 @@ export class Game {
   rearsOf(side: Side): number[] {
     const { circles } = this.s.players[side];
     const out: number[] = [];
-    for (const c of REAR_CIRCLES) if (circles[c] !== null && !this.isLocked(side, c)) out.push(circles[c]!);
+    for (const c of REAR_CIRCLES) if (circles[c] !== null && this.isUnit(circles[c])) out.push(circles[c]);
     return out;
   }
   /** Whether a locked card is on a circle. It is no unit, and nothing can be called or moved there (6.2.3.1.1). */
@@ -202,13 +226,28 @@ export class Game {
   }
   /** Whether a unit can be called or moved to a circle, whoever is there now. */
   mayStandOn(uid: number, side: Side, circle: RearCircle): boolean {
-    const { astralPlanes } = this.rules(side);
-    if (isDeity(this.def(uid)) !== astralPlanes.includes(circle)) return false;
+    const { astralPlanes, closed } = this.rules(side);
+    if (closed.includes(circle) || isDeity(this.def(uid)) !== astralPlanes.includes(circle)) return false;
     return !this.isLocked(side, circle) && (this.values(uid).onlyOn?.includes(circle) ?? true);
+  }
+  /** Whether its player can call a card at all, to a rear-guard circle as well as to the guardian circle. */
+  mayCall(uid: number): boolean {
+    const { neverCalled } = this.rules(this.card(uid).side);
+    return (
+      this.isAllowed(uid) &&
+      !this.has(uid, 'cannotBeCalled') &&
+      !neverCalled.some((kind) => this.matches(uid, kind))
+    );
+  }
+  /** Whether the player whose card it is may call it to a rear-guard circle at all. */
+  mayCallToRear(uid: number): boolean {
+    const { noRearCalls } = this.rules(this.card(uid).owner);
+    return !noRearCalls.some((filter) => this.matches(uid, filter));
   }
   /** The circles that a card can be called to from its owner's hand. */
   callableTo(uid: number): RearCircle[] {
-    if (this.has(uid, 'noNormalCall') || this.has(uid, 'cannotBeCalledToRear')) return [];
+    const isBarred = this.has(uid, 'noNormalCall') || this.has(uid, 'cannotBeCalledToRear');
+    if (isBarred || !this.mayCall(uid) || !this.mayCallToRear(uid)) return [];
     const { side } = this.card(uid);
     const { calledOnlyOn = REAR_CIRCLES } = this.values(uid);
     return REAR_CIRCLES.filter((c) => this.mayStandOn(uid, side, c) && calledOnlyOn.includes(c));
@@ -233,9 +272,13 @@ export class Game {
       (u) => u !== uid && columnOf(this.card(u).circle!) === columnOf(circle),
     );
   }
+  /** A card, or while it is leaving the field what it was there (11.9.6.1.2). */
+  asItLeft(uid: number): CardState {
+    return this.parting.get(uid)?.card ?? this.card(uid);
+  }
   /** The circle a unit is on. One that has left the field this turn keeps the one that it was on last (11.13.1). */
   lastCircle(uid: number): Circle | null {
-    const { circle } = this.parting.get(uid)?.card ?? this.card(uid);
+    const { circle } = this.asItLeft(uid);
     return circle ?? this.past('moved', (e) => e.uid === uid && e.circle !== null).at(-1)?.circle ?? null;
   }
   matches(uid: number, filter: Filter, self = 0): boolean {
@@ -252,30 +295,23 @@ export class Game {
     if (this.current) return this.current;
     // A continuous ability asking about values sees what has been worked out so far.
     if (this.computing) return this.computing;
-    const first = emptyBoard();
-    this.computing = first;
-    this.fill(first);
-    if (first.active > 1) {
-      // An ability may depend on one that comes after it (11.11.3), so all are applied once more, this time reading
-      // finished values. A chain of three in the wrong order would need another round; the card pool has none.
-      const second = emptyBoard();
-      this.fill(second);
-      this.computing = null;
-      this.current = second;
-      return second;
+    this.asked.clear();
+    const abilities = this.continuous();
+    let board = emptyBoard();
+    this.computing = board;
+    computeBoard(this, board, abilities);
+    // An ability may depend on one that comes after it (11.11.3). So all are applied again, this time reading the
+    // finished values, until that changes nothing any more.
+    for (let round = 2; round <= MAX_ROUNDS; round++) {
+      const last = board;
+      board = emptyBoard();
+      computeBoard(this, board, abilities);
+      this.computing = board;
+      if (isSettled(last, board)) break;
     }
     this.computing = null;
-    this.current = first;
-    return first;
-  }
-  private fill(board: Board): void {
-    // Persona ride strengthens the front row for the whole turn, including units called later (7.15.1.4.2).
-    for (const side of [0, 1] as const)
-      for (const ride of this.past('personaRode', (e) => e.side === side))
-        for (const uid of this.allUnitsOf(side))
-          if (ride.forAll || isFront(circleOf(this.card(uid))!))
-            this.valuesIn(board, uid).power += ride.power;
-    computeBoard(this, board);
+    this.current = board;
+    return board;
   }
   valuesIn(board: Board, uid: number): Values {
     let v = board.values.get(uid);
@@ -297,6 +333,10 @@ export class Game {
   }
   rules(side: Side): SideRules {
     return this.board().rules[side];
+  }
+  /** Whether a player is in a named state; see `Ctx.enterState`. */
+  isInState(side: Side, name: string): boolean {
+    return this.s.mods.some((m) => m.state === name && m.side === side);
   }
   /** None of these numbers stops at zero (11.11.1.7); drive and critical of 0 or less simply do nothing. */
   power(uid: number): number {
@@ -336,9 +376,9 @@ export class Game {
     from.splice(at, 0, uid);
     return result;
   }
-  /** What a card in hand would be worth on the guardian circle right now. */
-  shieldIfGuarding(uid: number): number {
-    return this.pretendIn(uid, 'gc', () => this.shield(uid));
+  /** Reads something as if a card in hand already lay on the guardian circle, where an order is a unit (17.16.13). */
+  asIfGuarding<T>(uid: number, read: () => T): T {
+    return this.pretendIn(uid, 'gc', read);
   }
   /** Reads something as if an order was being played already, and no longer where it comes from (11.8.2). */
   asIfPlayed<T>(uid: number, read: () => T): T {
@@ -356,6 +396,37 @@ export class Game {
   has(uid: number, flag: Flag): boolean {
     return this.values(uid).flags.has(flag);
   }
+  /** Whether an ability can make a unit [Stand]. Nothing limits what the rules of the game do. */
+  mayStand(uid: number, by: Cause | null): boolean {
+    if (!by) return true;
+    const name = this.ability(by)?.options.name;
+    return !this.has(uid, 'notStoodByCards') && !(name && this.values(uid).notStoodBy.includes(name));
+  }
+  /** Whether an ability of this card and player has any effect on another card (12.5.1). */
+  isOpenTo(uid: number, source: number, side: Side): boolean {
+    if (uid === source) return true;
+    const { flags, unaffectedBy } = this.values(uid);
+    if (flags.has('unaffected')) return false;
+    // An ability that belongs to a player has no card.
+    if (source && unaffectedBy.length && this.matches(source, { name: [...unaffectedBy] })) return false;
+    return this.card(uid).side === side || !flags.has('immune');
+  }
+  /** Whether a card's player can ride it, call it, and use its abilities, which a Flag may limit (17.16.3). */
+  isAllowed(uid: number): boolean {
+    const { raised } = this.rules(this.card(uid).side);
+    // An ability that belongs to a player has no card.
+    return !raised.length || uid === 0 || raised.every((flag) => isAllowedBy(flag, this.def(uid)));
+  }
+  /** Whether a player's order zone can take a card in, of some of which it holds only one. */
+  hasRoomFor(uid: number, side: Side): boolean {
+    const isAnother = (u: number): boolean => u !== uid && this.def(u).name === this.def(uid).name;
+    return !this.has(uid, 'onlyOneInOrderZone') || !this.s.players[side].order.some(isAnother);
+  }
+  /** Whether the other player's card effects cannot choose a card where it is now. */
+  resists(uid: number): boolean {
+    const { zone, side } = this.card(uid);
+    return zone === 'bind' ? this.rules(side).bindResists : zone === 'circle' && this.has(uid, 'resist');
+  }
   clan(uid: number): string | undefined {
     return this.values(uid).clan ?? this.def(uid).clan;
   }
@@ -372,6 +443,7 @@ export class Game {
 
   /** What has happened this turn, oldest first; see `Query.past`. */
   past<T extends EventType>(type: T, test?: PastTest<T>, self = 0): EventOf<T>[] {
+    if (this.computing) this.asked.add(type);
     const fits = ({ event, phase, life, def, aliases }: Past): boolean => {
       if (event.type !== type) return false;
       if (!test) return true;
@@ -425,7 +497,8 @@ export class Game {
   /** Every ability a card has right now, printed or granted. */
   *abilitiesOf(uid: number): Generator<{ ref: AbilityRef; ability: Ability }> {
     const { def, zone } = this.card(uid);
-    for (const ability of this.db.script(def).abilities) yield { ref: { def, key: ability.key }, ability };
+    if (!this.has(uid, 'noOriginal'))
+      for (const ability of this.db.script(def).abilities) yield { ref: { def, key: ability.key }, ability };
     if (zone !== 'circle' && zone !== 'gc' && zone !== 'beside') return;
     for (const ref of [...this.values(uid).granted, ...this.attachedTo(uid)]) {
       const ability = this.ability(ref);
@@ -449,7 +522,7 @@ export class Game {
     const index: Index = { size: cards.length, conts: [], watch: {} };
     for (let uid = 1; uid < cards.length; uid++) {
       const { conts, watch } = digest(this.db.script(cards[uid]!.def));
-      for (const ability of conts) index.conts.push({ uid, ability });
+      for (const ability of conts) index.conts.push({ ability, uid, isPrinted: true });
       for (const type of Object.keys(watch) as EventType[]) {
         index.watch[type] ??= [];
         index.watch[type].push(uid);
@@ -465,27 +538,25 @@ export class Game {
     this.touch();
   }
 
-  /** Continuous abilities that are active right now, or that a player has. */
-  continuous(): { uid: number; ability: ContAbility; player?: Side }[] {
+  /** The continuous abilities of every card that is where they are active, and those that a player has. */
+  private continuous(): Active[] {
     const { cards, mods } = this.s;
-    const active: { uid: number; ability: ContAbility; player?: Side }[] = this.printed().conts.filter(
-      ({ uid, ability }) => {
-        const card = cards[uid]!;
-        return card.owner === card.side && isActiveIn(card, ability.where);
-      },
-    );
+    const active = this.printed().conts.filter(({ uid, ability }) => {
+      const card = cards[uid]!;
+      return card.owner === card.side && isActiveIn(card, ability.where);
+    });
     for (const mod of mods)
       for (const ref of mod.grant ?? []) {
         const ability = this.ability(ref);
         if (ability?.kind !== 'cont') continue;
-        if (mod.side !== undefined) active.push({ uid: mod.source ?? 0, ability, player: mod.side });
-        for (const uid of mod.on) if (isActiveIn(cards[uid]!, ability.where)) active.push({ uid, ability });
+        if (mod.side !== undefined) active.push({ ability, uid: mod.source ?? 0, player: mod.side });
+        for (const uid of mod.on) if (isActiveIn(cards[uid]!, ability.where)) active.push({ ability, uid });
       }
     for (const { circles } of this.s.players)
       for (const ref of circles.V === null ? [] : this.attachedTo(circles.V)) {
         const ability = this.ability(ref);
         if (ability?.kind === 'cont' && isActiveIn(cards[circles.V!]!, ability.where))
-          active.push({ uid: circles.V!, ability });
+          active.push({ ability, uid: circles.V! });
       }
     return active;
   }
@@ -499,8 +570,7 @@ export class Game {
     const { life, def } = this.card(event.uid);
     const past: Past = { event, phase: this.s.phase, life, def };
     this.s.history.push(past);
-    // Any value may depend on what has happened this turn.
-    this.touch();
+    if (this.asked.has(event.type)) this.touch();
     const [, ...aliases] = def ? this.names(event.uid) : [];
     if (aliases.length) past.aliases = aliases;
     this.standBy(event, done);
@@ -511,7 +581,7 @@ export class Game {
    */
   standBy(event: GameEvent, done?: Map<string, number>): boolean {
     // An attacker that has left and come back is a new unit, which has not attacked.
-    const replaced = event.type === 'battleEnded' && !this.tookPart(event.uid);
+    const replaced = ['missed', 'battleEnded'].includes(event.type) && !this.tookPart(event.uid);
     const eventLife = this.card(event.uid).life;
     const now = new Map<string, number>();
     const waiting = this.s.pending.length;
@@ -528,6 +598,7 @@ export class Game {
           life = seen.life;
         }
         if (this.rules(card.side).silent || this.has(uid, 'noAuto')) return;
+        if (event.type === 'placed' && event.mutedFor === card.side) return;
       } else if (this.rules(player).nullified) return;
       // For a card that just left the field, the controller is its owner again.
       const side = player ?? card.side;
@@ -542,18 +613,21 @@ export class Game {
       }
       this.s.pending.push({ ...ref, id: ++this.s.serial, uid, life, side, event, eventLife });
     };
+    const considerPrinted = (uid: number, def: string, abilities: AutoAbility[] = []): void => {
+      if (abilities.length && !this.has(uid, 'noOriginal'))
+        for (const a of abilities) consider(uid, { def, key: a.key }, a);
+    };
     const { cards } = this.s;
     if (event.type === 'guarded' && event.muted) return false;
     // An attack is that of both vanguards of a legion. The other events are about a single card.
-    const attack = event.type === 'attacked' || event.type === 'hit' || event.type === 'battleEnded';
+    const attack = ['attacked', 'hit', 'missed', 'battleEnded'].includes(event.type);
     const subjects = attack ? legionOf(this, event.uid) : [event.uid];
     if (event.uid > 0 && !replaced && !(event.type === 'placed' && event.muted))
       for (const uid of subjects) {
         const { def, owner, side } = cards[uid]!;
         // The abilities of an imprisoned card are not active (17.5.2.1).
         if (owner !== side) continue;
-        for (const a of digest(this.db.script(def)).own[event.type] ?? [])
-          consider(uid, { def, key: a.key }, a);
+        considerPrinted(uid, def, digest(this.db.script(def)).own[event.type]);
       }
     for (const uid of this.printed().watch[event.type] ?? []) {
       const card = cards[uid]!;
@@ -562,10 +636,9 @@ export class Game {
         (card.zone === 'deck' || card.zone === 'removed' || card.owner !== card.side)
       )
         continue;
-      for (const a of digest(this.db.script(card.def)).watch[event.type] ?? [])
-        consider(uid, { def: card.def, key: a.key }, a);
+      considerPrinted(uid, card.def, digest(this.db.script(card.def)).watch[event.type]);
     }
-    const holding = (uid: number, granted: AbilityRef[]): void => {
+    const holding = (uid: number, granted: readonly AbilityRef[]): void => {
       for (const ref of granted) {
         const a = this.ability(ref);
         if (a?.kind !== 'auto' || !a.when.on.includes(event.type)) continue;
@@ -585,6 +658,16 @@ export class Game {
       }
     }
     return this.s.pending.length > waiting;
+  }
+
+  /** Puts the printed [AUTO] abilities of a card on stand-by, as if what they wait for had happened (7.15.1.3). */
+  activateAutos(uid: number): void {
+    const { def, side, life } = this.card(uid);
+    if (this.rules(side).silent || this.has(uid, 'noAuto')) return;
+    const event: GameEvent = { type: 'custom', name: 'activated', uid, side };
+    for (const { kind, key } of this.db.script(def).abilities)
+      if (kind === 'auto')
+        this.s.pending.push({ def, key, id: ++this.s.serial, uid, life, side, event, eventLife: life });
   }
 
   // ── The course of the match ──────────────────────────────────────────────────────────────────
@@ -625,13 +708,37 @@ export class Game {
 
   // ── Temporary effects ────────────────────────────────────────────────────────────────────────
 
-  modify(effect: Omit<Modifier, 'id' | 'until' | 'by' | 'since'>, until: Until, by: Side): void {
-    // "Until end of that battle" means nothing without a battle (11.3.1.2.1).
-    if (until === 'battle' && !this.s.battle) return;
-    this.s.mods = [...this.s.mods, { ...effect, id: ++this.s.serial, until, by, since: this.s.turn }];
+  /** Adds an effect that lasts for a while. `cause` is the ability that it comes from, if that is not a trigger's. */
+  modify(
+    effect: Omit<Modifier, 'id' | 'until' | 'attacker' | 'by' | 'since'>,
+    until: Until,
+    by: Side,
+    cause: Cause | null = null,
+  ): void {
+    // "Until end of that battle" means nothing without a battle (11.3.1.2.1), be it one that is yet to come.
+    if (until === 'battle' && !this.s.battle && !this.s.ordered.length) return;
+    const { on, give, original, set } = effect;
+    // A [Power] that is replaced by a higher one has been increased as well, and by a lower one reduced (1.3.6).
+    const isReplaced = original?.power !== undefined || set?.power !== undefined;
+    const before = new Map(isReplaced ? on.map((uid) => [uid, this.power(uid)]) : []);
+    const attacker = until === 'battle' ? this.orderedAttacker(on) : undefined;
+    this.s.mods = [
+      ...this.s.mods,
+      { ...effect, id: ++this.s.serial, until, ...(attacker && { attacker }), by, since: this.s.turn },
+    ];
     this.touch();
-    if (effect.give && effect.on.length) this.beat({ t: 'boon', uids: effect.on, stats: effect.give });
-    if (effect.flags?.includes('cannotBeHit') && effect.on.length) this.beat({ t: 'safe', uids: effect.on });
+    if (give && on.length) this.beat({ t: 'boon', uids: on, stats: give });
+    if (effect.flags?.includes('cannotBeHit') && on.length) this.beat({ t: 'safe', uids: on });
+    for (const uid of on) {
+      const power = isReplaced ? this.power(uid) - before.get(uid)! : (give?.power ?? 0);
+      if (power === 0) continue;
+      const type = power > 0 ? 'strengthened' : 'weakened';
+      this.emit({ type, uid, side: this.card(uid).side, power: Math.abs(power), by: cause });
+    }
+  }
+  /** The one of these units whose attack has been ordered: "that battle" is the one that it begins. */
+  orderedAttacker(uids: number[]): OrderedAttack['attacker'] | undefined {
+    return this.s.ordered.find(({ attacker }) => uids.includes(attacker.uid))?.attacker;
   }
   expire(gone: (mod: Modifier) => boolean): void {
     this.s.mods = this.s.mods.filter((m) => !gone(m));
@@ -657,9 +764,9 @@ export class Game {
     this.touch();
   }
   setMark(uid: number, name: string, value: number): void {
-    const { marks } = this.card(uid);
-    if (value) marks[name] = value;
-    else delete marks[name];
+    const card = this.card(uid);
+    const { [name]: _, ...others } = card.marks;
+    card.marks = value ? { ...others, [name]: value } : others;
     this.touch();
   }
 
@@ -670,7 +777,31 @@ export class Game {
     return { zone, side, circle };
   }
   beat(beat: Beat): void {
-    for (const listener of this.listeners) listener(beat);
+    if (!this.unseen) for (const listener of this.listeners) listener(beat);
+  }
+  /** Goes back to an earlier moment in the middle of an effect. */
+  putBack(before: GameState): void {
+    restoreState(this.s, before);
+    this.parting.clear();
+    this.held = null;
+    this.reindex();
+  }
+  /**
+   * Those of these cards that an effect takes along. Some units stay, for a price that is asked for right away, and some
+   * orders do something first.
+   */
+  private leavers(uids: number[], to: ListZone, by: Cause | null, gauge?: Gauge): number[] {
+    const moves = to !== 'gc' && to !== 'play' && gauge?.name !== BUDDY_SOUL;
+    if (!by || !moves) return uids;
+    if (to === 'drop' && !by.cost)
+      for (const uid of uids) if (hasParting(this, uid)) midway(this, () => partingOf(this, uid));
+    const leaving = { retired: to === 'drop', paid: !!by.cost };
+    const lives = uids.map((uid) => this.card(uid).life);
+    const gone = uids.filter(
+      (uid) => !(mayStay(this, uid, leaving) && midway(this, () => staysFor(this, uid, leaving))),
+    );
+    // Whoever was given up for another has left already.
+    return gone.filter((uid) => this.card(uid).life === lives[uids.indexOf(uid)]);
   }
 
   /** Takes a card out of wherever it is, leaving it in no zone. */
@@ -695,9 +826,71 @@ export class Game {
     const speaks = this.db.script(this.card(uid).def).abilities.some(({ kind }) => kind === 'cont');
     return speaks ? this.values(uid) : { reroutes: [] };
   }
+  /** The zone that a card goes to when it would be called to a rear-guard circle, if something says so. */
+  calledInto(uid: number, by: Cause | null): ListZone | null {
+    for (const ask of this.elsewhere(uid).reroutes) {
+      const to = ask('circle', by)?.to;
+      if (to) return to;
+    }
+    return null;
+  }
+  /** Whether a card can be put into a player's order zone. */
+  private fitsOrderZone(uid: number, side: Side): boolean {
+    return !this.rules(side).noOrderZone.some((kind) => this.matches(uid, kind));
+  }
+  /** Where a card ends up that would go to a zone of a player. */
+  private zoneFor(uid: number, to: ListZone, side: Side): ListZone {
+    // A G unit goes nowhere but back to its zone (4.4.2).
+    if (this.def(uid).stride) return 'gzone';
+    if (to === 'deck' && this.card(uid).home === 'ride') return 'ride';
+    if (to !== 'order') return to;
+    const { memory, memoryOnly } = this.rules(side);
+    return memory && memoryOnly && !this.matches(uid, memoryOnly) ? 'drop' : to;
+  }
   /** The gauges of a card. */
   gaugesOf(uid: number): number[] {
     return this.s.players[this.card(uid).side].gauge.filter((u) => this.card(u).gauge?.of === uid);
+  }
+  private isBuddySoul(uid: number): boolean {
+    return this.card(uid).gauge?.name === BUDDY_SOUL;
+  }
+  /** The cards whose Buddy Soul these are. */
+  private hostsOf(uids: number[]): number[] {
+    const souls = uids.filter((u) => this.isBuddySoul(u));
+    return [...new Set(souls.flatMap((u) => this.card(u).gauge?.of ?? []))];
+  }
+  /** Announces which of these cards have no Buddy Soul any more, apart from those that have left themselves. */
+  private tellEmptied(hosts: number[]): void {
+    for (const uid of hosts) {
+      const { side, zone } = this.card(uid);
+      const isThere = zone === 'circle' || zone === 'gc' || zone === 'order';
+      if (isThere && !this.gaugesOf(uid).some((u) => this.isBuddySoul(u)))
+        this.emit({ type: 'emptied', uid, side });
+    }
+  }
+  /** What a unit in the Explosive Growth state stands on. It goes wherever the unit goes (17.15.6.4). */
+  growthFactorOf(uid: number): number | undefined {
+    return this.gaugesOf(uid).find((u) => this.card(u).gauge?.name === GROWTH_FACTOR);
+  }
+  /** Whether a unit becomes the growth factor of this card, if it is called onto it. */
+  growsFrom(uid: number, unit: number): boolean {
+    return this.values(uid).growsFrom.some((f) => this.matches(unit, f, uid));
+  }
+  /** A vanguard's personas belong to whoever is the vanguard after it (17.19.2.4). */
+  private passPersonas(from: number, to: number): void {
+    for (const card of this.gaugesOf(from).map((u) => this.card(u)))
+      if (this.db.def(card.def).kind === 'gauge') card.gauge = { ...card.gauge!, of: to };
+  }
+  /** Whether the opponent's card effects leave a card where it is: a unit, or the Buddy Soul of one. What does so only once is used up by that. */
+  private staysPut(uid: number): boolean {
+    if (this.card(uid).zone !== 'circle')
+      return this.hostsOf([uid]).some((host) => this.has(host, 'keepsBuddySoul'));
+    if (this.has(uid, 'immovable')) return true;
+    const once = this.s.mods.find((m) => m.on.includes(uid) && m.flags?.includes('immovableOnce'));
+    if (!once) return false;
+    this.s.mods = this.s.mods.map((m) => (m === once ? { ...m, on: m.on.filter((u) => u !== uid) } : m));
+    this.touch();
+    return true;
   }
 
   /**
@@ -721,20 +914,21 @@ export class Game {
       successors?: Map<number, Successor>;
       /** What kind of gauge the cards become. */
       gauge?: Gauge;
-      /** What the cards are beside the vanguard. */
+      /** What the cards are beside the vanguard, or will be. */
       beside?: Beside;
       /** What a vanguard was on its circle, which it has just left. */
       was?: Values;
       /** They are [Soul-Charge]d. */
       charged?: boolean;
+      /** Its growth factor stays on the circle, in this position, as the unit that it was (17.15.6.7). */
+      leaves?: { rest: boolean };
     } = {},
   ): void {
     const { at = 'top', up = true, by = null, why = null } = options;
-    // The opponent's card effects leave such a unit where it is.
-    if (by && !by.cost)
-      uids = uids.filter(
-        (u) => this.card(u).side === by.side || this.card(u).zone !== 'circle' || !this.has(u, 'immovable'),
-      );
+    if (by && !by.cost) uids = uids.filter((u) => this.card(u).side === by.side || !this.staysPut(u));
+    uids = this.leavers(uids, to, by, options.gauge);
+    if (to === 'order') uids = uids.filter((u) => this.fitsOrderZone(u, options.side ?? this.card(u).owner));
+    const hosts = this.hostsOf(uids);
     const moved: { uid: number; from: Spot; to: Spot }[] = [];
     const events: Omit<Extract<GameEvent, { type: 'moved' }>, 'type' | 'by' | 'together'>[] = [];
     const retired: { uid: number; side: Side; circle: Circle | null }[] = [];
@@ -752,17 +946,23 @@ export class Game {
         ReturnType<Reroute>
       >((found, ask) => found ?? ask(to, by, options.successors?.get(uid)), null);
       const wanted = change?.to ?? to;
-      // A G unit goes nowhere but back to its zone (4.4.2).
-      const target = stride ? 'gzone' : wanted === 'deck' && card.home === 'ride' ? 'ride' : wanted;
+      const whose = options.side ?? card.owner;
+      const target = this.zoneFor(uid, wanted, whose);
       const vanished = vanishes(this.def(uid), target);
       const zone: ListZone = vanished ? 'removed' : target;
-      const side = vanished ? card.owner : (options.side ?? card.owner);
+      const side = vanished || target !== wanted ? card.owner : whose;
       const stack = card.under;
       const gauge = zone === 'gauge' ? options.gauge : undefined;
       const kind = gauge?.name ?? card.gauge?.name;
-      const kept = staysOnField ? [] : this.gaugesOf(uid);
-      // From the field to the drop zone is retiring, and from hand to it discarding, whatever a text calls it.
-      const isRetired = target === 'drop' && onField;
+      const [heart] = card.circle === 'V' ? this.s.players[card.side].heart : [];
+      if (heart !== undefined) this.passPersonas(uid, heart);
+      const gauges = this.gaugesOf(uid);
+      const kept = staysOnField ? [] : gauges;
+      const buddySoul = gauges.filter((u) => this.isBuddySoul(u));
+      const factor = this.growthFactorOf(uid);
+      // A unit that goes from the field to the drop zone is retired, and a card from hand discarded, whatever a text
+      // calls it (7.18.2).
+      const isRetired = target === 'drop' && onField && this.isUnit(uid);
       if (isRetired) retired.push({ uid, side: card.side, circle: card.circle });
       if (target === 'drop' && card.zone === 'hand') discarded.push(uid);
       // From one circle to another it stays the same card, and all that applies to it goes on (4.1.8).
@@ -779,7 +979,7 @@ export class Game {
         rest: to === 'gc',
         up: stride || (change?.up ?? up),
         ...(gauge && { gauge }),
-        ...(zone === 'beside' && { beside: options.beside }),
+        ...(options.beside && { beside: options.beside }),
         ...(!same && { marks: {}, life: card.life + 1 }),
       });
       card.under = staysOnField ? stack : [];
@@ -796,22 +996,28 @@ export class Game {
         to: zone,
         circle: from.circle,
         ...(kind && { gauge: kind }),
+        ...(buddySoul.length && { buddySoul }),
         ...(why === 'draw' && { drawn: true as const }),
         ...(zone === 'deck' && at === 'bottom' && { bottom: true as const }),
         ...(outerRetired && { outerRetired: true as const }),
       });
+      /** What lay beneath it is the unit on its circle again. */
+      const surface = (uid: number, rest: boolean): void => {
+        const circle: Spot = { ...from };
+        moved.push({ uid, from: this.spot(uid), to: circle });
+        this.lift(uid);
+        Object.assign(this.card(uid), { ...circle, rest });
+        this.s.players[from.side].circles[from.circle!] = uid;
+      };
       if (from.circle === 'V' && this.s.players[from.side].circles.V === null)
-        for (const heart of this.s.players[from.side].heart.slice()) {
-          // It is the vanguard again, in the position that the G unit was in (6.5.4.1).
-          const circle: Spot = { ...from };
-          moved.push({ uid: heart, from: this.spot(heart), to: circle });
-          this.lift(heart);
-          Object.assign(this.card(heart), { ...circle, rest });
-          this.s.players[from.side].circles.V = heart;
-        }
+        // It is the vanguard again, in the position that the G unit was in (6.5.4.1).
+        for (const heart of this.s.players[from.side].heart.slice()) surface(heart, rest);
       if (staysOnField) return;
       for (const u of stack) relocate(u, change?.under?.(u) ?? wanted, up, isRetired);
-      for (const u of kept) relocate(u, 'drop', true);
+      for (const u of kept)
+        if (u !== factor) relocate(u, 'drop', true);
+        else if (options.leaves) surface(u, options.leaves.rest);
+        else relocate(u, wanted, up);
     };
     for (const uid of at === 'top' && to === 'deck' ? uids.toReversed() : uids) relocate(uid, to, up);
     this.touch();
@@ -819,6 +1025,7 @@ export class Game {
     for (const [uid, left] of leaving) this.parting.set(uid, left);
     const together = moved.map((m) => m.uid);
     for (const e of events) this.emit({ type: 'moved', ...e, by, together });
+    this.tellEmptied(hosts);
     for (const { uid, side, circle } of retired) {
       this.emit({ type: 'retired', uid, side, circle, by, together: retired.map((r) => r.uid) });
     }
@@ -857,6 +1064,25 @@ export class Game {
     for (const event of events) this.emit(event);
     this.parting.clear();
   }
+  /**
+   * Clears circles for the units that are called there. Whoever is on them retires, or becomes the Buddy Soul of the unit
+   * put on top of it, together with its own (17.16.8.5.1).
+   */
+  makeWay(successors: Map<number, Successor>): GameEvent[] {
+    return this.hold(() => {
+      const retiring: number[] = [];
+      for (const [unit, { uid, by, onTop }] of successors) {
+        if (!onTop) {
+          retiring.push(unit);
+          continue;
+        }
+        const gauge: Gauge = { name: BUDDY_SOUL, of: uid };
+        for (const u of this.gaugesOf(unit)) if (this.isBuddySoul(u)) this.card(u).gauge = gauge;
+        this.move([unit], 'gauge', { by, gauge });
+      }
+      this.retire(retiring, null, successors);
+    });
+  }
 
   /** Whether a card is still the same unit that attacked, boosted or was attacked in this battle. */
   tookPart(uid: number): boolean {
@@ -871,6 +1097,37 @@ export class Game {
     for (const uid of uids) battle.lives[uid] = this.card(uid).life;
     this.touch();
   }
+  /**
+   * Whether no effect keeps a unit from attacking another one (10.2.3). How far it reaches is for whoever declares an
+   * attack.
+   */
+  mayAttack(uid: number, target: number): boolean {
+    const isVanguard = target === this.vanguard(this.card(target).side);
+    return (
+      !this.has(target, 'cannotBeAttacked') &&
+      !(isVanguard && this.has(uid, 'cannotAttackVanguards')) &&
+      (this.card(uid).circle === 'V' || !this.has(target, 'safeFromRears'))
+    );
+  }
+  /**
+   * Changes whom the attack is made on (7.38), or makes it on more units `besides` (10.4.1.8). It counts as an attack
+   * on them from the start (10.1.5).
+   */
+  aimAt(uids: number[], besides: boolean): void {
+    const battle = this.s.battle!;
+    if (!besides) Object.assign(battle, { targets: [], attacked: [] } satisfies Partial<Battle>);
+    this.joinBattle(
+      'targets',
+      uids.filter((uid) => !battle.targets.includes(uid)),
+    );
+    const { history } = this.s;
+    const start = history.findLastIndex(({ event }) => event.type === 'attacked');
+    const past = history[start];
+    if (past?.event.type === 'attacked')
+      history[start] = { ...past, event: { ...past.event, targets: battle.attacked } };
+    const { side, attacker, targets, boosters } = battle;
+    this.beat({ t: 'attack', side, attacker, targets, boosters });
+  }
   /** Whoever leaves their circle no longer attacks, boosts or is attacked. */
   private leaveBattle(uid: number): void {
     const { battle } = this.s;
@@ -881,12 +1138,20 @@ export class Game {
   }
   /** The attack is over: nobody attacks, boosts or is attacked any more, and what lasted until now ends (10.8.1.2). */
   endAttack(): void {
+    const { attacker: uid, lives } = this.s.battle!;
     Object.assign(this.s.battle!, {
       attackerLeft: true,
       targets: [],
       boosters: [],
     } satisfies Partial<Battle>);
-    this.expire((m) => m.until === 'battle');
+    this.endWithAttack({ uid, life: lives[uid]! });
+  }
+  /** Ends what lasts until the end of an attack, but nothing that waits for another one. */
+  endWithAttack({ uid, life }: OrderedAttack['attacker']): void {
+    this.expire(
+      ({ until, attacker }) =>
+        until === 'battle' && (!attacker || (attacker.uid === uid && attacker.life === life)),
+    );
   }
   setBattle(battle: Battle | null): void {
     this.s.battle = battle;
@@ -907,25 +1172,39 @@ export class Game {
       by?: Cause | null;
       onto?: number[];
       muted?: boolean;
+      mutedFor?: Side;
       later?: GameEvent[];
       /** The unit that has already made room for this one. */
       previous?: number;
+      /** It is put on top of the unit that is there. */
+      onTop?: boolean;
+      /** Its call cost was paid, for which it has come here from this zone (17.16.6). */
+      paidFrom?: Zone;
+      together?: number[];
     } = {},
   ): void {
-    const { rest = false, by = null, onto = [], later } = options;
+    const { rest = false, by = null, onto = [], later, onTop = false, paidFrom } = options;
     const card = this.card(uid);
     const from = this.spot(uid);
     const resident = this.unitAt(side, circle);
     const riding = circle === 'V' && resident !== null;
-    const successors = new Map<number, Successor>(resident === null ? [] : [[resident, { uid, by }]]);
+    const successors = new Map<number, Successor>(resident === null ? [] : [[resident, { uid, by, onTop }]]);
     const previous = options.previous ?? resident;
     const was = riding ? this.values(resident) : null;
-    const leaving =
-      resident !== null && !riding && !onto.includes(resident)
-        ? this.hold(() => this.retire([resident], null, successors))
-        : [];
+    const rear = resident === null || riding || onto.includes(resident) ? null : resident;
+    const factor = rear !== null && this.growsFrom(uid, rear) ? rear : null;
+    const isReplaced = rear !== null && factor === null;
+    const leaving = isReplaced ? this.makeWay(successors) : this.hold(() => this.sweep(side, circle));
     this.lift(uid);
     this.forget(uid);
+    if (factor !== null) {
+      // It stays the same card, and what applies to it waits until it is a unit again (17.15.6.2.1).
+      this.leaveBattle(factor);
+      this.lift(factor);
+      const gauge: Gauge = { name: GROWTH_FACTOR, of: uid };
+      Object.assign(this.card(factor), { zone: 'gauge', circle: null, gauge });
+      this.s.players[side].gauge.push(factor);
+    }
     const stack: number[] = [];
     for (const u of onto) {
       const below = this.card(u);
@@ -960,14 +1239,18 @@ export class Game {
       uid,
       side,
       circle,
-      from: from.zone,
+      from: paidFrom ?? from.zone,
       how,
       by,
       ...(previous !== null && { previous }),
       ...(was?.states.length && { previousStates: was.states }),
+      ...(options.together && { together: options.together }),
       ...(options.muted && { muted: true as const }),
+      ...(paidFrom && { paid: true as const }),
+      ...(options.mutedFor !== undefined && { mutedFor: options.mutedFor }),
     };
     if (was) {
+      this.passPersonas(resident!, uid);
       const spot: Spot = { zone: 'circle', side, circle };
       const left = this.hold(() =>
         // With a G unit goes its heart, and only that into the soul (6.5.3).
@@ -1002,6 +1285,7 @@ export class Game {
     const to: Spot = { zone: 'circle', side, circle: 'V' };
     Object.assign(this.card(uid), { ...to, rest: card.rest, up: true });
     player.circles.V = uid;
+    this.passPersonas(heart, uid);
     this.touch();
     this.beat({ t: 'move', why: 'stride', cards: [{ uid, from, to }] });
     this.emit({
@@ -1026,6 +1310,7 @@ export class Game {
     const from = this.spot(uid);
     const resident = this.unitAt(side, circle);
     if (resident !== null) this.retire([resident], null);
+    this.sweep(side, circle);
     this.lift(uid);
     const to: Spot = { zone: 'circle', side, circle };
     Object.assign(this.card(uid), { ...to, rest: options.rest });
@@ -1039,27 +1324,47 @@ export class Game {
       const { zone, circle, locked } = this.card(u);
       return zone === 'circle' && circle !== 'V' && !locked;
     });
-    return this.turnLock(rears, 'seen', by);
+    const locked = this.turnLock(rears, 'seen', by);
+    // A token does not stay there as a locked card (15.4.3.3).
+    this.move(
+      locked.filter((u) => this.def(u).token),
+      'removed',
+    );
+    return locked;
   }
   /** Turns locked cards face up again. They stand, but nothing is placed by this (7.31). */
   unlock(uids: number[], by: Cause | null): number[] {
+    const stays = (side: Side): boolean => this.s.phase === 'end' && this.rules(side).staysLocked;
     return this.turnLock(
-      uids.filter((u) => this.card(u).locked),
+      uids.filter((u) => this.card(u).locked && !stays(this.card(u).side)),
       undefined,
       by,
     );
   }
   /** "Put it on an open (RC) as a locked card": only its owner knows what it is, if it was hidden before. */
   placeLocked(uid: number, circle: RearCircle): void {
+    this.lay(uid, this.card(uid).owner, circle, { up: false, locked: 'unseen' });
+  }
+  /** Puts a card on a circle where it is no unit, so that nothing is placed. */
+  lay(
+    uid: number,
+    side: Side,
+    circle: RearCircle,
+    as: Pick<CardState, 'up' | 'locked'> = { up: true },
+  ): void {
     const card = this.card(uid);
     const from = this.spot(uid);
     this.lift(uid);
     this.forget(uid);
-    const to: Spot = { zone: 'circle', side: card.owner, circle };
-    Object.assign(card, { ...to, up: false, locked: 'unseen', rest: false, marks: {}, life: card.life + 1 });
-    this.s.players[card.owner].circles[circle] = uid;
+    const to: Spot = { zone: 'circle', side, circle };
+    Object.assign(card, { ...to, ...as, rest: false, marks: {}, life: card.life + 1 });
+    this.s.players[side].circles[circle] = uid;
     this.touch();
     this.beat({ t: 'move', why: null, cards: [{ uid, from, to }] });
+  }
+  /** Music makes way as soon as an effect puts a unit on its circle (17.4.4). */
+  private sweep(side: Side, ...circles: Circle[]): void {
+    if (musicOn(this, side, circles).length) midway(this, () => clearMusic(this, side, circles));
   }
   private turnLock(uids: number[], locked: CardState['locked'], by: Cause | null): number[] {
     if (!uids.length) return [];
@@ -1088,6 +1393,7 @@ export class Game {
    * leaves the vanguard circle arrives standing (4.9.2.3.1, 4.9.2.5.1).
    */
   swap(side: Side, a: Circle, b: Circle): void {
+    this.sweep(side, a, b);
     const { circles } = this.s.players[side];
     const [x, y] = [circles[a], circles[b]];
     const cards: { uid: number; from: Spot; to: Spot }[] = [];
@@ -1103,6 +1409,8 @@ export class Game {
     }
     circles[a] = y;
     circles[b] = x;
+    if (a === 'V') this.passPersonas(x!, y!);
+    if (b === 'V') this.passPersonas(y!, x!);
     this.touch();
     if (a !== 'V' && b !== 'V')
       for (const { uid } of cards) this.emit({ type: 'custom', name: 'moved', uid, side });
@@ -1116,50 +1424,78 @@ export class Game {
       this.lift(uid);
       this.card(uid).zone = 'under';
     }
-    this.card(unit).under.push(...uids);
+    const card = this.card(unit);
+    card.under = [...card.under, ...uids];
     this.touch();
   }
 
-  /** Puts cards on the guardian circle at the same moment. The map says which attacked unit each of them guards. */
+  /** The unit of its column that moves to the guardian circle whenever this one does. */
+  companionOf(uid: number): number | undefined {
+    if (!this.has(uid, 'guardsTogether')) return undefined;
+    return this.sameColumn(uid).find(
+      (u) => this.has(u, 'guardsTogether') && !this.has(u, 'cannotMoveToGuard'),
+    );
+  }
+  /** Units that may move to the guardian circle at the same time as this one. */
+  companyOf(uid: number): number[] {
+    return this.values(uid).company.filter((u) => !this.has(u, 'cannotMoveToGuard'));
+  }
+
+  /**
+   * Puts cards on the guardian circle at the same moment. The map says which attacked unit each of them guards. Those
+   * that only come along with one that intercepts do not intercept themselves.
+   */
   guard(
-    guarded: Map<number, number | undefined>,
+    chosen: Map<number, number | undefined>,
     how: 'guard' | 'intercept' | 'effect',
     by: Cause | null,
+    along: number[] = [],
   ): void {
     const battle = this.s.battle!;
+    const guarded = new Map(chosen);
+    for (const [uid, unit] of chosen) {
+      const companion = this.companionOf(uid);
+      if (companion !== undefined && !guarded.has(companion)) guarded.set(companion, unit);
+    }
     const cards = [...guarded.keys()];
     const from = cards.map((uid) => this.card(uid).zone);
     const circles = cards.map((uid) => this.card(uid).circle);
     this.move(cards, 'gc', { by, why: how === 'intercept' ? 'intercept' : 'guard' });
     battle.guards += cards.length;
     for (const [uid, unit] of guarded) if (unit !== undefined) battle.guarding[uid] = unit;
-    for (const [i, uid] of cards.entries())
+    for (const [i, uid] of cards.entries()) {
+      const { side } = this.card(uid);
+      const way = chosen.has(uid) && !along.includes(uid) ? how : 'effect';
       this.emit({
         type: 'guarded',
         uid,
-        side: this.card(uid).side,
+        side,
         from: from[i]!,
         circle: circles[i]!,
-        how,
+        how: way,
         together: cards,
-        ...(how === 'intercept' &&
-          this.rules(this.card(uid).side).quietIntercepts && { muted: true as const }),
+        ...(way === 'intercept' && this.rules(side).quietIntercepts && { muted: true as const }),
       });
+    }
   }
 
   /**
    * Puts units from rear-guard or guardian circles into the drop zone. Some cannot be retired by effects, but a payment
-   * is not an effect (11.1.1.1.1).
+   * is not an effect (11.1.1.1.1). Returns those that are gone.
    */
   retire(uids: number[], by: Cause | null, successors?: Map<number, Successor>): number[] {
+    const isHere = (u: number): boolean => {
+      const { zone, circle } = this.card(u);
+      return zone === 'gc' || (zone === 'circle' && circle !== 'V');
+    };
     const leaving = uids.filter((u) => {
-      const { zone, circle, side } = this.card(u);
-      if (zone !== 'gc' && !(zone === 'circle' && circle !== 'V')) return false;
-      return !by || by.cost || !this.has(u, by.side === side ? 'cannotBeRetiredByYou' : 'cannotBeRetired');
+      if (!isHere(u)) return false;
+      const isOwn = by?.side === this.card(u).side;
+      return !by || by.cost || !this.has(u, isOwn ? 'cannotBeRetiredByYou' : 'cannotBeRetired');
     });
     if (!leaving.length) return [];
     this.move(leaving, 'drop', { by, why: 'retire', ...(successors && { successors }) });
-    return leaving;
+    return leaving.filter((u) => !isHere(u));
   }
 
   discard(uids: number[], by: Cause | null, forRide = false): void {
@@ -1211,7 +1547,7 @@ export class Game {
     this.reindex();
   }
 
-  /** Replaces printed cards with a guess, for a computer that may not know them. */
+  /** Replaces printed cards: with what has become of them, or with a guess for a computer that may not know them. */
   deal(uids: number[], defs: string[]): void {
     uids.forEach((uid, i) => {
       this.card(uid).def = defs[i]!;
@@ -1225,7 +1561,7 @@ export class Game {
       (u) =>
         (['circle', 'order'].includes(this.card(u).zone) || this.card(u).beside === 'mate') &&
         this.card(u).rest !== rest &&
-        !(by && !rest && this.has(u, 'notStoodByCards')),
+        (rest || this.mayStand(u, by)),
     );
     if (!changed.length) return [];
     for (const u of changed) this.card(u).rest = rest;
@@ -1270,14 +1606,17 @@ export class Game {
 
   // ── Battle arithmetic ────────────────────────────────────────────────────────────────────────
 
-  /** The attacker's power with its boosters; nothing once it has left. */
+  /** The attacker's power with its boosters and its Link Attack; nothing once it has left. */
   attackPower(): number {
     const { battle } = this.s;
     if (!battle || battle.attackerLeft) return 0;
     // A legion attacks together (10.4.1.12.1).
     const mate = this.card(battle.attacker).circle === 'V' ? mateOf(this, battle.side) : null;
     const both = this.power(battle.attacker) + (mate === null ? 0 : this.power(mate));
-    return battle.boosters.reduce((sum, u) => sum + this.power(u), both);
+    const linked = this.unitsOf(battle.side).filter(
+      (u) => u !== battle.attacker && this.values(u).states.includes(LINK_ATTACK),
+    );
+    return [...battle.boosters, ...linked].reduce((sum, u) => sum + this.power(u), both);
   }
   defencePower(target: number): number {
     const { battle } = this.s;
@@ -1287,15 +1626,22 @@ export class Game {
       if ((battle.guarding[g] ?? battle.targets[0]) === target) total += this.shield(g);
     return total;
   }
-  /** The standing unit that could boost a unit in front of it. */
-  boosterFor(uid: number): number | null {
-    if (this.has(uid, 'cannotBeBoosted')) return null;
+  /** The standing units of which one could boost this one: whoever is behind it, and then those from other columns. */
+  boostersFor(uid: number): number[] {
+    if (this.has(uid, 'cannotBeBoosted')) return [];
     const { side, circle } = this.card(uid);
     const back = circle && behind(circle);
-    const unit = back ? this.unitAt(side, back) : null;
-    return unit !== null && !this.card(unit).rest && this.has(unit, 'boost') && !this.has(unit, 'cannotBoost')
-      ? unit
-      : null;
+    const own = back ? this.unitAt(side, back) : null;
+    const others = this.rearsOf(side).filter(
+      (u) => u !== uid && this.has(u, 'boostsOtherColumns') && !this.sameColumn(uid).includes(u),
+    );
+    return [own ?? [], others]
+      .flat()
+      .filter((u) => !this.card(u).rest && this.has(u, 'boost') && !this.has(u, 'cannotBoost'));
+  }
+  /** The first of them, if there is any. */
+  boosterFor(uid: number): number | null {
+    return this.boostersFor(uid)[0] ?? null;
   }
 
   // ── The end ──────────────────────────────────────────────────────────────────────────────────
@@ -1316,6 +1662,8 @@ const TOKEN_ZONES: Record<CardKind, ListZone[]> = {
   unit: ['gc', 'play', 'gauge'],
   order: ['hand', 'play', 'order'],
   crest: ['crest'],
+  marker: ['order'],
+  gauge: ['gauge'],
 };
 const vanishes = ({ token, kind }: CardDef, to: ListZone): boolean =>
   token === true && !TOKEN_ZONES[kind].includes(to);

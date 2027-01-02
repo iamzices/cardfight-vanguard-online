@@ -21,6 +21,11 @@ test('some perfect guards protect nothing as the last card in hand, because they
     'D-SD03/009',
     'D-SD04/009',
     'D-SD05/009',
+    'D-TB02/029',
+    'D-TB02/034',
+    'D-TTD01/009',
+    'D-TTD02/010',
+    'D-TTD03/007',
     'DZ-TD03/013',
   ];
   expect(sentinels.filter((id) => !ids(0).includes(id)).sort()).toEqual(costly);

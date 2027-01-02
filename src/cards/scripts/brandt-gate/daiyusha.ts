@@ -2,11 +2,10 @@ import { act, auto, defineCards, when } from '#engine/abilities.ts';
 import { counterBlast, energyBlast, move, restSelf } from '#engine/costs.ts';
 import type { Filter } from '#engine/filter.ts';
 import { searchDeckOr } from '../phrases.ts';
-import { BASE, enteredThisTurn } from './common.ts';
+import { enteredThisTurn } from './common.ts';
 
 const ROBO: Filter = { has: 'Dimensional Robo' };
 const DAIYUSHA_3: Filter = { has: 'Daiyusha', minGrade: 3 };
-const DAIKAISER_3: Filter = { has: 'Daikaiser', minGrade: 3 };
 const DAIYUSHA: Filter = { name: 'Super Dimensional Robo, Daiyusha' };
 const GOYUSHA: Filter = { name: 'Dimensional Robo, Goyusha' };
 
@@ -81,20 +80,6 @@ export default defineCards({
     ),
     auto(fromSoul, { if: (c) => c.vgIs(DAIYUSHA_3) && c.oppVgGrade >= 3 }, (c) =>
       c.original(c.vg, { critical: 2 }, 'turn'),
-    ),
-  ],
-  // Dimensional Robo, Dailander
-  'DZ-BT03/108': [
-    auto(when.placed('VC'), (c) => c.search({ filter: BASE, into: 'hand' })),
-    auto(fromSoul, { if: (c) => c.vgIs(DAIYUSHA_3) }, (c) =>
-      c.give([...c.vanguards, c.self], { power: 5000 }, 'turn'),
-    ),
-  ],
-  // Dimensional Robo, Kaisergrader
-  'DZ-BT09/086': [
-    auto(when.placed('VC'), (c) => c.search({ filter: BASE, into: 'hand' })),
-    auto(fromSoul, { if: (c) => c.vgIs(DAIKAISER_3) }, (c) =>
-      c.give([...c.vanguards, c.self], { power: 5000 }, 'turn'),
     ),
   ],
 });

@@ -1,9 +1,10 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import { decide } from '#ai';
+import { decide, think } from '#ai';
 import { LEVELS, type Level } from '#ai/level.ts';
 import { cardDb } from '#cards';
 import { STARTER_DECKS } from '#cards/decks/index.ts';
 import { Match } from '#engine';
+import { G1, G2, G3, scenario } from '../support/scenario.ts';
 
 /**
  * Milliseconds that nearly every decision takes at most, and all of them, even on a slow computer. `src/ai/index.ts`
@@ -55,3 +56,16 @@ test.each(LEVELS)(
   },
   60_000,
 );
+
+test('the computer begins no other copy of the match once its time is up', () => {
+  const fork = vi.spyOn(Match.prototype, 'fork');
+  const copies = (time: number): number => {
+    fork.mockClear();
+    const { match } = scenario({ me: { V: G3, hand: [G1, G2, G3] } });
+    think(match, 0, { time, worlds: 1, answers: 3, doubt: 0 });
+    return fork.mock.calls.length;
+  };
+  expect(copies(Number.POSITIVE_INFINITY)).toBeGreaterThan(2);
+  // The one in which it looks for answers.
+  expect(copies(0)).toBe(1);
+});

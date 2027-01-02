@@ -6,9 +6,8 @@ import type { Flow } from '#engine/questions.ts';
 import type { EventOf } from '#engine/state.ts';
 import { isFront } from '#engine/types.ts';
 import { define, say } from './phrases.ts';
-import type { Which } from './slots.ts';
-import { done, fate, idleFor, spoken } from './steps.ts';
-import { more, on, wasOne } from './timings.ts';
+import { done, fate, idleFor, rule, spoken } from './steps.ts';
+import { isOne, more, on } from './timings.ts';
 
 const everyLocked = (c: Query): number[] => [...c.locked, ...c.oppLocked];
 const wasRear = (c: Ctx, e: EventOf<'locked'>, whose: 'me' | 'opp'): boolean => e.side === c[whose];
@@ -22,6 +21,9 @@ define('step', [
     done(spoken('opp'), fate('help', 'arrange'), (c, uids) => {
       c.unlock(uids);
     }),
+  ),
+  say("your locked cards cannot be unlocked during that turn's end phase", () =>
+    rule('me', { staysLocked: true }, 'turn'),
   ),
   say('put {them} on an open (rc) as a locked card', ({ them }) => ({
     ...idleFor(them),
@@ -42,6 +44,16 @@ define('some', [
     quantity,
     whose: 'me' as const,
     of: everyLocked,
+  })),
+  say('{quantity} card on your circles', ({ quantity }) => ({
+    quantity,
+    whose: 'me' as const,
+    of: (c) => [...c.units(), ...c.locked],
+  })),
+  say('{quantity} of your locked cards', ({ quantity }) => ({
+    quantity,
+    whose: 'me' as const,
+    of: (c) => c.locked,
   })),
 ]);
 define('cost', [
@@ -79,18 +91,34 @@ define('test', [
     () => (c, s) => !s.cardsOf(c, 'lock').some((uid) => isFront(c.card(uid).circle ?? 'BC')),
   ),
   say('you unlocked a card', () => (c, s) => s.cardsOf(c, 'unlock').length > 0),
+  say('this unit was unlocked this turn', () => (c) => c.pastOf(c.self, 'unlocked').length > 0),
 ]);
 define('count', [
   say('of your locked cards', () => (c) => c.locked.length),
   say('<card|cards> unlocked by this <ability|effect>', () => (c, s) => s.cardsOf(c, 'unlock').length),
+  say('{card} unlocked this turn with different card name', ({ card }) => (c, s) => {
+    const unlocked = c.past('unlocked', (e, then) => e.side === c.me && then.is(card(c, s)));
+    return c.distinct(
+      unlocked.map(({ uid }) => uid),
+      'name',
+    );
+  }),
 ]);
 
-const others: Which = () => ({ other: true });
 define('happening', [say('unlocked{hows}', ({ hows }) => more(on('unlocked', true, 'anywhere'), hows))]);
 define('event', [
   say('when <any|a> locked card is unlocked', () => on('unlocked', false, null)),
-  say('when your other unit is unlocked', () =>
-    on('unlocked', false, null, (e, c) => e.side === c.me && wasOne(c, e.uid, others)),
+  say('when your locked card is unlocked{hows}', ({ hows }) =>
+    more(
+      on('unlocked', false, null, (e, c) => e.side === c.me),
+      hows,
+    ),
+  ),
+  say('when your {unit} is unlocked{hows}', ({ unit, hows }) =>
+    more(
+      on('unlocked', false, null, (e, c) => isOne(c, e.uid, unit, 'me')),
+      hows,
+    ),
   ),
   say("when your opponent's rear-guard is locked{hows}", ({ hows }) =>
     more(

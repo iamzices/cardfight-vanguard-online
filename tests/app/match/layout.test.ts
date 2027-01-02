@@ -149,6 +149,13 @@ describe('cards', () => {
     expect(turns.toSorted((a, b) => a - b)).toEqual([0, 90, 270]);
   });
 
+  test('lie on their side as well if they are Music', () => {
+    const v = view({ me: { BL: 'BLANK/1', BC: 'DZ-BT01/EX36' } });
+    const at = new Map(units(layout(v, window)).map((c) => [c.uid, c.r]));
+    const { BL, BC } = v.sides[0].circles;
+    expect([at.get(BL!), at.get(BC!)]).toEqual([0, 90]);
+  });
+
   test('are hidden in the ride deck, and known once they are out of it', () => {
     const v = view({ me: { ride: ['BLANK/2'], hand: 1 } });
     const l = layout(v, window);
@@ -156,6 +163,16 @@ describe('cards', () => {
     expect(of(v.sides[0].ride[0]!).up).toBe(false);
     expect(of(v.sides[0].hand[0]!).up).toBe(true);
     expect(of(v.sides[1].hand[0] ?? v.sides[0].ride[0]!).up).toBe(false);
+  });
+
+  test('that are gauges of a rear-guard lie beneath it', () => {
+    const v = view({ me: { FL: 'BLANK/2', gauges: { charm: ['BLANK/0'] }, gaugesOn: 'FL' } });
+    const l = layout(v, window);
+    const of = (uid: number): Place => l.cards.find((c) => c.uid === uid)!;
+    const unit = of(v.sides[0].circles.FL!);
+    const gauge = of(v.sides[0].gauge[0]!);
+    expect(gauge).toMatchObject({ x: unit.x, role: 'pile', beneath: true });
+    expect(gauge.z).toBeLessThan(unit.z);
   });
 
   test('about to guard lie between the front rows and leave the hand', () => {
@@ -179,7 +196,8 @@ describe('cards', () => {
   });
 
   test('are given one place each, whatever else they are shown as', () => {
-    const v = view(full(false));
+    const { me, opp } = full(false);
+    const v = view({ me: { ...me, buddySoul: { FL: ['BLANK/0'] } }, opp });
     const l = layout(v, window, staged({ stage: v.sides[0].hand.slice(0, 2), slot: v.sides[0].hand[2]! }));
     expect(new Set(l.cards.map((c) => c.uid)).size).toBe(l.cards.length);
     expect(l.cards.map((c) => c.uid).toSorted((a, b) => a - b)).toEqual(
@@ -201,6 +219,18 @@ describe('cards', () => {
     const places = layout(during, window).cards;
     expect(places.filter((c) => c.uid === v.sides[0].circles.V)).toHaveLength(1);
     expect(places.find((c) => c.uid === old)).toMatchObject({ role: 'pile' });
+  });
+
+  test('lie beside the table while they are played, even units that serve as Arms', () => {
+    const v = view({ me: { V: 'BLANK/2', hand: ['D-TB02/019'] } });
+    const played = v.sides[0].hand[0]!;
+    const during: PlayerView = {
+      ...v,
+      cards: { ...v.cards, [played]: { ...v.cards[played]!, zone: 'play', beside: 'arms' } },
+      sides: [{ ...v.sides[0], hand: [], play: [played] }, v.sides[1]],
+    };
+    const places = layout(during, window).cards;
+    expect(places.find((c) => c.uid === played)).toMatchObject({ role: 'slot' });
   });
 
   test('come from and go to their pile, even when the pile itself is not drawn', () => {

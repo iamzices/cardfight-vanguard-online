@@ -204,3 +204,67 @@ test('Bel-Fiore, Meak takes the shield of the unit it sends away, if an ability 
   freed.act('BC').choose('Call it').to('FL').expect('main');
   expect([freed.me.power('FL'), freed.opp.at('FR')]).toEqual([18_000, G2]);
 });
+
+describe('Even Sarevsael is Surprised! Oversized Dekka-kun', () => {
+  const DEKKA_KUN = 'DZ-SS08/Re20';
+  const me = { V: DEKKA_KUN, FL: DEKKA_KUN, soul: [G1, G1], energy: 3, damage: 1 };
+  test('has to pay before he can attack, on either circle', () => {
+    // The turn ends at once if nobody can attack.
+    expect(scenario({ me }).battle().active).toBe('opp');
+    const attackers = (circle: 'V' | 'FL') => {
+      const t = scenario({ me: { ...me, soul: [G1] } }).act(circle);
+      return t.battle().expect('battle').attackers;
+    };
+    expect([attackers('V').length, attackers('FL').length]).toEqual([1, 1]);
+  });
+  const freed = () =>
+    scenario({ me, opp: { V: G3, hand: [G1] } })
+      .act('V')
+      .pick(G1);
+  test('gives up "Twin Drive" for that as well, until the end of the turn (14.3.1)', () => {
+    const t = freed();
+    expect(t.me.drive()).toBe(1);
+    t.endTurn().until('main');
+    expect(t.me.drive()).toBe(2);
+    t.endTurn().until('main');
+    expect([t.active, t.battle().active]).toEqual(['me', 'opp']);
+  });
+  test('pays for a critical when he attacks, and only then for a drive check', () => {
+    const t = freed().battle().attack('V', 'V').yes().yes();
+    expect([t.me.critical('V'), t.me.drive()]).toEqual([2, 2]);
+    t.noGuard().until('main');
+    expect([t.me.critical('V'), t.me.faceUpDamage, t.me.energy]).toEqual([1, 0, 0]);
+    const spared = freed().battle().attack('V', 'V').no();
+    spared.expect('guard');
+    expect([spared.me.critical('V'), spared.me.drive()]).toEqual([1, 1]);
+  });
+});
+
+describe('Knight of Grief, Grania', () => {
+  const [GRANIA, PHANTOM_BLASTER] = ['BCS2022/VGS01', 'D-BT02/008'];
+  test('is stronger in her own battle beside a Blaster', () => {
+    const attack = (V: string) => {
+      const t = scenario({ me: { V, FL: GRANIA }, opp: { hand: [G1] } }).battle();
+      const before = t.me.power('FL');
+      return [before, t.attack('FL', 'V').attacking, t.noGuard().until('battle').me.power('FL')];
+    };
+    expect([attack(PHANTOM_BLASTER), attack(G3)]).toEqual([
+      [9000, 14_000, 9000],
+      [9000, 9000, 9000],
+    ]);
+  });
+  test('comes back to hand if she was retired for the cost of your vanguard, and for no other cost', () => {
+    const me = { V: PHANTOM_BLASTER, FL: GRANIA, FR: G1, BL: G1, damage: 2 };
+    const t = scenario({ me, opp: { FL: G2 } })
+      .act('V')
+      .pick('FL')
+      .yes();
+    expect([t.me.zone('hand'), t.me.faceUpDamage]).toEqual([[GRANIA], 0]);
+    const rear = scenario({
+      me: { V: PHANTOM_BLASTER, FL: GRANIA, hand: [DARK], damage: 2 },
+      opp: { FL: G2 },
+    });
+    rear.call(DARK, 'FR').yes().expect('main');
+    expect([rear.me.zone('drop'), rear.me.faceUpDamage]).toEqual([[GRANIA], 1]);
+  });
+});

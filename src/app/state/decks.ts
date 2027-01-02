@@ -2,7 +2,7 @@
 import { STARTER_DECKS, type StarterDeck, starterDeck } from '#cards/decks/index.ts';
 import { problemsOf } from '#cards/restrictions.ts';
 import type { CardDef } from '#engine';
-import { besideRide, type DeckList, seedOf } from '#engine/deck.ts';
+import { aimOf, besideRide, type DeckList } from '#engine/deck.ts';
 import { NATIONS } from '#engine/types.ts';
 import { createKept, type Fits, isNumber, isOneOf, isRecord, isText } from './keep.ts';
 import { usePlayer } from './player.ts';
@@ -46,6 +46,7 @@ const isOwnDeck: Fits<OwnDeck> = (deck): deck is OwnDeck =>
   isNation(deck.nation) &&
   Array.isArray(deck.ride) &&
   deck.ride.every(isText) &&
+  (deck.partner === undefined || isText(deck.partner)) &&
   isCopies(deck.main) &&
   (deck.stride === undefined || isCopies(deck.stride));
 
@@ -73,10 +74,11 @@ export const findDeck = (id: string | null): Deck | undefined => deckFrom(useOwn
 export const useDeck = (id: string | null): Deck | undefined => useOwnDecks((s) => deckFrom(s.decks, id));
 
 /** The parts of a deck that make up its list, without anything that only matters to menus. */
-export const listOf = ({ name, nation, ride, main, stride }: DeckList): DeckList => ({
+export const listOf = ({ name, nation, ride, partner, main, stride }: DeckList): DeckList => ({
   name,
   nation,
   ride,
+  ...(partner && { partner }),
   main,
   ...(stride && { stride }),
 });
@@ -110,11 +112,14 @@ export const cardIn = ({ ride }: DeckList, card: CardDef): CardDef =>
     ride.flatMap((id) => findCard(id) ?? []),
   );
 
-/** The deck's vanguard, which gives it its face and its line: its highest ride deck unit, or what a seed grows into. */
-export function vanguardOf({ ride: ids }: Pick<DeckList, 'ride'>): CardDef | undefined {
+/**
+ * The deck's vanguard, which gives it its face and its line: the unit that its ride deck leads to, or the highest one
+ * that is in there.
+ */
+export function vanguardOf({ ride: ids, partner }: Pick<DeckList, 'ride' | 'partner'>): CardDef | undefined {
   const ride = ids.flatMap((id) => findCard(id) ?? []);
-  const seed = seedOf(ride);
-  if (seed) return cardNamed(seed.vanguard);
+  const aim = cardNamed(aimOf(ride, findCard(partner ?? '')) ?? '');
+  if (aim) return aim;
   const units = ride.filter((card) => card.kind === 'unit');
   return units.reduce<CardDef | undefined>(
     (best, card) => (!best || card.grade > best.grade ? card : best),
@@ -155,8 +160,8 @@ export function freshName(wanted: string): string {
   return `${base} ${n}`;
 }
 
-const cardsOf = ({ ride, main, stride }: DeckList): string =>
-  [...ride, '', ...Object.entries({ ...main, ...stride }).map(([id, copies]) => `${copies} ${id}`)]
+const cardsOf = ({ ride, partner = '', main, stride }: DeckList): string =>
+  [...ride, `+${partner}`, ...Object.entries({ ...main, ...stride }).map(([id, copies]) => `${copies} ${id}`)]
     .toSorted()
     .join();
 /** Keeps a deck that came from somebody else, unless it is here already, perhaps with another number. */

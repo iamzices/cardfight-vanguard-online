@@ -49,7 +49,7 @@ const SERIES = {
 
 test('there are such cards in every nation', () => {
   for (const [name, series] of Object.entries(SERIES)) expect(series.length, name).toBeGreaterThan(4);
-  expect(Object.values(SERIES).flat().length).toBe(241);
+  expect(Object.values(SERIES).flat().length).toBe(325);
 });
 
 test.each(SERIES.starters)('%s draws a card for whoever went second', (_, id) => {

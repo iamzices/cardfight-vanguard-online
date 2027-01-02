@@ -1,7 +1,7 @@
 import type { StarterDeck } from './types.ts';
 
 const decks: StarterDeck[] = [
-  // 23rd of 331 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/69UQ5
+  // 23rd of 340 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/69UQ5
   {
     id: 'magnolia',
     line: 'magnolia',
@@ -10,7 +10,7 @@ const decks: StarterDeck[] = [
     pitch: 'Attack from every corner of the field, even with the units in your back row.',
     style: 'Aggressive',
     difficulty: 1,
-    strength: 60,
+    strength: 52,
     tips: [
       'Each turn, pay one Counter-Blast to let back row units attack, as many as the grade of your opponent’s vanguard. Do not use those units to boost.',
       'Discard Sylvan Horned Beasts for your rides: each Magnolia Patriarch you ride calls one of them back, and Comadrett can come along by itself.',
@@ -48,7 +48,7 @@ const decks: StarterDeck[] = [
       'D-BT05/037': 1, // Zypsophila Fairy, Asher
     },
   },
-  // 20th of 275 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/7NCT3
+  // 20th of 282 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/7NCT3
   {
     id: 'lianorn',
     line: 'lianorn',
@@ -57,7 +57,7 @@ const decks: StarterDeck[] = [
     pitch: 'Let your whole back row boost the vanguard at once, for one enormous attack.',
     style: 'Power',
     difficulty: 2,
-    strength: 30,
+    strength: 39,
     tips: [
       'Fill your back row with three units that can boost. Attack with the front row first, then with Traumend without a boost: all three stand up and boost it together.',
       'With three boosters, Traumend checks three cards for one Counter-Blast and two Energy. Against a grade 3 vanguard, it and one rear-guard can then attack again.',
@@ -89,7 +89,7 @@ const decks: StarterDeck[] = [
       'D-BT05/037': 1, // Zypsophila Fairy, Asher
     },
   },
-  // 44th of 187 at Summer Festival 2026, Kuala Lumpur: https://decklog-en.bushiroad.com/view/52VTH
+  // 44th of 191 at Summer Festival 2026, Kuala Lumpur: https://decklog-en.bushiroad.com/view/52VTH
   {
     id: 'maelstrom',
     line: 'maelstrom',
@@ -98,7 +98,7 @@ const decks: StarterDeck[] = [
     pitch: 'Call a dragon from your soul to attack twice, and strike hardest in the fourth battle.',
     style: 'Many attacks',
     difficulty: 2,
-    strength: 30,
+    strength: 26,
     tips: [
       'Glory Maelstrom needs a "Blue Storm Dragon, Maelstrom" in the soul or on the field. If Algos finds none when you ride, Eilikrinis can put one from hand into the soul.',
       'Each turn, discard a card to call Maelstrom from the soul, and let it attack first. Against a grade 3 vanguard, it stands up again for one Counter-Blast.',
@@ -126,7 +126,7 @@ const decks: StarterDeck[] = [
       'D-SS05/061': 4, // Battle Siren, Dorcea
     },
   },
-  // 27th of 187 at Summer Festival 2026, Kuala Lumpur: https://decklog-en.bushiroad.com/view/44AMM
+  // 27th of 191 at Summer Festival 2026, Kuala Lumpur: https://decklog-en.bushiroad.com/view/44AMM
   {
     id: 'zorga',
     line: 'zorga',
@@ -135,7 +135,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fuse two spells into one, and call your fallen units back into battle.',
     style: 'Combo',
     difficulty: 3,
-    strength: 41,
+    strength: 37,
     tips: [
       'Call Shadowcloak from hand to send a normal order from the deck to the drop zone. For two Energy, Zorga binds it and calls two cards back, stronger with every different order bound.',
       'Use Zorga’s ability before you play an order. With Alchemagic, the bound one can then join it if the names differ: you pay both costs and get both effects.',
@@ -179,7 +179,7 @@ const decks: StarterDeck[] = [
     pitch: 'Set eyes on circles all over the field: your units grow there, and others wither.',
     style: 'Control',
     difficulty: 2,
-    strength: 36,
+    strength: 34,
     tips: [
       'Every turn, Empireo marks two circles. Your units gain 10,000 power when they attack or boost from there, and your opponent’s best rear-guard can lose as much.',
       'Pay for the markers with a Destined One of Infinity from hand. You then place three, and from the soul it gives Empireo its Divine Skill.',
@@ -217,7 +217,7 @@ const decks: StarterDeck[] = [
     pitch: 'Call the crew of a ghost ship back from the drop zone with every stride.',
     style: 'Swarm',
     difficulty: 3,
-    strength: 54,
+    strength: 50,
     tips: [
       'Stride every turn, because face-up G units strengthen your front row. Begin with Obadiah: it turns a second one face up, and with two, Nightrose can call a retired rear-guard back on your opponent’s turn.',
       'Pay for Obadiah with Dancing Night Rose, and choose Nightrose for its effect: the call that comes with the stride is then free. You can still play the order from the drop zone.',
@@ -253,7 +253,7 @@ const decks: StarterDeck[] = [
       'DZ-SS03/018': 4, // Ghostie Great King, Obadiah
     },
   },
-  // 84th of 227 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/58LAR
+  // 84th of 232 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/58LAR
   {
     id: 'sylvanrorowa',
     line: 'sylvanrorowa',
@@ -262,7 +262,7 @@ const decks: StarterDeck[] = [
     pitch: 'Grow little plants to feed your attackers, and keep the rest to protect your vanguard.',
     style: 'Swarm',
     difficulty: 2,
-    strength: 44,
+    strength: 48,
     tips: [
       'Each turn, three Energy give you a card and two Plant tokens. Rorowa can also return one Glitter card to the deck: a Rorowa from the soul takes an opposing rear-guard along, or a grade 3 Radylina is replaced by a grade 2 one.',
       'For one Counter-Blast, the grade 2 Radylina calls a Momokke token. Let it attack from behind Radylina, then Radylina itself. Against a grade 3 vanguard, you can then retire both to call the grade 3 one from hand.',
@@ -292,7 +292,7 @@ const decks: StarterDeck[] = [
       'D-BT04/WO01': 4, // Soul Repose Pixy, Petronella
     },
   },
-  // 83rd of 326 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/619MM
+  // 83rd of 328 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/619MM
   {
     id: 'argosiren',
     line: 'argosiren',
@@ -301,7 +301,7 @@ const decks: StarterDeck[] = [
     pitch: 'Prepare two orders every turn, and spend them to attack twice with your vanguard.',
     style: 'Combo',
     difficulty: 2,
-    strength: 63,
+    strength: 51,
     tips: [
       'Get two different Tidings into the order zone each turn: play one, and discard the other for Calliopeia’s ability, which puts it there from the drop zone.',
       'Attack with a rear-guard before Calliopeia. Against a grade 3 vanguard, one Counter-Blast and three Energy bind both Tidings, and both units stand up again.',
@@ -332,7 +332,7 @@ const decks: StarterDeck[] = [
       'D-BT05/037': 1, // Zypsophila Fairy, Asher
     },
   },
-  // 8th of 179 at Summer Festival 2026, Mexico City: https://decklog-en.bushiroad.com/view/4LYDK
+  // 8th of 187 at Summer Festival 2026, Mexico City: https://decklog-en.bushiroad.com/view/4LYDK
   {
     id: 'lascaria',
     line: 'lascaria',
@@ -341,7 +341,7 @@ const decks: StarterDeck[] = [
     pitch: 'Guard with orders, and gather the whole family on the field for your own attacks.',
     style: 'Control',
     difficulty: 1,
-    strength: 60,
+    strength: 61,
     tips: [
       'Fill the field with Veleno units. Lascaria counts as one: on your turn, three make each other stronger, and five give it a critical against a grade 3 vanguard.',
       'Attack with Agrigias first, then with Lascaria. As soon as Lascaria attacks, each Agrigias can stand up for one Counter-Blast and attack again.',
@@ -366,12 +366,12 @@ const decks: StarterDeck[] = [
       'DZ-BT01/070': 4, // Honeycomb Thyreus
       'D-SS05/002': 1, // Spiritual King of Aquatics, Idosfaro
       'D-BT03/054': 4, // Aspiring Maiden, Alana
-      'D-BT01/114': 4, // Abyss Temptation
+      'D-PR/413': 4, // New Horizons, Yumenokessho POPY
       'D-BT04/059': 3, // Serene Maiden, Lena
-      'D-BT01/117': 4, // Elegy Pixy
+      'D-PR/414': 4, // New Horizons, Yumenokessho ROSE
     },
   },
-  // 5th of 496 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/740PF
+  // 5th of 515 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/740PF
   {
     id: 'estacion',
     line: 'estacion',
@@ -380,7 +380,7 @@ const decks: StarterDeck[] = [
     pitch: 'Play your blasts again from the drop zone, and choose offense or defense every turn.',
     style: 'Tactical',
     difficulty: 3,
-    strength: 63,
+    strength: 62,
     tips: [
       'Every turn, the Blast token turns two or three rear-guards into plant gauge and draws a card. From grade 3 on, every three gauges give your front row 5,000 power on your turn.',
       'Attack a vanguard with Valgrowth first: it leaves afterwards and draws a card. When Estacion attacks, two plant gauges call another Blast unit.',
@@ -405,12 +405,12 @@ const decks: StarterDeck[] = [
       'D-SS08/023': 1, // Elementaria Sanctitude
       'D-BT01/025': 1, // Source Dragon Deity of Blessings, Blessfavor
       'DZ-TD05/014': 4, // Peppery Pepper
-      'D-BT01/114': 4, // Abyss Temptation
+      'D-PR/413': 4, // New Horizons, Yumenokessho POPY
       'DZ-BT16/040': 3, // Lead Rabbit
       'DZ-TD05/017': 4, // Cheery Support Elf
     },
   },
-  // 7th of 122 at Summer Festival 2026, Vancouver: https://decklog-en.bushiroad.com/view/6LCNM
+  // 7th of 126 at Summer Festival 2026, Vancouver: https://decklog-en.bushiroad.com/view/6LCNM
   {
     id: 'zerith',
     line: 'zerith',
@@ -419,7 +419,7 @@ const decks: StarterDeck[] = [
     pitch: 'Call a double of your vanguard that attacks from the back row with a drive check.',
     style: 'Many attacks',
     difficulty: 2,
-    strength: 72,
+    strength: 79,
     tips: [
       'Keep the circle behind Zerith free. For one Counter-Blast each turn, it calls a double there, which attacks from the back row and makes a drive check. On your opponent’s turn, retire it to give an attacked unit 10,000 power.',
       'Attack with Zerith and the double before Fontijn. In the front row, it gains 5,000 power with each attack of a grade 3 Fantôme.',
@@ -460,7 +460,7 @@ const decks: StarterDeck[] = [
     pitch: 'Use three Magicks again and again, and stand up for a second attack.',
     style: 'Combo',
     difficulty: 3,
-    strength: 60,
+    strength: 68,
     tips: [
       'Use two Magicks every turn: the first on its own, the second with Berucrea’s ability for one Soul-Blast. The other way round is not possible.',
       'Attack with Berucrea first. For one Counter-Blast, it stands up and attacks again, and each attack gives Nilsveiggr 5,000 power until the end of the turn.',
@@ -502,7 +502,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fill the drop zone card by card, and let your whole team attack a second time.',
     style: 'Power',
     difficulty: 1,
-    strength: 29,
+    strength: 23,
     tips: [
       'Attack with your rear-guards first, then with Belgr. After its attack on a vanguard, one Counter-Blast stands a whole column up, and those rear-guards can attack again.',
       'Fill the drop zone. With fifteen cards there, Belgr stands up all your rear-guards against a grade 3 vanguard, and with twenty it has 15,000 more power on your turn.',
@@ -539,7 +539,7 @@ const decks: StarterDeck[] = [
     pitch: 'Gather three who have arrived in paradise, and attack with Triple Drive every turn.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 54,
+    strength: 52,
     tips: [
       'Three rear-guards with "One Who Arrived at Paradise" in their names give Nannaclir Triple Drive. Yotil and Noctoran can already stay on the field when you ride over them.',
       'Call Leaves Feather Dragon as the third of them. For one Counter-Blast, it then looks at seven cards instead of three.',
@@ -569,7 +569,7 @@ const decks: StarterDeck[] = [
       'DZ-TD05/017': 4, // Cheery Support Elf
     },
   },
-  // 7th of 326 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/6144K
+  // 7th of 328 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/6144K
   {
     id: 'reguregnus',
     line: 'reguregnus',
@@ -578,7 +578,7 @@ const decks: StarterDeck[] = [
     pitch: 'Give up two units after your attack, and rise again as something greater.',
     style: 'Combo',
     difficulty: 3,
-    strength: 52,
+    strength: 59,
     tips: [
       'Athanasios has to lie in the drop zone. Discard it for a ride, or guard with it early, because it has 5,000 shield for every grade of your vanguard.',
       'Attack with your rear-guards, then with Reguregnus. Give it all your triggers, because Athanasios takes them over when you retire two units for one Counter-Blast and ride it.',
@@ -619,7 +619,7 @@ const decks: StarterDeck[] = [
     pitch: 'Switch your rows in the middle of the battle, so that every ship gets to attack.',
     style: 'Many attacks',
     difficulty: 2,
-    strength: 31,
+    strength: 44,
     tips: [
       'Fill the left and right columns, and do not boost. Attack with the front row first: when Welstra attacks, both columns switch for one Counter-Blast.',
       'Unmoor as many units as you can when the battle phase begins, for one Soul-Blast each. Every Uvestei Dragon then takes 5,000 power from your opponent’s vanguard.',
@@ -646,6 +646,47 @@ const decks: StarterDeck[] = [
       'D-BT06/100': 4, // Dual Pressure Dragon
       'D-BT02/054': 3, // Frenzied Heiress
       'D-SS05/061': 4, // Battle Siren, Dorcea
+    },
+  },
+  // 1st team at Spring Fest 2024, Mexico: https://decklog-en.bushiroad.com/view/2XBDJ
+  {
+    id: 'mushiking',
+    line: 'mushiking',
+    name: 'Tarandus Stag-beetle',
+    nation: 'stoicheia',
+    pitch: 'Pair each beetle with the attack that suits it, and let the largest one strike twice.',
+    style: 'Tactical',
+    difficulty: 2,
+    strength: 62,
+    tips: [
+      'Your first ride puts three different Attack cards from your deck into the order zone. When a beetle attacks, rest one of them to use it. On your next turn, it stands up again.',
+      'Use Machine Gun Punches when Tarandus Stag-beetle attacks: for one Counter-Blast, it stands up again after the battle. Discard another copy, and the second attack makes a drive check.',
+      'Japanese Beetle attacks with 23,000 power if it uses Super Tornado Throw. Keep Rolling Clutch Hold for Parry Stag-beetle: for one Soul-Blast, it prevents an opposing rear-guard from standing up.',
+      'For one Soul-Blast, the crest finds a beetle or an Attack card every turn. Discard spare Attack cards for Gather Upon Me, Ye Wandering Souls: your vanguard then makes one more drive check per attack.',
+    ],
+    cover: 'D-BT13/EX01',
+    ride: ['D-BT13/EX10', 'D-BT13/EX08', 'D-BT13/EX06', 'D-BT13/EX01', 'DZ-TD01/005'],
+    main: {
+      'D-BT13/EX01': 3, // Tarandus Stag-beetle
+      'D-BT13/EX05': 4, // Parry Stag-beetle
+      'D-BT13/EX09': 4, // Japanese Beetle
+      'D-BT09/FR38': 3, // Burrow Mushrooms
+      'D-BT12/014': 1, // Green Jeweled Beast, Elmedar
+      'D-BT13/EX11': 4, // Machine Gun Punches
+      'D-BT04/030': 4, // Gather Upon Me, Ye Wandering Souls
+      'D-BT13/EX19': 4, // Super Tornado Throw
+      'D-BT13/EX15': 2, // Rolling Clutch Hold
+      'D-SS12/045': 1, // Bracing Angel Ladder
+      'D-BT06/054': 3, // Custodial Dragon
+      'D-SS08/023': 1, // Elementaria Sanctitude
+      'D-BT01/025': 1, // Source Dragon Deity of Blessings, Blessfavor
+      'D-BT03/054': 4, // Aspiring Maiden, Alana
+      'D-BT11/EX01': 1, // Poppin'Party, Kasumi Toyama
+      'D-BT11/EX02': 1, // Poppin'Party, Tae Hanazono
+      'D-BT11/EX03': 1, // Poppin'Party, Rimi Ushigome
+      'D-BT11/EX04': 1, // Poppin'Party, Saya Yamabuki
+      'D-BT02/054': 3, // Frenzied Heiress
+      'D-BT06/103': 4, // Rythimica Kiwi
     },
   },
 ];

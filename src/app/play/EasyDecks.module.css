@@ -13,7 +13,7 @@
   font-size: var(--n-s);
   line-height: 1;
 }
-/* Three doors above the six nations. The first one, which leads on from the tutorial, is the widest. */
+/* Three doors above the nations. The first one, which leads on from the tutorial, is the widest. */
 .decks {
   display: grid;
   grid-template-columns: 1.24fr 1fr 1fr;

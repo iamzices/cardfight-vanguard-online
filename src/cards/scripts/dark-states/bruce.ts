@@ -1,12 +1,11 @@
 import { act, auto, cont, defineCards, later, play, when } from '#engine/abilities.ts';
-import { counterBlast, energyBlast, move, moveSelf, retire, soulBlast } from '#engine/costs.ts';
+import { counterBlast, move, moveSelf, soulBlast } from '#engine/costs.ts';
 import type { Ctx } from '#engine/ctx.ts';
 import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
 import {
   boosting,
   chooseColumn,
-  duringMyTurn,
   moveFrom,
   ownColumn,
   retireOne,
@@ -64,24 +63,6 @@ export default defineCards({
       retireOne(c),
     ),
   ],
-  // Diabolos Jetbacker, Lenard
-  'D-BT02/004': [
-    cont('RC', (c) => {
-      if (!inFinalRush(c)) return;
-      c.give(c.self, { power: 5000 });
-      c.flag(c.self, 'attacksColumn');
-    }),
-    auto(when.hits('RC'), function* (c) {
-      c.soulCharge(1);
-      if (c.vgIs(VIOLENCE) && c.open().length) yield* c.callFrom(c.soul(), { upTo: true, open: true });
-    }),
-  ],
-  // Diabolos Boys, Chester
-  'D-BT02/079': [
-    cont('RC', (c) => {
-      if (boosting(c) && c.battle?.attacker === c.vg) c.give(c.self, { power: 5000 });
-    }),
-  ],
   // Special "Violence" Yell
   'D-BT02/081': [
     play({ if: (c) => c.units(VIOLENCE).length > 0 }, function* (c) {
@@ -97,20 +78,6 @@ export default defineCards({
       const open = c.oppOpen().length;
       if (inFinalRush(c))
         yield* c.dig({ look: open, n: open, filter: { unit: true }, into: 'call', others: 'soul' });
-    }),
-  ],
-  // Diabolos Striker, Bryan
-  'D-BT03/032': [
-    act('RC', { cost: [soulBlast(2)], limit: 'turn' }, (c) => {
-      c.give(c.allUnits({ row: 'front' }), { power: 5000 }, 'turn');
-      if (inFinalRush(c)) c.give(c.vg, { critical: 1 }, 'turn');
-    }),
-  ],
-  // Diabolos Madonna, Meryl
-  'D-BT03/071': [
-    auto(when.attacksVanguard('RC'), function* (c) {
-      c.give(c.self, { power: 2000 }, 'turn');
-      if (inFinalRush(c) && (yield* c.mayPay([soulBlast(1)]))) c.give(c.vg, { power: 10_000 }, 'turn');
     }),
   ],
   // Diabolos, "Unrivaled" Bruce
@@ -264,33 +231,5 @@ export default defineCards({
     cont('GC', (c) => {
       if (c.vgIs({ ...BRUCE, grade: 4 })) c.give(c.self, { shield: 10_000 });
     }),
-  ],
-  // Diabolos Striker, Orlindo
-  'DZ-SS08/Re09': [
-    ...[when.discarded(duringMyTurn), when.movedTo('soul', (e, c) => e.from === 'deck' && c.myTurn)].map(
-      (timing) =>
-        auto(timing, { if: (c) => c.vgIs(DIABOLOS) && c.unmoved, cost: [energyBlast(3)], text: 1 }, (c) =>
-          c.call(c.self, { to: 'back', open: true }),
-        ),
-    ),
-    auto(
-      when.event(
-        'battleEnded',
-        'RC',
-        (e, c) => e.side === c.me && e.uid !== c.vg && c.is(c.self, { at: 'BC' }),
-      ),
-      { if: inFinalRush, cost: [retire(2, { ...DIABOLOS, row: 'front' })], limit: 'turn' },
-      function* (c) {
-        c.draw();
-        const [unit] = yield* c.choose(c.rears({ row: 'back' }), {
-          intent: 'help',
-          verb: 'Move',
-          prompt: 'Choose a back row rear-guard to move',
-        });
-        if (unit === undefined || !c.open().length) return;
-        const circle = yield* c.chooseCircle('me', `Move ${c.name(unit)} to an open circle`, c.open());
-        if (circle) c.shift(unit, circle);
-      },
-    ),
   ],
 });

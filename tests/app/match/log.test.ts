@@ -50,12 +50,55 @@ describe('the log', () => {
     expect(say({ t: 'shuffle', side: 0 })).toBeUndefined();
   });
 
+  test('leaves out what stays on a circle when the unit above it goes', () => {
+    const [unit, factor] = [mine.circles.FL!, mine.circles.V!];
+    const cards = [
+      { uid: unit, from: spot(0, 'circle', 'FL'), to: spot(0, 'hand') },
+      { uid: factor, from: spot(0, 'gauge'), to: spot(0, 'circle', 'FL') },
+    ];
+    expect(say({ t: 'move', why: null, cards })).toBe('Berserk Dragon goes to your hand');
+  });
+
+  test('names both units that go to the guardian circle together', () => {
+    const cards = (['V', 'FL'] as const).map((circle) => ({
+      uid: mine.circles[circle]!,
+      from: spot(0, 'circle', circle),
+      to: spot(0, 'gc'),
+    }));
+    expect(say({ t: 'move', why: 'intercept', cards })).toMatch(
+      /^Dragonic Overlord and Berserk Dragon intercept/,
+    );
+    expect(say({ t: 'move', why: 'intercept', cards: cards.slice(1) })).toMatch(/^Berserk Dragon intercepts/);
+  });
+
+  test('calls the order zone memory as long as it is regarded as that', () => {
+    const goes = (crest: string[]): string | undefined => {
+      const remembers = scenario({ opp: { crest, order: ['DZ-BT02/EX07'] } }).match.view(0);
+      const cards = [{ uid: remembers.sides[1].order[0]!, from: spot(1, 'deck'), to: spot(1, 'order') }];
+      const beat: Beat = { t: 'move', why: null, cards };
+      return sentenceFor({ beat, view: remembers }, view, PLAYERS)?.text;
+    };
+    expect(goes(['DZ-BT02/EX31'])).toBe('Yotsuba Nakano goes to Kai’s memory');
+    expect(goes([])).toBe('Yotsuba Nakano goes to Kai’s order zone');
+  });
+
   test('knows which ability was used, as far as the match does', () => {
     const used = (def: string, text: number | null) =>
       sentenceFor({ beat: { t: 'ability', side: 0, uid: mine.circles.V!, def, text }, view }, view, PLAYERS);
     const line = { kind: 'ability', side: 0, text: 'Dragonic Overlord uses its ability', def: 'D-BT02/001' };
     expect(used('D-BT02/001', 2)).toEqual({ ...line, ability: 2 });
     expect(used('D-BT02/001', null)).toEqual({ ...line, ability: null });
+  });
+
+  test('has a unit with [Völundr] played when it is armed', () => {
+    const t = scenario({ me: { V: 'D-TB02/006', hand: ['D-TB02/019'] } });
+    t.match.watching = [false, true];
+    t.play('D-TB02/019');
+    const said = t.match.takeFrames().flatMap(({ beat, views }) => {
+      const sentence = sentenceFor({ beat, view: views[1]! }, null, PLAYERS);
+      return sentence ? [sentence.text] : [];
+    });
+    expect(said).toEqual(['Lena plays Hrist']);
   });
 
   test('names triggers and what units gain', () => {
@@ -129,5 +172,7 @@ describe('the story of a match', () => {
       moral(BLANK_STORY, { ...view, winner, reason }, PLAYERS);
     expect(end('concede', 0)).toBe('Kai conceded.');
     expect(end('deckOut', 1)).toBe('You ran out of cards.');
+    expect(end('effect', 0)).toBe('Kai lost by the effect of a card.');
+    expect(end('effect', 1)).toBe('You lost by the effect of a card.');
   });
 });
