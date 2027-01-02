@@ -13,7 +13,7 @@ test.each(NATIONS)(
     const rng = seedRng(`touch/${nation}`);
     const ready = STARTER_DECKS.filter((deck) => deck.nation === nation);
     const pick = (random: boolean): DeckList =>
-      random || !ready.length ? randomDeck(nation, rng) : ready[nextInt(rng, ready.length)]!;
+      random ? randomDeck(nation, rng) : ready[nextInt(rng, ready.length)]!;
     let compared = 0;
     for (const random of [false, true, false, true]) {
       const decks: [DeckList, DeckList] = [pick(random), pick(random)];

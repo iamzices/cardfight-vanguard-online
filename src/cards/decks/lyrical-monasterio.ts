@@ -1,7 +1,7 @@
 import type { StarterDeck } from './types.ts';
 
 const decks: StarterDeck[] = [
-  // 65th of 206 at BCS 26/27, Surakarta: https://decklog-en.bushiroad.com/view/5BLSD
+  // 65th of 207 at BCS 26/27, Surakarta: https://decklog-en.bushiroad.com/view/5BLSD
   {
     id: 'kairi',
     line: 'kairi',
@@ -10,7 +10,7 @@ const decks: StarterDeck[] = [
     pitch: 'Take tired units back into your hand, and send fresh ones out to attack again.',
     style: 'Combo',
     difficulty: 2,
-    strength: 72,
+    strength: 75,
     tips: [
       'Attack with your rear-guards first and with Kairi after them. Its attack returns two of them to your hand, and for one Counter-Blast you call them again, ready for another attack.',
       'Put Penelopp in front. When Kairi returns your other front row rear-guard, Penelopp’s column stands up again for one Soul-Blast.',
@@ -44,7 +44,7 @@ const decks: StarterDeck[] = [
       'D-LBT01/114': 4, // Languid Relaxation, Marguerite
     },
   },
-  // 29th of 284 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/29GHR
+  // 29th of 294 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/29GHR
   {
     id: 'krysrain',
     line: 'krysrain',
@@ -53,7 +53,7 @@ const decks: StarterDeck[] = [
     pitch: 'Gather units with many different names, and lend one of them your full power.',
     style: 'Balanced',
     difficulty: 2,
-    strength: 54,
+    strength: 62,
     tips: [
       'Call four rear-guards with different names. Then one Counter-Blast pays for all four of Krysrain’s effects instead of one.',
       'Give the 15,000 power to Francette, because Krysrain then gains 10,000 as well. Attack with Francette first. When Krysrain attacks, put Rochelle into the soul for three Energy, and Francette stands up again.',
@@ -87,7 +87,7 @@ const decks: StarterDeck[] = [
       'D-LBT01/114': 1, // Languid Relaxation, Marguerite
     },
   },
-  // 91st of 326 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/17GAB
+  // 91st of 328 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/17GAB
   {
     id: 'siana',
     line: 'siana',
@@ -130,7 +130,7 @@ const decks: StarterDeck[] = [
       'D-LBT03/029': 2, // Two Of Us, Rhyme
     },
   },
-  // 14th of 182 at Summer Festival 2026, Ho Chi Minh City: https://decklog-en.bushiroad.com/view/51LCV
+  // 14th of 183 at Summer Festival 2026, Ho Chi Minh City: https://decklog-en.bushiroad.com/view/51LCV
   {
     id: 'levrsoeurs',
     line: 'levrsoeurs',
@@ -139,7 +139,7 @@ const decks: StarterDeck[] = [
     pitch: 'Lift three sisters to the power of your vanguard, and attack with all of them.',
     style: 'Many attacks',
     difficulty: 2,
-    strength: 33,
+    strength: 38,
     tips: [
       'After your rides, Cocris, Haudia, and Calmina lie in the soul. Against a grade 3 vanguard, Charmout calls all three every turn for one Counter-Blast.',
       'Attack with Charmout first and without a boost. Three sisters with different names then have its power for the rest of the turn.',
@@ -169,7 +169,7 @@ const decks: StarterDeck[] = [
       'DZ-LBT02/TGR10': 1, // For the Pure White Audience, Actica
     },
   },
-  // 122nd of 284 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/25QPD
+  // 122nd of 294 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/25QPD
   {
     id: 'overdrive',
     line: 'overdrive',
@@ -216,7 +216,7 @@ const decks: StarterDeck[] = [
     pitch: 'Gather three members of the band, and let another star take over after your attack.',
     style: 'Combo',
     difficulty: 2,
-    strength: 36,
+    strength: 31,
     tips: [
       'Besides Rougia you need two FL∀MMe-Glam units with different names. After its attack, Bleucrea then rides over it for one Counter-Blast, and attacks as well.',
       'Keep Bleucrea in the soul, because the deck has only one. Never pay a Soul-Blast with it, and do not let Rougia call it from there.',
@@ -247,7 +247,7 @@ const decks: StarterDeck[] = [
       'DZ-TD06/017': 4, // Talkative Hour, Tanmuz
     },
   },
-  // 185th of 284 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/474NZ
+  // 185th of 294 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/474NZ
   {
     id: 'luticia',
     line: 'luticia',
@@ -256,7 +256,7 @@ const decks: StarterDeck[] = [
     pitch: 'Pile up curses in your soul, until your vanguard can attack twice every turn.',
     style: 'Combo',
     difficulty: 2,
-    strength: 46,
+    strength: 36,
     tips: [
       'With four Cursed Play cards in your soul, Luticia can attack twice for one Counter-Blast and a card from hand. With six, Rive Etoile makes two drive checks each time.',
       'Play a Cursed Play card in your own turn, and Anathema Slap Twinkle in your opponent’s. They go into the soul, and Naustria can add one more.',
@@ -289,7 +289,7 @@ const decks: StarterDeck[] = [
       'D-SS05/065': 1, // Diva of Ataraxia, Georgina
     },
   },
-  // 102nd of 373 at Summer Festival 2026, Duluth: https://decklog-en.bushiroad.com/view/4UDL9
+  // 102nd of 379 at Summer Festival 2026, Duluth: https://decklog-en.bushiroad.com/view/4UDL9
   {
     id: 'supremacy',
     line: 'supremacy',
@@ -298,7 +298,7 @@ const decks: StarterDeck[] = [
     pitch: 'Send your opening act into the soul, and take the stage for a second attack.',
     style: 'Power',
     difficulty: 2,
-    strength: 37,
+    strength: 45,
     tips: [
       'Attack with your rear-guards first, and with Lisciafael without a boost. For three Energy, it puts two or more of them into the soul, for 5,000 power each and one more drive check.',
       'Put Balatial into the soul, because it then draws a card. Keep Albellina: alone in front, it stands up again for one Counter-Blast when Lisciafael attacks.',
@@ -339,7 +339,7 @@ const decks: StarterDeck[] = [
     pitch: 'Empty your soul, and stand your front row up again for a second round of attacks.',
     style: 'Aggressive',
     difficulty: 3,
-    strength: 31,
+    strength: 35,
     tips: [
       'All Powerful abilities need an empty soul, and each ride puts a card there. Clear it every turn with Stolas, Custodia, Rarako, or Relie.',
       'Enduring Beauty’s attack stands your Powerful rear-guards in front. Discard Coming Beauty for it, which Rinna finds, or pay one Counter-Blast after a persona ride.',
@@ -381,7 +381,7 @@ const decks: StarterDeck[] = [
     pitch: 'Charm your opponent’s rear-guards into attacking their own vanguard.',
     style: 'Tricky',
     difficulty: 3,
-    strength: 43,
+    strength: 45,
     tips: [
       'Every turn, three Energy make an opposing rear-guard attack its own vanguard and then leave the field. Call Quilty first, because it gains 5,000 power from that attack.',
       'Attack with a normal unit before Myun. For a card from hand, Myun’s attack stands it up, but it goes to the bottom of the deck at the end of the turn. Discard a Myun card for that: you draw a card, and Myun becomes stronger.',
@@ -410,7 +410,7 @@ const decks: StarterDeck[] = [
       'DZ-TD06/017': 4, // Talkative Hour, Tanmuz
     },
   },
-  // 6th of 122 at Summer Festival 2026, Vancouver: https://decklog-en.bushiroad.com/view/64NZ3
+  // 6th of 126 at Summer Festival 2026, Vancouver: https://decklog-en.bushiroad.com/view/64NZ3
   {
     id: 'lettiamates',
     line: 'lettiamates',
@@ -419,7 +419,7 @@ const decks: StarterDeck[] = [
     pitch: 'Let two units attack from the back row, on every one of your turns.',
     style: 'Many attacks',
     difficulty: 2,
-    strength: 53,
+    strength: 50,
     tips: [
       'Fill the back row with attackers. For one Soul-Blast, Magnolia lets two of them attack from there, and for one Counter-Blast they gain 10,000 power against a grade 3 vanguard.',
       'Discard Uncizera and Tarnu early. Whenever you ride a Magnolia, one of each can come back from the drop zone, unless you already have it on the field.',
@@ -455,7 +455,7 @@ const decks: StarterDeck[] = [
       'D-LBT01/114': 1, // Languid Relaxation, Marguerite
     },
   },
-  // 18th of 342 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/2GMCD
+  // 18th of 354 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/2GMCD
   {
     id: 'xceedance',
     line: 'xceedance',
@@ -464,7 +464,7 @@ const decks: StarterDeck[] = [
     pitch: 'Bind more and more cards, and gain a drive check, a critical, and one more attacker.',
     style: 'Combo',
     difficulty: 2,
-    strength: 59,
+    strength: 72,
     tips: [
       'Bind another Crimson Moonlight every turn. Each one in the bind zone gives Impauldio one more effect: a drive check, a critical, or an attacker in the back row.',
       'Discard Valsheblan when you ride: for one Soul-Blast, it finds Crimson Moonlight. Play that order early, because Impauldio can still bind it from the drop zone.',
@@ -495,7 +495,7 @@ const decks: StarterDeck[] = [
       'DZ-BT01/146': 2, // Wood Elemental, Leafy
     },
   },
-  // 155th of 342 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/5HM7K
+  // 155th of 354 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/5HM7K
   {
     id: 'fenelle',
     line: 'fenelle',
@@ -540,7 +540,7 @@ const decks: StarterDeck[] = [
     pitch: 'Collect critical triggers as stars, and turn them over for one great turn.',
     style: 'Combo',
     difficulty: 3,
-    strength: 42,
+    strength: 46,
     tips: [
       'Keep critical triggers in hand. Almajest Celestage puts one into the order zone every turn, and you draw two cards or search for Crimson Moonlight.',
       'Each turn, turn critical triggers face down for Unica: one gives a critical, three strengthen your front row, and five weaken those your opponent guards with.',
@@ -566,6 +566,45 @@ const decks: StarterDeck[] = [
       'DZ-TD06/014': 4, // Cheerful Sunshine, Wallis
       'D-LBT02/045': 3, // Snowskip, Palvi
       'DZ-TD06/017': 4, // Talkative Hour, Tanmuz
+    },
+  },
+  // Most wins with Lyrical Monasterio in the nation tournament of WGP Deluxe 2024 Season 1, Kokura: https://cf-vanguard.com/deckrecipe/events/vgfes2024_nation_lyrical_monasterio
+  {
+    id: 'sakuramiko',
+    line: 'sakuramiko',
+    name: 'Sakura Miko',
+    nation: 'lyrical-monasterio',
+    pitch: 'Fire a cannonball every turn, and trade places with a friend for a second attack.',
+    style: 'Combo',
+    difficulty: 3,
+    strength: 27,
+    tips: [
+      'Your first ride puts All Set Up! into the order zone. Rest it every turn: it adds a card to the soul and puts a Cannonball card from your hand into the order zone for free, which draws a card.',
+      'Put Flower Cannonball from the order zone into the drop zone before Miko attacks. For two Soul-Blasts, the attack then gives three of your units 10,000 power until the end of the turn.',
+      'Place Hoshimachi Suisei behind Miko, and keep a card and one Counter-Blast for it. Against a grade 3 vanguard, the two trade places after Miko’s attack, and Suisei attacks as your vanguard.',
+      'Put a Cannonball card into the drop zone before you call Milagros. It takes that card back to your hand for another one that goes into the soul, and has 10,000 more power for the rest of the turn.',
+    ],
+    cover: 'D-BT10/EX01',
+    ride: ['D-BT10/EX05', 'D-BT10/EX03', 'D-BT10/EX02', 'D-BT10/EX01', 'DZ-TD01/005'],
+    main: {
+      'D-BT10/EX01': 3, // Where Sakura Dance, Sakura Miko
+      'D-LBT04/021': 4, // Revere One, Milagros
+      'D-LBT03/035': 3, // Schedule Coordinating, Remory
+      'DZ-SS01/010': 4, // Seasong Dragon, Elestino
+      'D-BT10/EX04': 4, // To Her Dream Stage, Hoshimachi Suisei
+      'D-LBT03/014': 3, // Cooling Heart, Yuika
+      'D-LBT03/050': 4, // Flower Cannonball
+      'DZ-SS08/Re37': 3, // Beware The Sneeze of Fireworks
+      'D-SS12/045': 1, // Bracing Angel Ladder
+      'D-LBT03/108': 1, // All Set Up!
+      'D-LBT04/056': 3, // Sturdy Sweets, Sameel
+      'D-SS08/023': 1, // Elementaria Sanctitude
+      'D-SS05/002': 1, // Spiritual King of Aquatics, Idosfaro
+      'D-LBT02/043': 4, // Precious Tune, Edwige
+      'D-BT11/EX17': 2, // Roselia, Sayo Hikawa
+      'D-BT11/EX26': 2, // Morfonica, Mashiro Kurata
+      'D-LBT02/044': 3, // Transparent Snowy Night, Beretoi
+      'D-LBT04/089': 4, // Love thy Cat, Lysanne
     },
   },
 ];

@@ -10,7 +10,7 @@ const decks: StarterDeck[] = [
     pitch: 'Let a swordsman of light and one of darkness lend their strength to your vanguard.',
     style: 'Balanced',
     difficulty: 1,
-    strength: 42,
+    strength: 36,
     tips: [
       'Attack with Blaster Blade and Blaster Dark first. When Majesty attacks the vanguard, both go into the soul beneath Majesty: Blade retires a unit of your opponent, and Dark adds a drive check.',
       'While both are in the soul, Majesty deals two damage. Blade is there from the start because you rode over it, so Dark is all you need. When a cost takes cards from the soul, choose others.',
@@ -41,7 +41,7 @@ const decks: StarterDeck[] = [
       'D-SD03/014': 1, // Healer of Heavenly Staff, Arshes
     },
   },
-  // 12th of 227 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/5BUDP
+  // 12th of 232 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/5BUDP
   {
     id: 'phantom-blaster',
     line: 'ren',
@@ -50,7 +50,7 @@ const decks: StarterDeck[] = [
     pitch: 'Give up your own units to retire your opponent’s, and win with one mighty blow.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 65,
+    strength: 61,
     tips: [
       'Each turn, for one Counter-Blast and two rear-guards with a Ren icon, Phantom Blaster Dragon retires a unit, gains 10,000 power, and deals two damage.',
       'Attack with Blaster Dark first. When the vanguard attacks, one Soul-Blast stands Dark up, with drive checks if the vanguard’s ability retired two units this turn.',
@@ -88,7 +88,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fill the field with heavy hitters, and stand them up again after they have attacked.',
     style: 'Power',
     difficulty: 1,
-    strength: 59,
+    strength: 61,
     tips: [
       'Attack with a rear-guard first and with Bastion Accord after it. Accord then stands that unit up, and it attacks a second time.',
       'Illtyyd behind that rear-guard stands up with it and boosts again, but goes into the soul at the end of the turn.',
@@ -115,7 +115,7 @@ const decks: StarterDeck[] = [
       'D-SD03/014': 4, // Healer of Heavenly Staff, Arshes
     },
   },
-  // 2nd of 496 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/4GUFB
+  // 2nd of 515 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/4GUFB
   {
     id: 'rezael',
     line: 'rezael',
@@ -124,7 +124,7 @@ const decks: StarterDeck[] = [
     pitch: 'Bring fallen units back in the middle of the battle, and let your vanguard attack twice.',
     style: 'Many attacks',
     difficulty: 2,
-    strength: 69,
+    strength: 73,
     tips: [
       'Attack with your rear-guards first. When Rezael attacks, it calls two units from the drop zone in their place, so discard good units when you ride.',
       'Fated One calls two units of different grades, together no higher than your damage. Veritas, the grade 4 to ride next, calls any two different units of grade 2 or greater.',
@@ -158,7 +158,7 @@ const decks: StarterDeck[] = [
       'D-SD03/014': 1, // Healer of Heavenly Staff, Arshes
     },
   },
-  // 11th of 326 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/2UJZ9
+  // 11th of 328 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/2UJZ9
   {
     id: 'youthberk',
     line: 'youthberk',
@@ -167,7 +167,7 @@ const decks: StarterDeck[] = [
     pitch: 'Attack, change into a new form in the middle of the turn, and attack again.',
     style: 'Combo',
     difficulty: 2,
-    strength: 63,
+    strength: 54,
     tips: [
       'After Rebuild has attacked, ride Exist from your hand. It stands, so your vanguard attacks a second time. At the end of the turn you change back.',
       'Attack with one rear-guard before Rebuild and save the other. Exist gives your front row 10,000 power and stands the first one up for three Energy.',
@@ -207,7 +207,7 @@ const decks: StarterDeck[] = [
     pitch: 'Call fresh units over tired ones, and take the old ones back into your hand.',
     style: 'Combo',
     difficulty: 2,
-    strength: 50,
+    strength: 52,
     tips: [
       'Attack with a rear-guard first. When Alden attacks, call a fresh unit onto that circle: the old one returns to your hand, and the new one has 10,000 more power.',
       'Call onto Razionel if you can. The new unit gains another 10,000 power, and against a grade 3 vanguard one Soul-Blast stands a rear-guard up.',
@@ -239,7 +239,7 @@ const decks: StarterDeck[] = [
       'D-BT05/034': 1, // Invigorate Sage
     },
   },
-  // 46th of 331 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/2P15K
+  // 46th of 340 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/2P15K
   {
     id: 'shinemon',
     line: 'shinemon',
@@ -248,7 +248,7 @@ const decks: StarterDeck[] = [
     pitch: 'Prepare a place in your back row, and call a giant deity down to it.',
     style: 'Power',
     difficulty: 3,
-    strength: 43,
+    strength: 47,
     tips: [
       'Each turn, two Soul-Blasts let Uranus take two cards from the drop zone: one becomes an Astral Plane gauge, the other is called. So discard Valkerion when you ride.',
       'Call Valkerion behind the vanguard, where no other unit can stand. It attacks from there with 70,000 power, and goes back into the deck at the end of the turn.',
@@ -286,7 +286,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fill every circle around your king, then ride a dragon and let your knights attack twice.',
     style: 'Aggressive',
     difficulty: 1,
-    strength: 77,
+    strength: 69,
     tips: [
       'Alfred cannot be boosted. Fill all circles instead: every rear-guard gives it 2,000 power, and three of them add a drive check.',
       'Attack with one column first. When Alfred attacks, it calls two units with an Aichi icon from the deck, which can take the place of that column.',
@@ -326,7 +326,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fill the drop zone with small units, and stride turn after turn without paying.',
     style: 'Swarm',
     difficulty: 3,
-    strength: 49,
+    strength: 54,
     tips: [
       'Discard grade 1 cards early. With three of them in the drop zone, Luard can return two normal units from there to the deck and stride without paying.',
       'Maple calls itself from the drop zone when you stride. Retire it for Luard’s ability, which calls two cards of grade 1 or less from the deck for one Counter-Blast.',
@@ -361,7 +361,7 @@ const decks: StarterDeck[] = [
       'D-SS10/018': 4, // Dragdriver, Luard
     },
   },
-  // 98th of 284 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/13GNT
+  // 98th of 294 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/13GNT
   {
     id: 'houndraiser',
     line: 'houndraiser',
@@ -370,7 +370,7 @@ const decks: StarterDeck[] = [
     pitch: 'Let a beast attack from the back row, then stand it up to boost your vanguard.',
     style: 'Many attacks',
     difficulty: 2,
-    strength: 34,
+    strength: 43,
     tips: [
       'Put a High Beast of grade 1 or less behind Aoi. For one Counter-Blast, it attacks from the back row, stands up again, and can still boost.',
       'Attack with the High Beast behind Aoi first. Against a grade 3 vanguard, it has a drive check, and Hinami gives itself and another rear-guard 5,000 power.',
@@ -408,7 +408,7 @@ const decks: StarterDeck[] = [
     pitch: 'Place lenses on your circles, and gain power and Energy with every attack from there.',
     style: 'Combo',
     difficulty: 2,
-    strength: 61,
+    strength: 68,
     tips: [
       'Place a lens every turn for one Counter-Blast, first on the front row circles, then behind Levidras. Attacks and boosts from there gain 5,000 power and give you Energy.',
       'Attack with your rear-guards first. When Levidras attacks, Anotogaster on a lens stands up again for three Energy.',
@@ -438,7 +438,7 @@ const decks: StarterDeck[] = [
       'DZ-TD04/017': 4, // Bringer of Distant Sounds, Araunus
     },
   },
-  // 11th of 275 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/6QM65
+  // 11th of 282 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/6QM65
   {
     id: 'amorta',
     line: 'amorta',
@@ -447,7 +447,7 @@ const decks: StarterDeck[] = [
     pitch: 'Ride a second copy of your vanguard in the middle of the battle, and attack again.',
     style: 'Combo',
     difficulty: 3,
-    strength: 49,
+    strength: 52,
     tips: [
       'Attack with a rear-guard first. When Draconis attacks, it binds that unit and calls one from the deck that shares its name with any bound card.',
       'Discard Kekeyl when you ride. Once Draconis has bound it for four Energy and a card from hand, every other Kekeyl has 20,000 power on your turn.',
@@ -477,7 +477,7 @@ const decks: StarterDeck[] = [
       'DZ-SS13/017': 4, // Yggdrasil Maiden, Elaine
     },
   },
-  // 28th of 193 at BCS 26/27, Ho Chi Minh City: https://decklog-en.bushiroad.com/view/30BCD
+  // 28th of 196 at BCS 26/27, Ho Chi Minh City: https://decklog-en.bushiroad.com/view/30BCD
   {
     id: 'seraphicnotes',
     line: 'seraphicnotes',
@@ -486,7 +486,7 @@ const decks: StarterDeck[] = [
     pitch: 'Rest your whole team in battle, then stand one unit up on each side and attack again.',
     style: 'Combo',
     difficulty: 2,
-    strength: 45,
+    strength: 43,
     tips: [
       'All your rear-guards have to be at rest when Lianorn attacks. Then one of them stands up for one Counter-Blast, or one on each side against a grade 3 vanguard.',
       'The unit that stands up gains the power of the Fantôme unit in its column and can attack from the back row. So keep both outer columns full.',
@@ -517,7 +517,7 @@ const decks: StarterDeck[] = [
       'D-SD03/014': 1, // Healer of Heavenly Staff, Arshes
     },
   },
-  // 116th of 193 at BCS 26/27, Ho Chi Minh City: https://decklog-en.bushiroad.com/view/4BDKF
+  // 116th of 196 at BCS 26/27, Ho Chi Minh City: https://decklog-en.bushiroad.com/view/4BDKF
   {
     id: 'thegrea',
     line: 'thegrea',
@@ -526,7 +526,7 @@ const decks: StarterDeck[] = [
     pitch: 'Ride a swordswoman of light and one of darkness in turn, each as a persona ride.',
     style: 'Aggressive',
     difficulty: 3,
-    strength: 44,
+    strength: 46,
     tips: [
       'Ride Epee De Justice from your hand. It puts another Thegrea into the soul, which you ride as well for a card from hand: two persona rides in one turn.',
       'Ride Path of Light and Blooms in the Dark over each other: after its attack, the first can stand up a rear-guard, the second itself. Epee De Justice counts as the one beneath it and brings either back from the soul.',
@@ -567,7 +567,7 @@ const decks: StarterDeck[] = [
     pitch: 'Call lions from the top of your deck straight into the attack.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 43,
+    strength: 48,
     tips: [
       'When Ezel attacks a grade 3 vanguard, it calls two units, but only to open circles. So attack first with Slash Feather Dragon and Azaltus, which can leave afterwards.',
       'With Beaumains as your vanguard, discard a card in the main phase to ride Blond Ezel at once, a turn earlier than usual. Kyrph and Gareth have to be in the soul for it.',
@@ -597,7 +597,7 @@ const decks: StarterDeck[] = [
       'D-SD03/014': 4, // Healer of Heavenly Staff, Arshes
     },
   },
-  // 6th of 331 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/3MYQR
+  // 6th of 340 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/3MYQR
   {
     id: 'minerva',
     line: 'minerva',
@@ -606,7 +606,7 @@ const decks: StarterDeck[] = [
     pitch: 'Feed your soul with care, and spend it on a second attack.',
     style: 'Combo',
     difficulty: 2,
-    strength: 48,
+    strength: 49,
     tips: [
       'Put Regalia of Almighty into the soul when you ride. Against a grade 3 vanguard, a card from hand turns Minerva into it, and your front row gains 10,000 power.',
       'Regalia of Almighty attacks twice for one Counter-Blast and three Soul-Blasts. Pay with Melissa and Chamomile, because both can call themselves then, Chamomile for one more Counter-Blast.',
@@ -637,7 +637,7 @@ const decks: StarterDeck[] = [
       'D-BT05/034': 1, // Invigorate Sage
     },
   },
-  // 23rd of 275 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/5AYBB
+  // 23rd of 282 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/5AYBB
   {
     id: 'belfiore',
     line: 'belfiore',
@@ -646,7 +646,7 @@ const decks: StarterDeck[] = [
     pitch: 'Call maids from your garden every turn, and let all of them protect their lady.',
     style: 'Control',
     difficulty: 2,
-    strength: 53,
+    strength: 48,
     tips: [
       'Each turn the Garden engages two Bel-Fiore cards from your deck, and against a grade 3 vanguard Maier calls up to three with different names. Leave a Maier there to persona ride it next turn for a card from hand.',
       'Attack with Swera before Maier. For three Energy, it stands up when Maier attacks, and Sione behind it for one Soul-Blast.',
@@ -685,7 +685,7 @@ const decks: StarterDeck[] = [
     pitch: 'Hide agents beneath your orders, and reveal them when your vanguard strikes.',
     style: 'Combo',
     difficulty: 3,
-    strength: 19,
+    strength: 18,
     tips: [
       'Play a Monitored Tryst every turn from grade 2 on. Each one hides a card, and with three of them your Undercover units gain 5,000 power on your turn.',
       'Attack with Genics and a booster first. Both can go into the soul afterwards, and Mordalion’s attack calls two hidden Undercover cards in their place.',
@@ -712,7 +712,7 @@ const decks: StarterDeck[] = [
       'D-SD03/014': 4, // Healer of Heavenly Staff, Arshes
     },
   },
-  // 9th of 284 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/2NQ47
+  // 9th of 294 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/2NQ47
   {
     id: 'salvation',
     line: 'salvation',
@@ -721,7 +721,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fill your bind zone seal by seal, and strengthen your front row with every step.',
     style: 'Power',
     difficulty: 2,
-    strength: 66,
+    strength: 67,
     tips: [
       'Let Blangdmire bind four cards from the drop zone each turn. Your front row gains 5,000 power, 10,000 with ten bound cards, and 15,000 with thirteen.',
       'Attack with a column first. When Blangdmire attacks, it calls a bound Zamuug, which gains 10,000 power against a grade 3 vanguard, and a bound Baadact can follow behind it.',
@@ -750,6 +750,162 @@ const decks: StarterDeck[] = [
       'D-BT02/048': 3, // Bard of Heavenly Song, Alpacc
       'DZ-TD04/017': 3, // Bringer of Distant Sounds, Araunus
       'D-BT05/034': 1, // Invigorate Sage
+    },
+  },
+  // 20th of 451 at Summer Festival 2026, Manila: https://decklog-en.bushiroad.com/view/4EL6X
+  {
+    id: 'yotsuba',
+    line: 'yotsuba',
+    name: 'Yotsuba Nakano',
+    nation: 'keter-sanctuary',
+    pitch: 'Gather fourteen memories of your school days, and win the match without a last attack.',
+    style: 'Tactical',
+    difficulty: 2,
+    strength: 21,
+    tips: [
+      'With fourteen cards and all seven names in your memory, you win the match at the beginning of your turn. The crest looks for another card every turn, for one Soul-Blast.',
+      'With your first ride, put The Quintessential Quintuplets into memory, as the deck has only one. With six different names there, the attack of Yotsuba draws a card for one Counter-Blast.',
+      'Let Shining Smile attack rear-guards, which are rarely guarded. For one Counter-Blast and a Quintuplet from the drop zone, each hit brings any Quintuplet from the deck into memory.',
+      'Play Memories of School Festival with two cards of the same name in the drop zone: one goes into memory. With seven names there, a Quintuplet also makes a drive check and follows after its attack.',
+    ],
+    cover: 'DZ-BT02/EX07',
+    ride: ['D-PR/291', 'DZ-BT02/EX24', 'DZ-BT02/EX23', 'DZ-BT02/EX07', 'DZ-TD01/005'],
+    main: {
+      'DZ-BT02/EX07': 3, // The Quintessential Quintuplets, Yotsuba Nakano
+      'DZ-BT02/EX08': 4, // Shining Smile, Yotsuba Nakano
+      'DZ-BT01/011': 4, // Divine Sister, Biscotti
+      'DZ-BT02/EX23': 3, // The Bride's Letter, Yotsuba Nakano
+      'DZ-BT02/EX25': 4, // Day of School Festival! Yotsuba Nakano
+      'DZ-BT02/032': 3, // Obligator Dragon
+      'DZ-BT02/EX24': 3, // Night After School Festival, Yotsuba Nakano
+      'D-PR/291': 1, // The Quintessential Quintuplets
+      'DZ-BT02/EX26': 4, // Memories of School Festival for "Yotsuba Nakano"
+      'DZ-BT03/043': 1, // Protection: Twincast
+      'D-BT01/049': 3, // Aegismare Dragon
+      'D-SS08/023': 1, // Elementaria Sanctitude
+      'DZ-SS01/002': 1, // Spiritual King of Nightsky, Nyxlaszelia
+      'D-BT02/048': 4, // Bard of Heavenly Song, Alpacc
+      'DZ-BT06/037': 3, // Divine Sister, Natilla
+      'D-BT04/054': 4, // Protection Magic, Prorobi
+      'D-BT05/034': 2, // Invigorate Sage
+      'DZ-TD04/017': 1, // Bringer of Distant Sounds, Araunus
+      'D-BT06/096': 1, // Palpitation Angel
+    },
+  },
+  // 9th at WGP Deluxe 2025 Season 2, Tokyo: https://decklog.bushiroad.com/view/4C1SE
+  {
+    id: 'fern',
+    line: 'fern',
+    name: 'Fern',
+    nation: 'keter-sanctuary',
+    pitch: 'Play the same spell every turn, and strike before the battle has even begun.',
+    style: 'Aggressive',
+    difficulty: 2,
+    strength: 75,
+    tips: [
+      'Play a Zoltraak in every main phase. For one Counter-Blast, Fern attacks at once and stands up again for the battle phase. Against a grade 3 vanguard, this extra attack has a drive check, too.',
+      'Discard Zoltraaks and Stark when you ride, or for the card that Fern looks for every turn. You can play Zoltraak from the drop zone for one Energy as well, and Stark then comes back from there.',
+      'Attack with Stark first in the battle phase, because it can then stand up again for two Soul-Blasts. Every two Zoltraaks that you have played give your front row 5,000 power on your turn.',
+      'Call Mage of a Peaceful Era after the Zoltraak: for one Soul-Blast, it then looks for another card. On such a turn, Einsam Extermination attacks with 20,000 power once your opponent is at grade 3.',
+    ],
+    cover: 'DZ-BT13/EX01',
+    ride: ['DZ-BT13/EX21', 'DZ-BT13/EX17', 'DZ-BT13/EX09', 'DZ-BT13/EX01', 'DZ-TD01/005'],
+    main: {
+      'DZ-BT13/EX01': 3, // First-Class Mage, Fern
+      'DZ-BT13/EX04': 4, // Einsam Extermination, Fern
+      'DZ-BT13/EX06': 4, // Confrontation With the Lord of the Mountain, Stark
+      'DZ-BT13/EX05': 3, // Mage of a Peaceful Era, Frieren
+      'DZ-BT13/EX07': 4, // Barrier Analysis, Frieren
+      'DZ-BT13/EX08': 3, // Priest With Innate Talent, Sein
+      'DZ-BT13/EX28': 8, // Zoltraak
+      'DZ-BT03/043': 1, // Protection: Twincast
+      'DZ-BT13/EX20': 3, // Defensive Magic
+      'D-SS08/023': 1, // Elementaria Sanctitude
+      'D-SS05/001': 1, // Spiritual King of Ignition, Valnout
+      'D-BT03/047': 4, // Blade Feather Dragon
+      'D-SD03/011': 4, // Knight of Heavenly Hammer, Gurgant
+      'D-BT02/048': 3, // Bard of Heavenly Song, Alpacc
+      'D-BT05/034': 4, // Invigorate Sage
+    },
+  },
+  // 2nd team at Chihou Cup Deluxe 2025 Season 2, Sapporo: https://cf-vanguard.com/deckrecipe/events/areacup2025_s2_sapporo_2nd
+  {
+    id: 'frieren',
+    line: 'frieren',
+    name: 'Frieren',
+    nation: 'keter-sanctuary',
+    pitch: 'Collect eight little spells on a long journey, and use them all again in one turn.',
+    style: 'Combo',
+    difficulty: 3,
+    strength: 45,
+    tips: [
+      'Call Fern, Stark, Sein, or another Frieren in each of your main phases. The first of them brings a Grimoire from the deck into your order zone, and so does every Frieren you ride.',
+      'Once per turn, Frieren can use as many Grimoires again as you pay Energy. Spend at least one every turn, because Magic That Produces Shaved Ice then draws a card.',
+      'For one Counter-Blast each turn, three Grimoires draw a card. Five of them also give your front row 5,000 power, and with seven, Frieren has a third drive check.',
+      'Keep two Energy for Judradjim once your opponent is at grade 3. It retires a whole column, gives Frieren a critical and your front row 5,000 power, and brings Stark back from the drop zone.',
+    ],
+    cover: 'DZ-BT13/EX02',
+    ride: ['DZ-BT13/EX22', 'DZ-BT13/EX18', 'DZ-BT13/EX10', 'DZ-BT13/EX02', 'DZ-TD01/005'],
+    main: {
+      'DZ-BT13/EX02': 3, // Journey to the Resting Place of Souls, Frieren
+      'DZ-BT13/EX04': 4, // Einsam Extermination, Fern
+      'DZ-BT13/EX06': 4, // Confrontation With the Lord of the Mountain, Stark
+      'DZ-BT13/EX08': 4, // Priest With Innate Talent, Sein
+      'DZ-BT13/EX07': 2, // Barrier Analysis, Frieren
+      'DZ-BT13/EX23': 4, // Judradjim
+      'DZ-BT03/043': 1, // Protection: Twincast
+      'DZ-BT13/EX25': 1, // Magic That Turns Sweet Grapes Into Sour Ones
+      'DZ-BT13/EX26': 1, // Magic That Controls Rocks Like Puppets
+      'DZ-BT13/EX27': 1, // Magic That Produces Shaved Ice
+      'DZ-BT13/EX29': 1, // Magic That Removes Rust From Bronze Statues
+      'DZ-BT13/EX30': 1, // Magic for Finding Lost Accessories
+      'DZ-BT13/EX31': 1, // Magic to Create a Field of Flowers
+      'DZ-BT13/EX32': 1, // Mikheit
+      'DZ-BT13/EX33': 1, // Magic to Levitate Objects
+      'D-BT01/049': 3, // Aegismare Dragon
+      'D-SS08/023': 1, // Elementaria Sanctitude
+      'D-SS05/001': 1, // Spiritual King of Ignition, Valnout
+      'DZ-BT03/EX37': 4, // MyGO!!!!! Anon Chihaya
+      'DZ-BT03/EX40': 4, // MyGO!!!!! Taki Shiina
+      'D-BT02/048': 3, // Bard of Heavenly Song, Alpacc
+      'DZ-BT12/EX43': 4, // 10th anniv Ave Mujica, Timoris
+    },
+  },
+  // 342nd of 451 at Summer Festival 2026, Manila: https://decklog-en.bushiroad.com/view/7R9N7
+  {
+    id: 'stark',
+    line: 'stark',
+    name: 'Stark',
+    nation: 'keter-sanctuary',
+    pitch: 'Stand one hero up again and again, and survive the blow that should have been the last.',
+    style: 'Comeback',
+    difficulty: 2,
+    strength: 71,
+    tips: [
+      'Discard a grade 2 Stark early: it comes back when you play an order. Attack with it first. It can then stand up for two Soul-Blasts, and once more for one Counter-Blast when your vanguard attacks.',
+      'Discard Dragon Slaying Strike when you ride, because you can play it from the drop zone. Against a grade 3 vanguard it gives your own 10,000 power, and every hit of your vanguard then draws a card.',
+      'Against the strongest attack of each turn, a card from hand gives your vanguard 15,000 power. And if the sixth damage is a Dragon Slaying Strike or a Stark, you heal one and go on, once per match.',
+      'Discard Lien when you ride: it calls itself, and you can exchange a card from hand. On a turn with an order, Cerrgaon boosts with 13,000 power, and you can then trade it for one of your top two cards.',
+    ],
+    cover: 'DZ-BT13/EX03',
+    ride: ['DZ-BT13/EX21', 'DZ-BT13/EX17', 'DZ-BT13/EX09', 'DZ-BT13/EX03', 'DZ-TD01/005'],
+    main: {
+      'DZ-BT13/EX03': 3, // Village Hero, Stark
+      'DZ-BT03/074': 2, // Inflictor Dragon
+      'DZ-BT13/EX06': 4, // Confrontation With the Lord of the Mountain, Stark
+      'DZ-BT13/EX05': 3, // Mage of a Peaceful Era, Frieren
+      'DZ-BT12/Re06': 4, // Cerrgaon
+      'DZ-SS13/011': 4, // Lake Maiden, Lien
+      'DZ-BT13/EX15': 2, // Taciturn "Warrior", Eisen
+      'DZ-BT13/EX24': 7, // Dragon Slaying Strike
+      'DZ-BT06/020': 1, // Fire Regalis
+      'DZ-BT13/EX20': 3, // Defensive Magic
+      'D-SS08/023': 1, // Elementaria Sanctitude
+      'D-SS05/002': 1, // Spiritual King of Aquatics, Idosfaro
+      'DZ-SS13/014': 4, // Bringer of Good Luck, Epona
+      'DZ-SS13/015': 4, // Flogal
+      'DZ-BT06/037': 3, // Divine Sister, Natilla
+      'DZ-SS13/017': 4, // Yggdrasil Maiden, Elaine
     },
   },
 ];

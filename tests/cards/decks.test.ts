@@ -78,6 +78,9 @@ describe('the cards of ready-made decks', () => {
     expect(inMain((each, deck) => !abilities(each).some((text) => isComplete(text, deck)))).toEqual([
       'Levidras: Connection Hunter, Severin', // Gives any vanguard power.
       'Rorowa: Burrow Mushrooms', // Calls Plant tokens for any vanguard.
+      'Tarandus Stag-beetle: Burrow Mushrooms', // Calls Plant tokens as well.
+      'Ave Mujica: Hardworking Leader, Tsukushi Futaba', // Turns a damage face up if it finds no Mashiro.
+      'Kiri Hyoryu: Symbel Gard', // Draws two cards for a gauge.
     ]);
   });
 
@@ -88,12 +91,16 @@ describe('the cards of ready-made decks', () => {
       inMain(
         (each) => isUnit(each) && each.grade < 3 && abilities(each).every((text) => FOR_VANGUARDS.test(text)),
       ),
-    ).toEqual([]);
+    ).toEqual([
+      'Nino Nakano: The Quintessential Quintuplets', // One of the seven names for the memory.
+      'Superbia: Brandished Passion, Superbia (Deathdrives)', // Lulu stands up again for any Superbia.
+      'Yotsuba Nakano: The Quintessential Quintuplets', // One of the seven names that win the match.
+    ]);
   });
 
   test('do something in the ride deck, if any card of their grade and line does', () => {
     // Whatever has been ridden goes to the soul, and may be spent from there.
-    const RIDES = /\(VC\)|rode upon|by riding|this unit rides|^\[\w+\](?:Soul|Drop):/;
+    const RIDES = /\(VC\)|rode upon|by riding|this unit rides|^\[\w+\](?:Soul|Drop)(?:\[1\/\w+\])?:/;
     const works = (each: CardDef, deck: StarterDeck): boolean =>
       abilities(each).some((text) => RIDES.test(text) && isComplete(text, deck)) ||
       deck.ride.some((id) => card(id).text.some((text) => text.includes(`"${each.name}"`)));

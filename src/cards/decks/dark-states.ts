@@ -1,7 +1,7 @@
 import type { StarterDeck } from './types.ts';
 
 const decks: StarterDeck[] = [
-  // 142nd of 284 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/2E18B
+  // 142nd of 294 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/2E18B
   {
     id: 'bruce',
     line: 'bruce',
@@ -10,7 +10,7 @@ const decks: StarterDeck[] = [
     pitch: 'Stand a whole column of brawlers up in mid-battle, stronger than before.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 31,
+    strength: 26,
     tips: [
       'Put only Diabolos units on the field. Then each battle phase begins with the Final Rush, and against a grade 3 vanguard with the Final Burst.',
       'Attack with both columns before Bruce: in the Final Burst, it stands one up again for one Counter-Blast. With four damage, Geno can stand up its own as well.',
@@ -40,7 +40,7 @@ const decks: StarterDeck[] = [
       'D-BT05/025': 1, // Incorruptible Holy Light, Eufha
     },
   },
-  // 153rd of 284 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/1VGM5
+  // 153rd of 294 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/1VGM5
   {
     id: 'baromagnes',
     line: 'baromagnes',
@@ -49,7 +49,7 @@ const decks: StarterDeck[] = [
     pitch: 'Pile up a huge soul, then trade your tired attackers for fresh ones.',
     style: 'Power',
     difficulty: 1,
-    strength: 28,
+    strength: 26,
     tips: [
       'Call units to fill your soul, as most of them put cards there. With ten, the attack of Baromagnes draws a card and adds a critical. Aim for that on its first turn and for fifteen soon after.',
       'Discard Flauros when you ride, as it then goes into the soul. Bind each Finley that lies there: two cards from the deck take its place.',
@@ -85,7 +85,7 @@ const decks: StarterDeck[] = [
     pitch: 'Feed your own units to your vanguard, so that it attacks twice in a turn.',
     style: 'Aggressive',
     difficulty: 2,
-    strength: 45,
+    strength: 40,
     tips: [
       'Ride Greedon Masques over Greedon: you then lose at seven damage instead of six. With Masque of Hydragrum in the drop zone, both rides fit into one turn.',
       'Attack with Greedon Masques first. With three Desire Devils in the soul, it can then put three standing rear-guards there and attack again.',
@@ -116,7 +116,7 @@ const decks: StarterDeck[] = [
       'D-SD02/014': 2, // Diabolos Girls, Arianna
     },
   },
-  // 42nd of 275 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/2ZLAD
+  // 42nd of 282 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/2ZLAD
   {
     id: 'astroea',
     line: 'astroea',
@@ -125,7 +125,7 @@ const decks: StarterDeck[] = [
     pitch: 'Collect critical triggers and copies of your vanguard for ever bigger attacks.',
     style: 'Combo',
     difficulty: 3,
-    strength: 37,
+    strength: 38,
     tips: [
       'Pay for Bico Stella’s attack with critical triggers and any Astroea from the soul. They stay bound: three add a critical and a drive check, five stand up a rear-guard.',
       'Once a Bico Stella is bound, skip the ride phase: at the start of the main phase, a card from hand lets you ride that one, with persona ride.',
@@ -157,7 +157,7 @@ const decks: StarterDeck[] = [
       'D-BT05/WO01': 4, // Sensuality Elixir, Faevronia
     },
   },
-  // 33rd of 187 at Summer Festival 2026, Kuala Lumpur: https://decklog-en.bushiroad.com/view/76E5V
+  // 33rd of 191 at Summer Festival 2026, Kuala Lumpur: https://decklog-en.bushiroad.com/view/76E5V
   {
     id: 'drajeweled',
     line: 'drajeweled',
@@ -166,7 +166,7 @@ const decks: StarterDeck[] = [
     pitch: 'Collect a card of every grade, then take all power from your opponent’s vanguard.',
     style: 'Combo',
     difficulty: 3,
-    strength: 72,
+    strength: 64,
     tips: [
       'Magnus pays for its attack with four cards of different grades from the soul. At the start of your ride phase it puts two from the drop zone there: choose the missing grades.',
       'Attack with Lithosargour before Magnus. When Magnus spends its four cards, Lithosargour can stand up again for one Counter-Blast.',
@@ -200,7 +200,7 @@ const decks: StarterDeck[] = [
       'D-PR/972': 1, // Mini-chara, Michiru Hazama
     },
   },
-  // 21st of 331 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/1Z44H
+  // 21st of 340 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/1Z44H
   {
     id: 'blangdmire',
     line: 'blangdmire',
@@ -209,7 +209,7 @@ const decks: StarterDeck[] = [
     pitch: 'Send your own soul into the void until you can silence your opponent’s vanguard.',
     style: 'Control',
     difficulty: 3,
-    strength: 60,
+    strength: 56,
     tips: [
       'When Fated One attacks the vanguard, bind four cards from the soul: your opponent then loses two rear-guards. Eight cards bound face down open the Divine Skill.',
       'Ride Nexus next, and keep Fated One in the soul for its Divine Skill. Nexus binds four more cards. Draw instead of calling a bound one, so that you keep eight.',
@@ -239,7 +239,7 @@ const decks: StarterDeck[] = [
       'D-BT05/025': 1, // Incorruptible Holy Light, Eufha
     },
   },
-  // 19th of 206 at BCS 26/27, Surakarta: https://decklog-en.bushiroad.com/view/1SGYV
+  // 19th of 207 at BCS 26/27, Surakarta: https://decklog-en.bushiroad.com/view/1SGYV
   {
     id: 'chronojet',
     line: 'chrono',
@@ -248,7 +248,7 @@ const decks: StarterDeck[] = [
     pitch: 'Stride every turn, until your opponent can hardly guard against you.',
     style: 'Control',
     difficulty: 2,
-    strength: 66,
+    strength: 71,
     tips: [
       'Stride every turn from the moment you can, and pay with a grade 3 card: Noctursio then draws a card, and Balih can come to the field.',
       'After its attack, Nextage can go back for one Counter-Blast, a card from hand, and a second Nextage turned face up. Chronojet then attacks again, and from hand only grade 0 cards can guard against it.',
@@ -294,7 +294,7 @@ const decks: StarterDeck[] = [
     pitch: 'Pull attackers out of your soul like rabbits out of a hat, and make them vanish again.',
     style: 'Many attacks',
     difficulty: 3,
-    strength: 56,
+    strength: 48,
     tips: [
       'Pay for Lunatec with Megatrick: Harri then calls a unit from the soul without a Counter-Blast, and you can still play Megatrick from the drop zone.',
       'Stride Lunatec first, because Dragon Masquerade needs a second G unit face up. Keep a Harri in hand, as only that pays for Dragon Masquerade.',
@@ -331,7 +331,7 @@ const decks: StarterDeck[] = [
       'DZ-SS02/018': 4, // Jester Demonic Dragon, Lunatec Dragon
     },
   },
-  // 29th of 275 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/4YN6R
+  // 29th of 282 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/4YN6R
   {
     id: 'dollmaster',
     line: 'dollmaster',
@@ -340,7 +340,7 @@ const decks: StarterDeck[] = [
     pitch: 'Call a crowd of dolls from your soul, and send them to protect you later on.',
     style: 'Swarm',
     difficulty: 2,
-    strength: 53,
+    strength: 51,
     tips: [
       'Androld calls as many dolls from the soul as the grade of your opponent’s vanguard. Have three there first, as three at once add a drive check.',
       'Fill the soul with dolls: Consolata puts one there from the deck, Giliola one from hand, and the set order two from the drop zone.',
@@ -369,7 +369,7 @@ const decks: StarterDeck[] = [
       'D-SD02/014': 4, // Diabolos Girls, Arianna
     },
   },
-  // 4th of 331 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/2H5SR
+  // 4th of 340 at Summer Festival 2026, Houston: https://decklog-en.bushiroad.com/view/2H5SR
   {
     id: 'odium',
     line: 'odium',
@@ -378,7 +378,7 @@ const decks: StarterDeck[] = [
     pitch: 'Collect gauges until the clock stops, then take a second turn in a row.',
     style: 'Combo',
     difficulty: 3,
-    strength: 44,
+    strength: 52,
     tips: [
       'Attack with your rear-guards first. When Odium attacks, it can put one of them down as a gauge and gets Triple Drive, for one Soul-Blast.',
       'Put down Distorted Bane as a gauge whenever you can. Each one gives your front row rear-guards 5,000 power on your turn.',
@@ -408,7 +408,7 @@ const decks: StarterDeck[] = [
       'D-BT05/WO01': 4, // Sensuality Elixir, Faevronia
     },
   },
-  // 67th of 165 at BCS 26/27, Malpensa: https://decklog-en.bushiroad.com/view/11QS1
+  // 67th of 168 at BCS 26/27, Malpensa: https://decklog-en.bushiroad.com/view/11QS1
   {
     id: 'artisaria',
     line: 'artisaria',
@@ -417,7 +417,7 @@ const decks: StarterDeck[] = [
     pitch: 'Play a second battle phase in the same turn when the show already seems over.',
     style: 'Many attacks',
     difficulty: 3,
-    strength: 39,
+    strength: 35,
     tips: [
       'The whole front row has to be at rest after Artisaria’s attack, or there is no second battle phase: attack with all of them before it.',
       'Rest a rear-guard every turn to put a FuzzTiMeR into the order zone. When a battle phase begins, each FuzzTiMeR stands up a rested rear-guard.',
@@ -447,7 +447,7 @@ const decks: StarterDeck[] = [
       'D-BT06/078': 2, // Direful Doll, Alexandra
     },
   },
-  // 22nd of 227 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/1HURP
+  // 22nd of 232 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/1HURP
   {
     id: 'gabwelius',
     line: 'gabwelius',
@@ -494,7 +494,7 @@ const decks: StarterDeck[] = [
     pitch: 'Call a whole circus out of your soul for one great parade.',
     style: 'Swarm',
     difficulty: 2,
-    strength: 19,
+    strength: 20,
     tips: [
       'Venus Luquier calls one unit of every grade from the soul for three Energy and a card from hand. Jovial Juggler can be chosen as the grade 0.',
       'Attack with two rear-guards first, as they pay for the attack of Venus Luquier. It draws a card and has one more critical against a grade 3 vanguard.',
@@ -524,7 +524,7 @@ const decks: StarterDeck[] = [
       'DZ-TD02/017': 4, // Joyful Songstar
     },
   },
-  // 39th of 227 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/71C6D
+  // 39th of 232 at BCS 26/27, Kissimmee: https://decklog-en.bushiroad.com/view/71C6D
   {
     id: 'alcasal',
     line: 'alcasal',
@@ -533,7 +533,7 @@ const decks: StarterDeck[] = [
     pitch: 'Play orders from the queen, and call guests from your soul for a second wave of attacks.',
     style: 'Combo',
     difficulty: 2,
-    strength: 50,
+    strength: 45,
     tips: [
       'Each ride of the grade 3 Alcasal finds a Queen’s Order, a persona ride two. Call Emilie first, and Signalize Queen’s Order costs no Counter-Blast.',
       'Put Orzeil into the soul with the Queen’s Fort. When you ride a grade 3 Alcasal, it comes to the field for three Energy, and its boost adds a drive check.',
@@ -565,7 +565,7 @@ const decks: StarterDeck[] = [
       'D-BT05/WO01': 2, // Sensuality Elixir, Faevronia
     },
   },
-  // 115th of 496 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/5JCMP
+  // 115th of 515 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/5JCMP
   {
     id: 'favrneel',
     line: 'favrneel',
@@ -574,7 +574,7 @@ const decks: StarterDeck[] = [
     pitch: 'Make your opponent retire their own units, and stand up again once your soul is full.',
     style: 'Control',
     difficulty: 2,
-    strength: 65,
+    strength: 62,
     tips: [
       'Put a Rheingold into the soul: at the end of your turn it rides itself over Favrneel. Your front row then gets 10,000 power against a grade 3 vanguard.',
       'Discard Gnidalheiz when you ride, so that it goes into the soul. Once Favrneel is your vanguard, bind it to ride Rheingold from the deck at once.',
@@ -614,7 +614,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fill your soul without end, and gain power with every card in it.',
     style: 'Power',
     difficulty: 2,
-    strength: 21,
+    strength: 29,
     tips: [
       'Fill the soul before you use Amon’s ability: ten cards add a drive check, fifteen take a card from your opponent’s hand, and twenty strengthen your front row rear-guards.',
       'Each Saraqael, Stil Vampir, Doreen, and Amon you call as a rear-guard lets your vanguard put a card from the drop zone into the soul. Choose Inferno Ritual, as it can be played from there next turn.',
@@ -642,7 +642,7 @@ const decks: StarterDeck[] = [
       'DZ-TD02/017': 4, // Joyful Songstar
     },
   },
-  // 9th of 326 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/4TPY7
+  // 9th of 328 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/4TPY7
   {
     id: 'heartluru',
     line: 'heartluru',
@@ -651,7 +651,7 @@ const decks: StarterDeck[] = [
     pitch: 'Bring toys to life and let them stand up for another round.',
     style: 'Swarm',
     difficulty: 2,
-    strength: 75,
+    strength: 76,
     tips: [
       'Play Toys Are Made for Children every turn. With two in the order zone, Heartluru’s attack stands up one toy in the front row, with four both.',
       'Attack with both front row toys before Heartluru. Each one that it stands up has 10,000 more power.',
@@ -681,7 +681,7 @@ const decks: StarterDeck[] = [
       'D-BT05/WO01': 2, // Sensuality Elixir, Faevronia
     },
   },
-  // 102nd of 342 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/5UDUM
+  // 102nd of 354 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/5UDUM
   {
     id: 'seza',
     line: 'seza',
@@ -731,7 +731,7 @@ const decks: StarterDeck[] = [
     pitch: 'Swap two rear-guards for others from your deck at the very moment you need them.',
     style: 'Combo',
     difficulty: 3,
-    strength: 47,
+    strength: 53,
     tips: [
       'Attack with two rear-guards first. Crowind’s attack binds them and calls units with the same total grade from the deck: two grade 2 units bring Eternal Overload Colossus.',
       'Count the grades in the bind zone: at ten, Eternal Overload Colossus gains 20,000 power, at twenty it can attack twice, and at thirty it has another critical.',
@@ -761,6 +761,49 @@ const decks: StarterDeck[] = [
       'DZ-BT01/143': 1, // Light Elemental, Pachiri
       'D-BT02/035': 3, // Diabolos Girls, Natalia
       'D-BT06/078': 4, // Direful Doll, Alexandra
+    },
+  },
+  // 151st of 163 at BCS 25/26, Mexico City: https://decklog-en.bushiroad.com/view/17Q6E
+  {
+    id: 'nino',
+    line: 'nino',
+    name: 'Nino Nakano',
+    nation: 'dark-states',
+    pitch: 'Attack again each time your opponent manages to guard against you.',
+    style: 'Many attacks',
+    difficulty: 2,
+    strength: 49,
+    tips: [
+      'If the attack of Nino does not hit, one Counter-Blast stands it up again, with one drive check. Love Means Full Speed Ahead does so for one Counter-Blast and a Quintuplet from the drop zone.',
+      'Attack with Honeymooning with Everyone last. The first attack of a Quintuplet that does not hit gives it 5,000 power until the end of the turn, or 10,000 with five different names in your memory.',
+      'With six different names in your memory, the first attack of Nino deals two damage. Opening Act looks for another card when you call it, and the crest does so every turn for one Soul-Blast.',
+      'Play Memories of School Festival with three different names in your memory: it then calls a Quintuplet from the drop zone. With seven, the Quintuplets beside Nino gain 15,000 power that turn.',
+    ],
+    cover: 'DZ-BT02/EX03',
+    ride: ['D-PR/291', 'DZ-BT02/EX16', 'DZ-BT02/EX15', 'DZ-BT02/EX03', 'DZ-TD01/005'],
+    main: {
+      'DZ-BT02/EX03': 3, // The Quintessential Quintuplets, Nino Nakano
+      'DZ-BT02/EX04': 4, // Love Means Full Speed Ahead, Nino Nakano
+      'DZ-BT02/EX15': 3, // Honeymooning with Everyone, Nino Nakano
+      'DZ-BT02/EX17': 4, // Opening Act, Nino Nakano
+      'DZ-BT02/EX16': 3, // Night After School Festival, Nino Nakano
+      'D-BT07/021': 2, // Falcate Performer
+      'D-TD02/017': 2, // Friend of the Netherworld, Ling
+      'D-PR/291': 3, // The Quintessential Quintuplets
+      'DZ-BT02/EX18': 4, // Memories of School Festival for "Nino Nakano"
+      'D-BT08/033': 1, // Gratias Gradale
+      'DZ-BT03/068': 1, // Walk the Dark!
+      'D-BT01/036': 3, // Recusal Hate Dragon
+      'D-SS08/023': 1, // Elementaria Sanctitude
+      'D-BT07/WO01': 1, // Terrifying Wicked Dragon King, Vamfrieze
+      'DZ-TD02/014': 4, // Direful Doll, Bethany
+      'D-SD02/011': 2, // Diabolos Girls, Maimai
+      'D-BT06/075': 1, // Lively Breath Dragon
+      'DZ-TD02/016': 3, // Leaping Gear Lynx
+      'D-BT02/035': 1, // Diabolos Girls, Natalia
+      'DZ-TD02/017': 2, // Joyful Songstar
+      'D-BT09/FR15': 1, // Direful Doll, Charmaine
+      'D-SS02/SP12': 1, // Brilliant Floral, Uania
     },
   },
 ];

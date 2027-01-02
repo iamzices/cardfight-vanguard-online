@@ -1,7 +1,7 @@
 import type { StarterDeck } from './types.ts';
 
 const decks: StarterDeck[] = [
-  // 111th of 373 at Summer Festival 2026, Duluth: https://decklog-en.bushiroad.com/view/4412D
+  // 111th of 379 at Summer Festival 2026, Duluth: https://decklog-en.bushiroad.com/view/4412D
   {
     id: 'welstra',
     line: 'welstra',
@@ -10,7 +10,7 @@ const decks: StarterDeck[] = [
     pitch: 'Set up giant weapons, and fire one of them whenever your vanguard attacks.',
     style: 'Control',
     difficulty: 2,
-    strength: 26,
+    strength: 30,
     tips: [
       'Play the Product that Strazer finds on your grade 2 turn. With one in the order zone, Uber finds two more for Welstra’s Divine Skill.',
       'Get Euryanthe into the order zone early. From the next turn on, Welstra’s attack can operate it for one damage, up to your opponent’s fifth.',
@@ -41,7 +41,7 @@ const decks: StarterDeck[] = [
       'D-BT05/027': 2, // Lady Healer of the Creaking World
     },
   },
-  // 19th of 165 at BCS 26/27, Malpensa: https://decklog-en.bushiroad.com/view/6QDU9
+  // 19th of 168 at BCS 26/27, Malpensa: https://decklog-en.bushiroad.com/view/6QDU9
   {
     id: 'avantgarda',
     line: 'avantgarda',
@@ -50,7 +50,7 @@ const decks: StarterDeck[] = [
     pitch: 'Prepare battle plans, carry one out each turn, and stand up for a second attack.',
     style: 'Aggressive',
     difficulty: 3,
-    strength: 54,
+    strength: 55,
     tips: [
       'Get a Strategy into the order zone every turn. Its effect comes when Avantgarda sends it into the soul. If you remove Skyrender or Eleme Daat, Skyrenspecter can send a second one with a different name.',
       'Never pay a Soul-Blast with Sora Period, your very first vanguard. Avantgarda’s main ability needs it in the soul.',
@@ -81,7 +81,7 @@ const decks: StarterDeck[] = [
       'D-SS05/047': 4, // Waving Hand of Vacuum Discharge
     },
   },
-  // 5th of 284 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/6QNY7
+  // 5th of 294 at Summer Festival 2026, Jakarta: https://decklog-en.bushiroad.com/view/6QNY7
   {
     id: 'seraph',
     line: 'seraph',
@@ -90,7 +90,7 @@ const decks: StarterDeck[] = [
     pitch: 'Lock your opponent’s units in a prison, and grow stronger the fuller it gets.',
     style: 'Control',
     difficulty: 1,
-    strength: 71,
+    strength: 64,
     tips: [
       'Kyanite Blue finds Galactolus, your only Prison. Play it on the same turn: without it, nothing can be imprisoned.',
       'Imprison new cards every turn, because your opponent can pay to call some back. With three, Clearlight gains 10,000 power and a drive check.',
@@ -124,7 +124,7 @@ const decks: StarterDeck[] = [
       'D-BT05/027': 2, // Lady Healer of the Creaking World
     },
   },
-  // 6th of 182 at Summer Festival 2026, Ho Chi Minh City: https://decklog-en.bushiroad.com/view/6AHHX
+  // 6th of 183 at Summer Festival 2026, Ho Chi Minh City: https://decklog-en.bushiroad.com/view/6AHHX
   {
     id: 'bhero',
     line: 'bhero',
@@ -133,7 +133,7 @@ const decks: StarterDeck[] = [
     pitch: 'Hide heroes in your secret bases, and call the right one at the right moment.',
     style: 'Tactical',
     difficulty: 3,
-    strength: 30,
+    strength: 36,
     tips: [
       'Aim for three Bases: Nychia then gains 10,000 power and Dianos a critical. Take A.I.A.S. with Paseel, because you can play it right away.',
       'Call Vrontia or Darngia before you play a Base from hand. They only add one if none came into the order zone this turn.',
@@ -168,7 +168,7 @@ const decks: StarterDeck[] = [
       'DZ-BT01/146': 2, // Wood Elemental, Leafy
     },
   },
-  // 38th of 275 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/4KP1K
+  // 38th of 282 at Summer Festival 2026, Manchester: https://decklog-en.bushiroad.com/view/4KP1K
   {
     id: 'orfist',
     line: 'orfist',
@@ -177,7 +177,7 @@ const decks: StarterDeck[] = [
     pitch: 'Turn the world to darkness, and send shadow soldiers into the middle of the battle.',
     style: 'Swarm',
     difficulty: 3,
-    strength: 58,
+    strength: 56,
     tips: [
       'Take Twilight Boundary with Routis: played right away, it draws a card. Orfist Regis needs two World cards in the order zone for each token.',
       'Discard Masque of Hydragrum for your ride to grade 3: from the drop zone, it lets you ride Orfist Masques from hand. Kaiz Kaitwool can find both.',
@@ -210,7 +210,7 @@ const decks: StarterDeck[] = [
       'D-BT01/091': 4, // Cardinal Prima, Nabilem
     },
   },
-  // 181st of 206 at BCS 26/27, Surakarta: https://decklog-en.bushiroad.com/view/3GKY5
+  // 181st of 207 at BCS 26/27, Surakarta: https://decklog-en.bushiroad.com/view/3GKY5
   {
     id: 'daiyusha',
     line: 'daiyusha',
@@ -219,7 +219,7 @@ const decks: StarterDeck[] = [
     pitch: 'Keep a hangar of giant robots in your soul, and launch one after another.',
     style: 'Combo',
     difficulty: 2,
-    strength: 53,
+    strength: 45,
     tips: [
       'For two Energy, Daibase calls the robot you need from the soul: Daibattles for an extra critical against a grade 3 vanguard, or Daimariner to stop intercepts.',
       'Get Daimariner and Daibattles into the soul by your grade 2 turn. If your opponent is at grade 2 or higher, you can ride Daiyusha right away.',
@@ -256,7 +256,7 @@ const decks: StarterDeck[] = [
     pitch: 'Lock rear-guards on both sides, and gain from every one that comes free again.',
     style: 'Control',
     difficulty: 3,
-    strength: 39,
+    strength: 35,
     tips: [
       'Discard Marstoge for the ride to grade 3 or for a stride: it then draws a card. Torquedum Dragon and Destiny Dealer count as grade 3 for strides.',
       'Awaking Messiah comes from the soul when you stride. Lock it to lock a rear-guard of your opponent, which is then bound at the end of the turn.',
@@ -296,7 +296,7 @@ const decks: StarterDeck[] = [
       'D-SS04/018': 4, // Genesis Dragon, Amnesty Messiah
     },
   },
-  // 4th of 37 at BCS 26/27, San José: https://decklog-en.bushiroad.com/view/3M3KX
+  // 4th of 38 at BCS 26/27, San José: https://decklog-en.bushiroad.com/view/3M3KX
   {
     id: 'starvader',
     line: 'starvader',
@@ -305,7 +305,7 @@ const decks: StarterDeck[] = [
     pitch: 'Lock your opponent’s units for a turn, and see to it that they never come back.',
     style: 'Control',
     difficulty: 2,
-    strength: 68,
+    strength: 65,
     tips: [
       'Use the lock every turn: on a front row unit to stop its next attack, or on a back row unit to draw a card and give Chaos Breaker 10,000 power.',
       'Keep Star-vader cards in the soul. For one of them, Chaos Breaker retires your opponent’s units unlocked at the end of a turn and draws a card.',
@@ -337,7 +337,7 @@ const decks: StarterDeck[] = [
       'D-BT05/027': 1, // Lady Healer of the Creaking World
     },
   },
-  // 11th of 179 at Summer Festival 2026, Mexico City: https://decklog-en.bushiroad.com/view/5ANJD
+  // 11th of 187 at Summer Festival 2026, Mexico City: https://decklog-en.bushiroad.com/view/5ANJD
   {
     id: 'librate',
     line: 'librate',
@@ -346,7 +346,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fire a whole arsenal of weapons at once, and overcharge your team with it.',
     style: 'Combo',
     difficulty: 3,
-    strength: 50,
+    strength: 45,
     tips: [
       'Reveal Products from hand every turn to put them into the order zone. Then operate them: against a grade 3 vanguard, three with different names.',
       'Discard Sporadic Cerro Dragon for a ride to look for a Product, or Margaret to find the Crimson Moonlight that the Fantôme Skill needs.',
@@ -378,7 +378,7 @@ const decks: StarterDeck[] = [
       'D-BT06/086': 2, // Alter Rate Sphere Dragon
     },
   },
-  // 31st of 496 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/1J4F3
+  // 31st of 515 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/1J4F3
   {
     id: 'savant',
     line: 'savant',
@@ -387,7 +387,7 @@ const decks: StarterDeck[] = [
     pitch: 'Build one monstrous body out of all the beasts that have attacked.',
     style: 'Combo',
     difficulty: 3,
-    strength: 40,
+    strength: 36,
     tips: [
       'Rest the Research Lab every turn to call an Ubermensch token with 5,000 power for each grade of your vanguard. It is retired at the end of the turn.',
       'Let Shadoweater put Cranial Wring and Bite Engraver into the drop zone. One comes back with each token, the other for three Energy: two beasts every turn.',
@@ -424,7 +424,7 @@ const decks: StarterDeck[] = [
       'D-BT01/091': 1, // Cardinal Prima, Nabilem
     },
   },
-  // 23rd of 342 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/2KT3T
+  // 23rd of 354 at BCS 26/27, Philadelphia: https://decklog-en.bushiroad.com/view/2KT3T
   {
     id: 'veissrugr',
     line: 'veissrugr',
@@ -433,7 +433,7 @@ const decks: StarterDeck[] = [
     pitch: 'Open a gate in the order zone, and call legends through it straight into battle.',
     style: 'Tactical',
     difficulty: 3,
-    strength: 63,
+    strength: 55,
     tips: [
       'From grade 3 on, Moon Gate can work twice a turn: for three Energy, and through Veissrugr for two Soul-Blasts. It fills the order zone with Mythisch units.',
       'Attack with the rear-guards of one column first. When Veissrugr attacks, two Mythisch units from the order zone take their places for another attack.',
@@ -463,7 +463,7 @@ const decks: StarterDeck[] = [
       'D-BT06/086': 4, // Alter Rate Sphere Dragon
     },
   },
-  // 5th of 179 at Summer Festival 2026, Mexico City: https://decklog-en.bushiroad.com/view/1AVQR
+  // 5th of 187 at Summer Festival 2026, Mexico City: https://decklog-en.bushiroad.com/view/1AVQR
   {
     id: 'eva',
     line: 'eva',
@@ -472,7 +472,7 @@ const decks: StarterDeck[] = [
     pitch: 'Do research to look ever deeper into your deck, and take the best card you see.',
     style: 'Combo',
     difficulty: 3,
-    strength: 57,
+    strength: 56,
     tips: [
       'Each Research card lets Eva look one card deeper, so play one every turn. Find Torrential Energy Research at grade 1 and Imprisoning Past at grade 2.',
       'On a turn without a ride, put Imigrar into the soul to ride Poison in Paradise and activate persona ride. Use Fountain of Knowledge’s ability before that.',
@@ -505,7 +505,7 @@ const decks: StarterDeck[] = [
       'D-SS05/047': 2, // Waving Hand of Vacuum Discharge
     },
   },
-  // 103rd of 148 at Summer Festival 2026, Malpensa: https://decklog-en.bushiroad.com/view/2RC9H
+  // 103rd of 149 at Summer Festival 2026, Malpensa: https://decklog-en.bushiroad.com/view/2RC9H
   {
     id: 'nordlinger',
     line: 'nordlinger',
@@ -514,7 +514,7 @@ const decks: StarterDeck[] = [
     pitch: 'Gather Meteorites for a while, then let them all fall in a single attack.',
     style: 'Power',
     difficulty: 2,
-    strength: 27,
+    strength: 36,
     tips: [
       'Wells finds Meteorites at grade 1. Play one every turn, and let Madler put up to three more into the order zone for three Energy.',
       'Save Meteorites for one attack: three give Nordlinger a critical, and five make your trigger effects work twice. Falling Hellhazard counts as two.',
@@ -540,7 +540,7 @@ const decks: StarterDeck[] = [
       'D-BT01/091': 4, // Cardinal Prima, Nabilem
     },
   },
-  // 14th of 496 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/1R3MB
+  // 14th of 515 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/1R3MB
   {
     id: 'malefics',
     line: 'malefics',
@@ -549,7 +549,7 @@ const decks: StarterDeck[] = [
     pitch: 'Hold your opponent’s rear-guards down, and attack twice with your vanguard.',
     style: 'Control',
     difficulty: 2,
-    strength: 74,
+    strength: 75,
     tips: [
       'Take a different trigger as a gauge with each ride: a critical, a front, and a heal. Against a grade 3 vanguard, these kinds then give 15,000 power.',
       'Attack with Ominagruzio first, and keep one Counter-Blast to stand it up again. Each Misery Wing Dragon on the field then gains 5,000 power.',
@@ -580,7 +580,7 @@ const decks: StarterDeck[] = [
       'D-BT06/086': 4, // Alter Rate Sphere Dragon
     },
   },
-  // 80th of 326 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/61BZ5
+  // 80th of 328 at Summer Festival 2026, Rosemont: https://decklog-en.bushiroad.com/view/61BZ5
   {
     id: 'impauldio',
     line: 'impauldio',
@@ -619,7 +619,7 @@ const decks: StarterDeck[] = [
       'D-BT05/027': 2, // Lady Healer of the Creaking World
     },
   },
-  // 12th of 496 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/4S6K3
+  // 12th of 515 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/4S6K3
   {
     id: 'arkhite',
     line: 'arkhite',
@@ -628,7 +628,7 @@ const decks: StarterDeck[] = [
     pitch: 'Store monsters in the order zone, and let them out twice as strong.',
     style: 'Swarm',
     difficulty: 2,
-    strength: 65,
+    strength: 50,
     tips: [
       'The Arkhites of grade 1 and 2 each find a Torrential Energy Research. Rest it every turn to move a monster from the drop zone to the order zone.',
       'When you call a monster, give up its copy in the order zone for 10,000 power. For two Energy, Arkhite puts up to three monsters there from the drop zone.',
@@ -666,7 +666,7 @@ const decks: StarterDeck[] = [
     pitch: 'Dock machines in your hangar, and change into the strongest one when it counts.',
     style: 'Combo',
     difficulty: 3,
-    strength: 54,
+    strength: 52,
     tips: [
       'The Toy Hangar docks a card at the start of every main phase. Discard Hayabusamaru early: each time a card is docked, one Counter-Blast can call Hayabusamaru from the drop zone.',
       'Before you use Overdrive, let Ultimweapon call a docked machine for one Soul-Blast. The vanguard that replaces it cannot do that.',
@@ -695,7 +695,7 @@ const decks: StarterDeck[] = [
       'DZ-TD03/017': 4, // Blitz Doctor, Gesund
     },
   },
-  // 16th of 496 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/46SL9
+  // 16th of 515 at BCS 26/27, Pasadena: https://decklog-en.bushiroad.com/view/46SL9
   {
     id: 'eledglema',
     line: 'eledglema',
@@ -704,7 +704,7 @@ const decks: StarterDeck[] = [
     pitch: 'Fill the order zone with experiments, until your giant monster attacks twice.',
     style: 'Combo',
     difficulty: 3,
-    strength: 25,
+    strength: 17,
     tips: [
       'Collect set orders with different names. When Eledglema has attacked, three of them stand up a rear-guard, and five stand up Eledglema as well.',
       'The World is a Blue Research Lab and Three Sisters of Cleaning cannot be played here. Eledglema’s ride, Moeflash, or Polpollute puts them into the order zone.',
@@ -735,7 +735,7 @@ const decks: StarterDeck[] = [
       'D-SD05/014': 1, // Aurora Battle Princess, Treuse Green
     },
   },
-  // 16th of 206 at BCS 26/27, Surakarta: https://decklog-en.bushiroad.com/view/24TNM
+  // 16th of 207 at BCS 26/27, Surakarta: https://decklog-en.bushiroad.com/view/24TNM
   {
     id: 'daikaiser',
     line: 'daikaiser',
@@ -744,7 +744,7 @@ const decks: StarterDeck[] = [
     pitch: 'Combine two giant robots, and destroy the units that guard against them.',
     style: 'Power',
     difficulty: 3,
-    strength: 47,
+    strength: 49,
     tips: [
       'If your opponent is at grade 2 or higher when you ride Kaizard, discard a card to ride Daikaiser on the same turn. Kaizard then boosts as a rear-guard.',
       'Do not boost Daikaiser: for three Energy, it then retires a guardian before its drive checks. Once per match, bind Corekaiser, and even a sentinel loses its effect.',
@@ -778,6 +778,91 @@ const decks: StarterDeck[] = [
       'D-BT02/042': 4, // Cardinal Draco, Enpyro
       'D-BT05/027': 2, // Lady Healer of the Creaking World
       'D-SD05/014': 2, // Aurora Battle Princess, Treuse Green
+    },
+  },
+  // 1st team in block B at Chihou Cup Deluxe 2025 Season 2, Tsukuba: https://cf-vanguard.com/deckrecipe/events/areacup2025_s2_tsukuba_b_1st
+  {
+    id: 'bravern',
+    line: 'bravern',
+    name: 'Bravern',
+    nation: 'brandt-gate',
+    pitch: 'Turn your robot into a mightier one for a single turn, and do it again as soon as you can.',
+    style: 'Combo',
+    difficulty: 3,
+    strength: 50,
+    tips: [
+      'Your ride to grade 3 calls Bang Dragon from the deck. Put it into the soul to ride Bang Bravern, with a third drive check that turn. Pay a Soul-Blast with it later, so that Bang Dragon finds it again.',
+      'With four cards in the drop zone, use D-Legion against a grade 3 vanguard: Bravern then attacks twice for one Counter-Blast and a card from hand. Next turn, three Energy turn it into Big Bravern.',
+      'With Big Bravern, let Allied Task Force call Rising Orthus and Lewis Smith into one column. After their attack on a grade 3 vanguard, another Bravern can take their place and attack as well.',
+      'Discard the TS when you ride: Brave Knights Assemble! calls one back every turn for three Energy. Fluctuate Buster Barrage guards with two of them from the drop zone, each with a shield of 10,000.',
+    ],
+    cover: 'DZ-BT11/EX02',
+    ride: ['DZ-BT11/EX25', 'DZ-BT11/EX19', 'DZ-BT11/EX16', 'DZ-BT11/EX02', 'DZ-TD01/005'],
+    main: {
+      'DZ-BT11/EX01': 2, // Beyond Bang Brave!! Bang Brave Big Bravern
+      'DZ-BT11/EX02': 1, // World Savior, Bravern
+      'DZ-BT11/EX09': 1, // Bursting Bravery, Bang Bravern
+      'DZ-BT11/EX04': 2, // Brother-in-Arms, Superbia (Deathdrives)
+      'DZ-BT11/EX10': 2, // Assault "TS", Dingo
+      'DZ-BT11/EX13': 2, // Next-Gen "TS", Rising Orthus
+      'DZ-BT01/008': 2, // Bullet of Creation, Pansmermia
+      'DZ-BT11/EX12': 1, // Guerilla "TS", Rekka (Akira-Customized)
+      'DZ-BT11/EX14': 1, // Support "TS", Rekka (Guided Missiles)
+      'DZ-BT11/EX21': 2, // Free-Spirited Lady, Shelley Rolen (Brave Knights)
+      'DZ-BT11/EX23': 2, // Brave Combination, Bang Dragon
+      'DZ-BT11/EX05': 2, // Hero of Justice, Lewis Smith (Brave Knights)
+      'DZ-BT11/EX17': 1, // Fearless Maiden, Akira Mishima (Brave Knights)
+      'DZ-BT11/EX22': 1, // Caring Older Sister, Hibiki Rio (Brave Knights)
+      'DZ-BT11/EX07': 4, // Allied Task Force
+      'D-BT11/FR23': 3, // Fluctuate Buster Barrage
+      'DZ-BT03/043': 1, // Protection: Twincast
+      'DZ-BT11/EX24': 4, // Everything Will Be OK. For I... Am Bravern!
+      'DZ-SS01/002': 1, // Spiritual King of Nightsky, Nyxlaszelia
+      'D-BT01/088': 2, // Cardinal Draco, Barbizonde
+      'D-BT02/042': 3, // Cardinal Draco, Enpyro
+      'D-BT04/046': 4, // Ameliorate Connector
+      'DZ-TD03/015': 2, // Blitz Designer, Geed
+      'D-SS05/047': 2, // Waving Hand of Vacuum Discharge
+      'D-BT05/027': 2, // Lady Healer of the Creaking World
+    },
+  },
+  // 477th of 504 at BCS 25/26, Duluth: https://decklog-en.bushiroad.com/view/4CMJB
+  {
+    id: 'superbia',
+    line: 'superbia',
+    name: 'Superbia',
+    nation: 'brandt-gate',
+    pitch: 'Strike up to three units with one blow, and survive the one that should finish you.',
+    style: 'Aggressive',
+    difficulty: 2,
+    strength: 54,
+    tips: [
+      'Keep the Lulu that returns to your hand at grade 1. At grade 2 it goes back into the soul, which brings you Hero of the Future and puts Soul-Stirring Clash into the order zone.',
+      'Put Hero of the Future behind Brother-in-Arms: its ability gives 5,000 power and stands it up again. For one Soul-Blast, Superbia then attacks a grade 3 vanguard and both rear-guards beside it.',
+      'Attack with Brother-in-Arms first: one Counter-Blast draws a card and, against a grade 3 vanguard, gives your front row 5,000 power. When Superbia attacks, another one stands the whole column up.',
+      'Discard Verum Vita early, or let Pansmermia find it on a turn with a persona ride. From the drop zone, it can become your vanguard at the sixth damage, and you then lose at seven instead of six.',
+    ],
+    cover: 'DZ-BT11/EX03',
+    ride: ['DZ-BT11/EX26', 'DZ-BT11/EX18', 'DZ-BT11/EX15', 'DZ-BT11/EX03', 'DZ-TD01/005'],
+    main: {
+      'DZ-BT11/EX08': 1, // True Life, Verum Vita (Deathdrives)
+      'DZ-BT11/EX03': 3, // Lone Warrior, Superbia (Deathdrives)
+      'DZ-BT11/EX04': 4, // Brother-in-Arms, Superbia (Deathdrives)
+      'DZ-BT11/EX15': 3, // Brandished Passion, Superbia (Deathdrives)
+      'DZ-BT07/008': 3, // Wandel Regenbork
+      'DZ-BT01/008': 3, // Bullet of Creation, Pansmermia
+      'DZ-BT11/EX06': 4, // Hero of the Future, Lulu
+      'DZ-SS05/CR06': 3, // "A Penguin's Troubles" Beckham Kinoshita
+      'DZ-BT02/009': 3, // Great Sickle of White Flash, Baldareid
+      'D-BT04/045': 2, // Rough Trample Monster, Megagrago
+      'DZ-SS07/019': 1, // Shroud in Darkness
+      'DZ-BT11/EX24': 3, // Everything Will Be OK. For I... Am Bravern!
+      'DZ-SS05/CR30': 1, // "Usotsuki! Gokuoh-kun" Gokuoh
+      'D-BT01/019': 1, // Star Dragon Deity of Infinitude, Eldobreath
+      'DZ-BT11/EX27': 4, // Shout It with Me! Brave SLAAAAASH!
+      'DZ-BT11/EX28': 4, // Brave Blade Technique! Brave ZUBAAAASH!
+      'D-BT02/042': 3, // Cardinal Draco, Enpyro
+      'DZ-BT11/EX31': 4, // A Brief Respite
     },
   },
 ];

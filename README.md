@@ -19,7 +19,7 @@
 ## Features
 
 - Explore every English Standard card
-- Choose from 104 prebuilt decks or build your own
+- Choose from 156 prebuilt decks or build your own
 - Practice against the computer with three difficulty levels
 - Play against friends online
 - Learn the game in an interactive tutorial
