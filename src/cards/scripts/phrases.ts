@@ -23,6 +23,7 @@ import {
   energyBlast,
   howMany,
   type move,
+  rest,
   SENDING,
   send,
   sending,
@@ -208,11 +209,12 @@ const COLUMN: Record<Circle, RearCircle[]> = {
 };
 /** The (RC) in the same column as a circle, that circle among them. */
 export const circlesInColumn = (circle: Circle): RearCircle[] => COLUMN[circle];
-/** "(RC) in the same column as this unit", its own among them. */
-export const ownColumn = (c: Query): RearCircle[] => {
-  const circle = c.g.lastCircle(c.self);
+/** "(RC) in the same column as that unit", its own among them. */
+export const columnWith = (c: Query, uid: number): RearCircle[] => {
+  const circle = c.g.lastCircle(uid);
   return circle ? circlesInColumn(circle) : [];
 };
+export const ownColumn = (c: Query): RearCircle[] => columnWith(c, c.self);
 
 /** Your (RC) with a marker of this name on them. */
 export const markedRears = (c: Query, marker: string): RearCircle[] =>
@@ -417,14 +419,17 @@ export const backToRideDeck: Cost = custom(
   (c) => c.g.move([c.self], 'ride', { by: c.cause }),
 );
 /** "[Rest …]" for cards other than rear-guards, which have `restUnits`. */
-export const restFrom = (label: string, cards: (c: Ctx) => number[], n = 1): Cost =>
+export const restFrom = (
+  label: string,
+  cards: (c: Ctx) => number[],
+  n = 1,
+  intent: 'lose' | 'help' = 'lose',
+): Cost =>
   custom(
     label,
     (c) => cards(c).length >= n,
     function* (c) {
-      c.paid.rest.push(
-        ...c.rest(yield* c.choose(cards(c), { n, intent: 'lose', verb: 'Rest', prompt: label })),
-      );
+      rest(c, yield* c.choose(cards(c), { n, intent, verb: 'Rest', prompt: label }));
     },
   );
 
@@ -478,7 +483,7 @@ export const gladlyGiven = (c: Query): Filter => ({
 export const milling = (n: number): Cost =>
   custom(
     `Discard the top ${n === 1 ? 'card' : `${n} cards`} of your deck`,
-    (c) => c.deck().length >= n,
+    (c) => c.deckSize >= n,
     (c) => void c.paid.discard.push(...c.mill(n)),
   );
 
@@ -701,6 +706,17 @@ export function* topOrSoul(c: Ctx, cards: number[] = c.top(1)): Flow<boolean> {
   return charged.length > 0;
 }
 
+/** "Search your deck or drop": the player says in which of these places. Returns that one. */
+export function* whereToSearch<P extends { name: string; zones: readonly Zone[] }>(
+  c: Ctx,
+  places: P[],
+): Flow<P> {
+  const options = places.map(({ name }) => `Your ${name}`);
+  const searches = places.map(({ zones }) => zones);
+  const [pick] = yield* c.option('Where do you search?', options, 1, 'me', { searches });
+  return places[pick!]!;
+}
+
 /** What the player is asked, in short and in full, and what happens to the card. */
 const INTO = {
   hand: ['Take', 'Choose a card to put into your hand', 'toHand'],
@@ -719,11 +735,10 @@ export function* searchDeckOr(
   into: keyof typeof INTO,
 ): Flow<Zone | null> {
   const zones = [...also.filter((zone) => c[zone](filter).length > 0), 'deck' as const];
-  const [pick] = yield* c.option(
-    'Where do you search?',
-    zones.map((zone) => `Your ${zone}`),
+  const { name: zone } = yield* whereToSearch(
+    c,
+    zones.map((zone) => ({ name: zone, zones: [zone] })),
   );
-  const zone = zones[pick!]!;
   const [verb, prompt, put] = INTO[into];
   const [found] = yield* chooseAmong(c, zone === 'deck' ? c.deck() : c[zone](filter), filter, {
     verb,

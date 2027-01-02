@@ -1,21 +1,34 @@
 /** "Auto-fill": adds whatever a deck still lacks, from cards that belong together. */
 import { STARTER_DECKS } from '#cards/decks/index.ts';
 import type { CardDef } from '#engine';
-import { belongsTo, COPIES, type DeckList, SENTINELS, seedOf } from '#engine/deck.ts';
+import { aimOf, belongsTo, COPIES, type DeckList, inRideDeck, SENTINELS, seedOf } from '#engine/deck.ts';
 import type { Nation, TriggerKind } from '#engine/types.ts';
-import { CREST_PLACE, placeOf, rideCard, statsOf, TRIGGER_PLACE } from '../decks/stats.ts';
+import {
+  CREST_PLACE,
+  PARTNER_PLACE,
+  partnerTitle,
+  placeOf,
+  rideCard,
+  rideCards,
+  statsOf,
+  TRIGGER_PLACE,
+} from '../decks/stats.ts';
 import { problemsOf, vanguardOf } from '../state/decks.ts';
-import { findCard, LINES, POOL } from '../state/pool.ts';
+import { cardNamed, findCard, LINES, POOL } from '../state/pool.ts';
 import { affinity, isVital, rideAffinity } from './affinity.ts';
 import {
   addToMain,
   copiesOf,
   goesInRide,
+  isUsable,
   newBan,
   othersFor,
   putInRide,
+  putPartner,
+  takePartner,
   triggersFor,
   whyNotMain,
+  whyNotPartner,
   whyNotRide,
 } from './rules.ts';
 
@@ -68,15 +81,25 @@ const fitsMain = (deck: DeckList, card: CardDef, banList = true): boolean =>
 /** The same for the ride deck. */
 const fitsRide = (deck: DeckList, card: CardDef, banList = true): boolean =>
   !whyNotRide(deck, card) && !(banList && newBan(deck, putInRide(deck, card.id)));
+/** Whether all others can stay in the ride deck beside a card, and be used. */
+function keepsRide(deck: DeckList, card: CardDef): boolean {
+  const after = putInRide(deck, card.id);
+  return inRideDeck(deck).every((id) => inRideDeck(after).includes(id) && isUsable(after, findCard(id)!));
+}
+/** The same for the partner in there. */
+const fitsBeside = (deck: DeckList, card: CardDef, banList = true): boolean =>
+  !whyNotPartner(deck, card) && !(banList && newBan(deck, putPartner(deck, card.id)));
 
 /** The same deck without whatever breaks a rule, or the ban list if that counts. Leaves all others as they are. */
 function tidy(deck: DeckList, banList: boolean): DeckList {
   if (problemsOf(deck, banList).every(({ kind }) => kind === 'size')) return deck;
-  let clean: DeckList = { ...deck, ride: [], main: {}, stride: {} };
+  let clean: DeckList = { ...takePartner(deck), ride: [], main: {}, stride: {} };
   for (const id of deck.ride) {
     const card = findCard(id);
     if (card && fitsRide(clean, card, banList)) clean = putInRide(clean, id);
   }
+  const partner = rideCard(deck, PARTNER_PLACE);
+  if (partner && fitsBeside(clean, partner, banList)) clean = putPartner(clean, partner.id);
   for (const [id, n] of [...Object.entries(deck.main), ...Object.entries(deck.stride ?? {})]) {
     const card = findCard(id);
     for (let i = 0; card && i < n && fitsMain(clean, card, banList); i++) clean = addToMain(clean, id);
@@ -101,7 +124,7 @@ export function completeDeck(unfinished: DeckList, banList = false): DeckList {
   const all = POOL.filter((card) => belongsTo(card, start.nation));
   const pool = all.filter((card) => !card.stride);
   let deck = start;
-  const ride = (): CardDef[] => deck.ride.map(findCard).filter((card) => card !== undefined);
+  const ride = (): CardDef[] => rideCards(deck);
   /** How well a card suits this deck when there is no model to follow. */
   const worth = (card: CardDef): number =>
     (card.lines.some((line) => themes.includes(line)) ? 60 : card.lines.length ? -30 : 0) +
@@ -118,7 +141,8 @@ export function completeDeck(unfinished: DeckList, banList = false): DeckList {
   };
   const add = (id: string, wanted: number): void => {
     const card = findCard(id);
-    for (let n = 0; card && n < wanted && fitsMain(deck, card); n++) deck = addToMain(deck, id);
+    if (!card || !isUsable(deck, card)) return;
+    for (let n = 0; n < wanted && fitsMain(deck, card); n++) deck = addToMain(deck, id);
   };
   /** Adds the cards of the model that are asked for, the ones it plays most of first. */
   const follow = (isAskedFor: (card: CardDef) => boolean): void => {
@@ -141,13 +165,25 @@ export function completeDeck(unfinished: DeckList, banList = false): DeckList {
         inPlace.filter((c) => c.kind === 'unit'),
       ),
     ];
-    const pick = candidates.find((card) => fitsRide(deck, card));
+    const pick = candidates.find((card) => fitsRide(deck, card) && keepsRide(deck, card));
     if (pick) deck = putInRide(deck, pick.id);
   }
   for (const place of [TRIGGER_PLACE, CREST_PLACE]) {
     if (rideCard(deck, place)) continue;
-    const [pick] = best(pool.filter((card) => placeOf(card) === place && suitsRide(card)));
+    const suiting = best(pool.filter((card) => placeOf(card) === place && suitsRide(card)));
+    const pick = suiting.find((card) => rideDeck.includes(card.id)) ?? suiting[0];
     if (pick) deck = putInRide(deck, pick.id);
+  }
+  if (partnerTitle(deck) && !deck.partner) {
+    const suiting = best(pool.filter((card) => isUsable(deck, card) && fitsBeside(deck, card)));
+    // Whoever trains should have a Kiwame form to become, and one that is already in the deck wants its unit.
+    const formOf = (card: CardDef): CardDef | undefined => cardNamed(aimOf(ride(), card) ?? '');
+    const pick =
+      suiting.find((card) => deck.main[formOf(card)?.id ?? '']) ??
+      suiting.find((card) => card.id === model?.partner) ??
+      suiting.find(formOf) ??
+      suiting[0];
+    if (pick) deck = putPartner(deck, pick.id);
   }
 
   // G units: the model's own, or else those with the name of the vanguard first, then any that go with the ride deck.
@@ -171,9 +207,12 @@ export function completeDeck(unfinished: DeckList, banList = false): DeckList {
     add(card.id, triggersFor(deck) - statsOf(deck).triggers);
   }
 
-  // Copies of the vanguard make persona rides possible. A model with the same one knows how many it needs.
+  // Copies of the vanguard make persona rides possible, and riding it at all if the ride deck only leads to it. A model
+  // with the same one knows how many it needs, unless it rides from the ride deck what this one has to find first.
   const vanguard = vanguardOf(deck);
-  if (vanguard?.persona && !(model && vanguardOf(model) === vanguard))
+  const isAhead = vanguard && !deck.ride.includes(vanguard.id);
+  const isKnown = model && vanguardOf(model) === vanguard && !(isAhead && model.ride.includes(vanguard.id));
+  if (vanguard && (vanguard.persona || isAhead) && !isKnown)
     add(vanguard.id, COPIES - copiesOf(deck, vanguard));
 
   // The rest of the model, beginning with what matters most.

@@ -1,19 +1,19 @@
 /**
- * What the printed cards say and the catalogue leaves out or guesses: read off the pictures of all cards, by measuring
- * the numbers, the icons and the lines below the nation, and looking at every one that did not fit.
+ * What the printed cards say and the sources leave out or guess: read off the pictures of all cards, by measuring the
+ * numbers, the icons and the lines below the nation, and looking at every one that did not fit.
  */
 import type { Nation, OrderKind, TriggerKind } from '#engine/types.ts';
 
 /** Numbers by set, such as `{ 'D-BT02': '001 027' }`. */
-type Numbers = Record<string, string>;
-const lists = (numbers: Numbers, id: string): boolean => {
+export type Numbers = Record<string, string>;
+export const lists = (numbers: Numbers, id: string): boolean => {
   const [set, number] = id.split('/');
   return numbers[set!]?.split(' ').includes(number!) ?? false;
 };
 const under = <T extends string>(table: Partial<Record<T, Numbers>>, id: string): T | undefined =>
   (Object.keys(table) as T[]).find((key) => lists(table[key]!, id));
 
-/** Numbers, icons and kinds that the catalogue has wrong. */
+/** Numbers, icons, kinds and nations that the sources have wrong. */
 export const MISTAKES: Record<
   string,
   {
@@ -23,6 +23,7 @@ export const MISTAKES: Record<
     kind?: 'unit' | 'order';
     trigger?: TriggerKind;
     order?: OrderKind;
+    nation?: null;
   }
 > = {
   'D-BT02/094': { order: 'set' },
@@ -47,7 +48,10 @@ export const MISTAKES: Record<
   'D-LBT02/004': { persona: true },
   'D-LBT03/018': { grade: 2 },
   'D-PR/042': { shield: 5000 },
+  'D-PR/076': { shield: null },
   'D-PR/586': { shield: 5000 },
+  'D-PR/741': { grade: 0 },
+  'D-PR/742': { grade: 0 },
   'D-SD04/009': { shield: 0 },
   'D-SD05/012': { shield: 5000 },
   'D-SD05/014': { trigger: 'heal' },
@@ -62,18 +66,33 @@ export const MISTAKES: Record<
   'DZ-BT08/046': { grade: 2 },
   'DZ-BT08/057': { kind: 'unit' },
   'DZ-BT08/058': { kind: 'order' },
+  'DZ-BT08/EX25': { kind: 'order', order: 'normal' },
+  'DZ-BT08/EX26': { kind: 'order', order: 'normal' },
+  'DZ-BT08/EX27': { kind: 'order', order: 'normal' },
+  'DZ-BT08/EX28': { kind: 'order', order: 'normal' },
+  'DZ-BT08/EX29': { kind: 'order', order: 'normal' },
+  'DZ-BT08/EX30': { kind: 'order', order: 'normal' },
+  'DZ-BT08/EX31': { kind: 'order', order: 'normal' },
+  'DZ-BT08/EX32': { kind: 'order', order: 'normal' },
   'DZ-BT08/FR03': { grade: 1 },
   'DZ-BT12/047': { shield: 20_000 },
   'DZ-BT12/112': { kind: 'order' },
   'DZ-BT13/049': { shield: 10_000 },
   'DZ-BT14/117': { kind: 'unit' },
+  'DZ-BT16/EX11': { persona: false },
   'DZ-LBT01/046': { shield: null },
   'DZ-SS13/016': { trigger: 'draw' },
   'DZ-SS14/016': { trigger: 'draw' },
   'DZ-SS15/Re37': { kind: 'unit' },
+  'DZ-TB01/062': { kind: 'unit' },
+  'DZ-TB03/020': { nation: null },
+  'DZ-TBP02/001': { persona: false },
+  'DZ-TBP02/002': { persona: false },
+  'DZ-TBP02/003': { persona: false },
+  'DZ-TBP02/023': { persona: false },
 };
 
-/** Powers that the catalogue has wrong. In DZ-BT15 the whole column is mixed up. */
+/** Powers that the sources have wrong. In DZ-BT15 the whole column is mixed up. */
 const POWERS: Record<string, Numbers> = {
   0: { 'DZ-BT13': 'T02' },
   5000: { 'D-BT04': '015', 'D-LBT02': '072 073 074 075 076 077 078 079 H47', 'DZ-BT15': '093 094 095 096' },
@@ -101,8 +120,9 @@ export const powerOf = (id: string): number | undefined => {
   return power === undefined ? undefined : Number(power);
 };
 
-/** What is printed below "normal order", "set order" or "blitz order". */
+/** What is printed below the kind of an order, such as "normal order". */
 const ORDER_MARKS: Record<string, Numbers> = {
+  'anna kyoyama': { 'D-TB03': '080 155' },
   arena: { 'DZ-BT02': '054', 'DZ-BT05': '055' },
   arms: { 'D-SD06': '014 015', 'D-BT04': '018 035', 'D-BT12': 'BSR01 BSR02', 'DZ-BT07': '033 071' },
   base: { 'D-BT06': '087', 'D-SS12': '068', 'DZ-BT03': '073', 'DZ-SS15': 'Re22' },
@@ -113,13 +133,35 @@ const ORDER_MARKS: Record<string, Numbers> = {
   codex: { 'DZ-BT03': '127 128' },
   'crimson moon': { 'DZ-BT13': '055 104', 'DZ-BT17': '066' },
   'cursed play': { 'D-LBT03': '031 051', 'D-PR': '397' },
+  event: { 'DZ-TB02': '164 165 166 167 168 169 170 171 172' },
+  'faust viii': { 'D-TB03': '082' },
   'fox art': { 'D-BT05': '040', 'D-BT08': '019', 'DZ-BT06': '025' },
   gem: { 'D-LBT01': '055 116', 'D-SS05': '032' },
   'gran magick': { 'DZ-BT13': '098', 'DZ-BT14': '066', 'DZ-BT17': '066' },
+  grimoire: { 'DZ-BT13': 'EX25 EX26 EX27 EX29 EX30 EX31 EX32 EX33' },
+  hao: { 'D-TB03': '078' },
+  'hitting attack': { 'D-BT13': 'EX11 EX14 EX17' },
+  horohoro: { 'D-TB03': '076 156 157' },
+  impact: { 'DZ-TB01': '054 055 061 069', 'DZ-TB03': '051 073 074 075 076' },
+  item: { 'DZ-TB01': '028 029 044 068 075', 'DZ-TB03': '038 072 077 088 109 110 132' },
+  jeanne: { 'D-TB03': '020' },
+  joco: { 'D-TB03': '167' },
   lunarite: { 'DZ-BT07': '080', 'DZ-BT08': '053', 'DZ-BT10': '054' },
+  lyserg: { 'D-TB03': '047 158' },
   magazine: { 'D-LBT03': '030', 'DZ-SS08': 'FFR18' },
   magick: { 'DZ-BT13': '141 142 143' },
+  marco: { 'D-TB03': '077' },
   meteorite: { 'D-BT03': '094', 'D-BT04': '048' },
+  music: {
+    'D-PR': '571',
+    'DZ-BT01': 'EX36 EX37 EX38 EX39 EX40 EX41',
+    'DZ-BT08': 'EX25 EX26 EX27 EX28 EX29',
+    'DZ-BT09': 'EX42 EX43 EX44 EX45 EX46 EX47 EX48',
+    'DZ-TBP01':
+      '043 044 045 046 047 048 049 050 051 052 053 054 055 056 057 058 059 060 061 062 063 064 065 066',
+  },
+  'pinching attack': { 'D-BT13': 'EX12 EX15 EX18' },
+  poseidon: { 'D-TB02': '026 037' },
   prison: { 'D-SD05': '015', 'DZ-BT11': '093' },
   product: {
     'D-BT07': '042 073 074',
@@ -131,13 +173,29 @@ const ORDER_MARKS: Record<string, Numbers> = {
   },
   "queen's order": { 'DZ-BT12': '049 050' },
   research: { 'D-BT05': '028', 'D-BT08': '025 045', 'D-SS12': '106', 'DZ-BT06': '034' },
+  silva: { 'D-TB03': '163' },
   smithy: { 'D-SS12': '054' },
   song: { 'D-LBT01': '022 056 057 120' },
   'sound system': { 'DZ-BT07': '095 096', 'DZ-BT16': '054' },
+  spell: {
+    'DZ-TB01':
+      '011 014 015 025 026 027 035 040 041 042 046 052 053 056 059 060 065 066 067 074 076 077 078 089 090 091 092 093 094 095 098 106 107 108 109 110 111 112 113 117 118 119 120 121 122 123 124',
+    'DZ-TB03':
+      '003 007 015 029 037 045 046 050 053 058 059 060 061 070 071 089 090 091 092 093 096 097 098 099 100 108 111 112 113 114 115 131 133 134 135 136 137',
+  },
   strategy: { 'D-BT09': '079 080 FR24', 'DZ-BT07': '123', 'DZ-BT12': '055' },
+  'tamao tamamura': { 'D-TB03': '159' },
+  'tao en': { 'D-TB03': '162' },
+  'tao jun': { 'D-TB03': '160 161' },
+  'tao ren': { 'D-TB03': '075' },
+  thor: { 'D-TB02': '024 035' },
+  'throwing attack': { 'D-BT13': 'EX13 EX16 EX19' },
   tiding: { 'DZ-BT07': '090 091' },
   'ultimate skill': { 'DZ-BT02': '077', 'DZ-SS09': '019' },
+  '"wooden sword" ryu': { 'D-TB03': '083' },
   world: { 'D-BT01': '043 094', 'D-BT02': '094', 'D-BT03': '043', 'DZ-SS15': 'Re21' },
+  'yoh asakura': { 'D-TTD03': '015' },
+  zeus: { 'D-TB02': '025 036' },
 };
 export const orderMarks = (id: string): string[] =>
   Object.keys(ORDER_MARKS).filter((mark) => lists(ORDER_MARKS[mark]!, id));
@@ -223,6 +281,7 @@ const RACES: Record<string, string> = {
   'D-BT11/060': 'Flame Dragon',
   'D-BT08/014': 'Alien',
   'D-PR/009': 'Forest Dragon',
+  'D-TB03/083': '"Wooden Sword" Ryu',
   'D-PR/1030': 'Abyss Dragon',
   'D-PR/1002': 'Dinodragon',
   'DZ-BT10/044': 'Dinodragon',
@@ -322,6 +381,41 @@ const CLANS: Record<string, Numbers> = {
   },
 };
 export const clanOf = (id: string): string | undefined => under(CLANS, id);
+
+/**
+ * The Worlds of the Buddyfight cards in DZ-TB03, by the icons at the bottom, of which a few cards have two. The list
+ * writes those of DZ-TB01 in front of the texts.
+ */
+const WORLDS: Record<string, Numbers> = {
+  'Ancient World': {
+    'DZ-TB03': '094',
+  },
+  'Danger World': {
+    'DZ-TB03':
+      '001 002 003 021 022 040 047 048 049 050 051 081 082 083 084 085 086 087 088 089 090 091 092 093',
+  },
+  'Darkness Dragon World': {
+    'DZ-TB03':
+      '008 009 010 011 012 013 014 015 016 017 030 031 032 033 034 035 036 037 038 039 041 062 063 064 065 066 067 068 069 070 071 072 073 074 075 076 077 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138',
+  },
+  'Dragon Ein': {
+    'DZ-TB03': '019',
+  },
+  'Dungeon World': {
+    'DZ-TB03': '016 017 018 023 024 039 040 041 042 043 052 053 077 095 096 097 098 099 100 138 139',
+  },
+  Generic: {
+    'DZ-TB03': '045 046',
+  },
+  'Legend World': {
+    'DZ-TB03':
+      '004 005 006 007 018 025 026 027 028 029 042 043 054 055 056 057 058 059 060 061 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 139',
+  },
+};
+export const worldOf = (id: string): string =>
+  Object.keys(WORLDS)
+    .filter((world) => lists(WORLDS[world]!, id))
+    .join('/');
 
 /** Cards that the catalogue has without a nation, or with a wrong one. */
 const NATIONS: Partial<Record<Nation, Numbers>> = {

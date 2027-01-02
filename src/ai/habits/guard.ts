@@ -94,13 +94,17 @@ export function guardOptions(g: Game, d: DecisionOf<'guard'>): GuardOption[] {
       perfect: !!g.def(uid).sentinel,
       fromHand: true,
     })),
-    ...d.intercept.map((uid) => ({
-      uid,
-      shield: shieldWorth(g, side, uid),
-      worth: unitWorth(g, uid),
-      perfect: false,
-      fromHand: false,
-    })),
+    ...[...d.intercept, ...new Set(Object.values(d.company).flat())].map((uid) => {
+      // Some units take the one behind them along.
+      const both = [uid, g.companionOf(uid)].filter((u) => u !== undefined);
+      return {
+        uid,
+        shield: both.reduce((n, u) => n + shieldWorth(g, side, u), 0),
+        worth: both.reduce((n, u) => n + unitWorth(g, u), 0),
+        perfect: false,
+        fromHand: false,
+      };
+    }),
   ]
     .filter((x) => x.shield > 0 || x.perfect || d.atLeast > 1)
     .sort((a, b) => (b.shield + 1) / b.worth - (a.shield + 1) / a.worth);
@@ -132,6 +136,15 @@ export function guardOptions(g: Game, d: DecisionOf<'guard'>): GuardOption[] {
       if (cards.length && cards.length < d.atLeast) allowed[mask] = 0;
       if (guardGrades > 1 && plain.length && (mixed < guardGrades || mixed < plain.length)) allowed[mask] = 0;
     }
+  // Some units only come along with one that intercepts.
+  guardians.forEach(({ uid, fromHand }, i) => {
+    if (fromHand || d.intercept.includes(uid)) return;
+    const leads = guardians.reduce(
+      (bits, other, j) => (d.company[other.uid]?.includes(uid) ? bits | (1 << j) : bits),
+      0,
+    );
+    for (let mask = 1 << i; mask < all; mask++) if (mask & (1 << i) && !(mask & leads)) allowed[mask] = 0;
+  });
 
   /** The least valuable free cards that together give more than `over` shield, or -1. */
   const cheapest = (over: number, used: number): number => {

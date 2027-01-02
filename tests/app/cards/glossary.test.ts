@@ -24,8 +24,10 @@ describe('glossary', () => {
       for (const text of card.text)
         for (const [, word] of text.matchAll(/\[(\p{L}[\p{L} -]*?)(?: \d+)?\]/gu))
           uses.set(word!, (uses.get(word!) ?? 0) + 1);
-    // Longer brackets are whole costs, written out in words.
-    const keywords = [...uses].filter(([word, n]) => n >= 4 && word.split(' ').length <= 2);
+    // Longer brackets are whole costs, written out in words, and some are what a player says.
+    const keywords = [...uses].filter(
+      ([word, n]) => n >= 4 && word.split(' ').length <= 2 && !word.startsWith('say '),
+    );
     expect(keywords.length).toBeGreaterThan(20);
     for (const [word] of keywords) expect(lookUp(word), word).toBeDefined();
   });

@@ -19,6 +19,10 @@ const DAIYUSHA = 'DZ-BT03/011';
 const DAIBASE = 'DZ-BT03/073';
 const KAISERGRADER = 'DZ-BT09/086';
 const DAICRAWLER = 'D-PR/1018';
+const ADARLA = 'D-BT04/016';
+const KAANKSHATI = 'D-BT09/001';
+const LU_BU = 'D-TB02/004';
+const RANDGRIZ = 'D-TB02/017';
 /** A front trigger without a text. */
 const FRONT = 'D-BT06/067';
 
@@ -47,6 +51,32 @@ describe('Arms', () => {
     expect(t.me.zone('beside')).toEqual([]);
     expect(t.me.zone('drop')).toContain(SPEAR);
   });
+  test('count among the cards on (VC), and can pay from there', () => {
+    const t = scenario({
+      me: { V: BAVSARGRA, arms: [SPEAR, SHIELD], FL: ADARLA, FR: KAANKSHATI, damage: 1, deck: [G2] },
+    });
+    expect(t.me.power('FL')).toBe(18_000);
+    t.act('FR').pick(SPEAR);
+    expect([t.me.zone('beside'), t.me.zone('soul'), t.me.zone('hand')]).toEqual([[SHIELD], [SPEAR], [G2]]);
+    expect(t.me.power('FL')).toBe(13_000);
+  });
+  test('with Völundr can be called as units, or played as the order of the turn (17.9.3)', () => {
+    const t = scenario({ me: { V: LU_BU, hand: [RANDGRIZ, RANDGRIZ] } });
+    t.play(RANDGRIZ);
+    expect(t.me.zone('beside')).toEqual([RANDGRIZ]);
+    expect(t.expect('main').order).toEqual([]);
+    expect(t.call(RANDGRIZ, 'BL').me.at('BL')).toBe(RANDGRIZ);
+    expect(scenario({ me: { V: G3, hand: [RANDGRIZ] } }).expect('main').order).toEqual([]);
+  });
+  test('with Völundr make room for a new one, and pass to a vanguard of the same name', () => {
+    const replaced = scenario({ me: { V: LU_BU, arms: [RANDGRIZ], hand: [RANDGRIZ], drop: [] } });
+    replaced.play(RANDGRIZ);
+    expect([replaced.me.zone('beside'), replaced.me.zone('drop')]).toEqual([[RANDGRIZ], [RANDGRIZ]]);
+    const ridden = (id: string) =>
+      scenario({ phase: 'ride', me: { V: LU_BU, arms: [RANDGRIZ], hand: [id], drop: [] } }).ride(id);
+    expect(ridden(LU_BU).me.zone('beside')).toEqual([RANDGRIZ]);
+    expect(ridden(G3).me.zone('drop')).toEqual([RANDGRIZ]);
+  });
 });
 
 describe('a legion', () => {
@@ -59,6 +89,16 @@ describe('a legion', () => {
     expect(t.me.zone('beside')).toEqual([SLASH]);
     expect(t.me.count('drop')).toBe(1);
     expect(t.canAct('V')).toBe(false);
+  });
+  test('can be formed again by the next unit', () => {
+    const t = scenario({
+      me: { V: KNUCKLE, drop: Array(8).fill(G1), deck: [SLASH, SLASH], hand: [KNUCKLE] },
+      opp: { V: G3 },
+    });
+    t.act('V').pick(G1, G1, G1, G1).pick(SLASH).endTurn().until('main').endTurn().until('ride');
+    expect([t.active, t.me.zone('beside')]).toEqual(['me', [SLASH]]);
+    t.ride(KNUCKLE).until('main');
+    expect([t.me.zone('beside'), t.canAct('V')]).toEqual([[], true]);
   });
   test('is two units of the front row, which both get what all of them get', () => {
     const t = scenario({ me: { V: DAIKAISER, mate: DAIYUSHA, FL: G2, deck: [FRONT] } });

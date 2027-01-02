@@ -212,6 +212,44 @@ describe('an attack that has to be met with three different grades at once', () 
   });
 });
 
+describe('a unit that may come along with one that intercepts', () => {
+  const [BIG_BRAVERN, DINGO, SHELLEY] = ['DZ-BT11/EX01', 'DZ-BT11/EX10', 'DZ-BT11/EX21'];
+  /** Kai attacks Lena, whose Dingo can intercept and bring Shelley Rolen. Each of them has 5,000 shield. */
+  function attackedBeside(boost = false): Q<'guard'> & { dingo: number; shelley: number } {
+    const t = attack({ V: BIG_BRAVERN, FL: DINGO, BL: SHELLEY }, { boost });
+    const board = new Board(t.match.view(0), PLAYERS);
+    const at = { dingo: t.me.uid('FL'), shelley: t.me.uid('BL') };
+    return { d: t.expect('guard', 'me'), board, draft: NOTHING, ...at };
+  }
+  const chosen = (q: Q<'guard'>, ...cards: number[]): Q<'guard'> => ({ ...q, draft: { ...NOTHING, cards } });
+
+  test('can be chosen once the other one has been, and goes back along with it', () => {
+    const q = attackedBeside();
+    const { dingo, shelley } = q;
+    expect([guard.marks?.(q).has(shelley), guard.tap?.(q, shelley), guard.goals?.(q, shelley)]).toEqual([
+      false,
+      null,
+      [],
+    ]);
+    const first = chosen(q, dingo);
+    expect(guard.marks?.(first).get(shelley)).toEqual({ look: 'ready', sign: 'intercept' });
+    expect(guard.tap?.(first, shelley)).toMatchObject({ draft: { cards: [dingo, shelley] } });
+    const both = chosen(q, dingo, shelley);
+    expect(guard.actions(both)[0]!.say).toBe('Guard with 10,000');
+    expect(guard.tap?.(both, shelley)).toMatchObject({ draft: { cards: [dingo] } });
+    expect(guard.tap?.(both, dingo)).toMatchObject({ draft: { cards: [] } });
+  });
+
+  test('is only suggested where the other one is not enough', () => {
+    const suggested = ({ d, board }: Q<'guard'>): number[][] =>
+      suggestGuards(d, board).map(({ cards }) => cards);
+    const alone = attackedBeside();
+    expect(suggested(alone)).toEqual([[alone.dingo]]);
+    const boosted = attackedBeside(true);
+    expect(suggested(boosted)).toEqual([[boosted.dingo, boosted.shelley]]);
+  });
+});
+
 describe('not guarding', () => {
   test('costs damage, and the match at the sixth', () => {
     const early = attacked({ hand: 1, damage: 3 });

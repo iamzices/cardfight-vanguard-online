@@ -5,7 +5,15 @@ import { CardFace } from '../cards/CardFace.tsx';
 import { GradeBadge } from '../cards/GradeBadge.tsx';
 import { Curve } from '../decks/DeckFigures.tsx';
 import { RideLine } from '../decks/RideLine.tsx';
-import { CREST_PLACE, type DeckEntry, rideCard, statsOf, TRIGGER_PLACE } from '../decks/stats.ts';
+import {
+  CREST_PLACE,
+  type DeckEntry,
+  PARTNER_PLACE,
+  partnerTitle,
+  rideCard,
+  statsOf,
+  TRIGGER_PLACE,
+} from '../decks/stats.ts';
 import { problemsOf } from '../state/decks.ts';
 import { findCard } from '../state/pool.ts';
 import { Button } from '../ui/Button.tsx';
@@ -23,7 +31,7 @@ import { isCalm } from '../ui/motion.ts';
 import { capital } from '../ui/text.ts';
 import { Backdrop } from '../world/Backdrop.tsx';
 import styles from './DeckPanel.module.css';
-import { replaceable, takeFromMain, takeFromRide, triggersFor } from './rules.ts';
+import { replaceable, takeFromMain, takeFromRide, takePartner, triggersFor } from './rules.ts';
 import type { useCardDrag } from './useCardDrag.ts';
 
 interface DeckPanelProps {
@@ -35,7 +43,7 @@ interface DeckPanelProps {
   onReplace: (id: string) => void;
   /** The newcomer stays out. */
   onLetGo: () => void;
-  onPick: (grade: number) => void;
+  onPick: (place: number) => void;
   onChange: (deck: DeckList) => void;
   onAdd: (card: CardDef) => void;
   /** Trades whatever the ban list is against for other cards. */
@@ -61,14 +69,22 @@ export function DeckPanel({
   const stats = statsOf(deck);
   // What is merely unfinished shows in the meters and the empty places.
   const problems = problemsOf(deck).filter(({ kind }) => kind !== 'size');
-  /** What the ride deck has besides its four grades. */
+  /** What the ride deck has besides its four grades and the partner. */
   const extras = [TRIGGER_PLACE, CREST_PLACE].flatMap((place) => rideCard(deck, place) ?? []);
+  const partner = rideCard(deck, PARTNER_PLACE);
+  const title = partnerTitle(deck) ?? (partner && 'Ride deck');
   const over = drag.drag?.over ?? null;
   const out = useMemo(() => new Set(newcomer ? replaceable(deck, newcomer) : []), [deck, newcomer]);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (newcomer) showFirstOut(panel.current!);
   }, [newcomer]);
+  /** What a place in the ride deck has to say about itself. */
+  const inRide = (place: number) => ({
+    'data-drop': `ride-${place}`,
+    'data-over': over === `ride-${place}` || undefined,
+    'data-picking': picking === place || undefined,
+  });
   return (
     <div
       ref={panel}
@@ -83,12 +99,7 @@ export function DeckPanel({
           <RideLine
             deck={deck}
             onCard={(id) => onPick(findCard(id)?.grade ?? 0)}
-            place={(grade) => ({
-              'data-drop': `ride-${grade}`,
-              'data-over': over === `ride-${grade}` || undefined,
-              'data-picking': picking === grade || undefined,
-              'data-read': rideCard(deck, grade)?.id,
-            })}
+            place={(grade) => ({ ...inRide(grade), 'data-read': rideCard(deck, grade)?.id })}
             empty={(grade) => (
               <button
                 type="button"
@@ -127,20 +138,38 @@ export function DeckPanel({
 
       <div className={styles.list} data-arrows>
         {extras.map((card) => (
-          <div key={card.id} className={styles.row} data-read={card.id} inert={newcomer !== null}>
-            <button type="button" className={styles.card} onClick={() => onOpen(card)}>
-              <Face card={card} />
-            </button>
-            <button
-              type="button"
-              className={styles.step}
-              onClick={() => onChange(takeFromRide(deck, card.id))}
-              aria-label={`Take out ${card.name}`}
-            >
-              <CloseIcon />
-            </button>
-          </div>
+          <RideRow
+            key={card.id}
+            card={card}
+            stays={newcomer !== null}
+            onOpen={() => onOpen(card)}
+            onOut={() => onChange(takeFromRide(deck, card.id))}
+          />
         ))}
+        {title && (
+          <section className={styles.partner} {...inRide(PARTNER_PLACE)}>
+            <h2 className={styles.group}>{title}</h2>
+            {partner ? (
+              <RideRow
+                card={partner}
+                stays={newcomer !== null}
+                onOpen={() => onOpen(partner)}
+                onOut={() => onChange(takePartner(deck))}
+              />
+            ) : (
+              <button
+                type="button"
+                className={`${styles.row} ${styles.vacant}`}
+                onClick={() => onPick(PARTNER_PLACE)}
+                aria-label={`${title}: empty`}
+                inert={newcomer !== null}
+              >
+                <PlusIcon />
+                Choose a unit
+              </button>
+            )}
+          </section>
+        )}
         {stats.groups.map(({ key, title, n, entries }) => (
           <section key={key}>
             <h2 className={styles.group}>
@@ -248,6 +277,28 @@ function Face({ card }: { card: CardDef }) {
         />
       )}
     </>
+  );
+}
+
+interface RideRowProps {
+  card: CardDef;
+  /** A newcomer is waiting for another card to go. */
+  stays: boolean;
+  onOpen: () => void;
+  onOut: () => void;
+}
+
+/** A card of the ride deck that has no place in the ride line. */
+function RideRow({ card, stays, onOpen, onOut }: RideRowProps) {
+  return (
+    <div className={styles.row} data-read={card.id} inert={stays}>
+      <button type="button" className={styles.card} onClick={onOpen}>
+        <Face card={card} />
+      </button>
+      <button type="button" className={styles.step} onClick={onOut} aria-label={`Take out ${card.name}`}>
+        <CloseIcon />
+      </button>
+    </div>
   );
 }
 

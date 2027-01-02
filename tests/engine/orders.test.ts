@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { act, cont, note, play } from '#engine/abilities.ts';
 import { counterBlast } from '#engine/costs.ts';
 import { card } from '../support/card.ts';
-import { G0, G1, G2, scenario } from '../support/scenario.ts';
+import { G0, G1, G2, G3, scenario } from '../support/scenario.ts';
 
 /** The ids of the orders that can be played right now. */
 const orders = (t: ReturnType<typeof scenario>): string[] => t.ids(t.expect('main').order);
@@ -98,5 +98,65 @@ describe('Alchemagic', () => {
       def: teacher,
       text: 3,
     });
+  });
+});
+
+describe('a trigger order (17.16.13)', () => {
+  /** "If your opponent's vanguard is grade 3 or greater, this unit gets [Shield] +5000." */
+  const HELP = 'DZ-TB01/076';
+  /** "When this unit is retired from (GC), you may put this card into soul." */
+  const CHARGE = 'DZ-TB01/046';
+  /** Gives an <Armordragon> [Power] +3000 when it is played, and can guard as well. */
+  const ENERGY = 'DZ-TB01/091';
+  const ARMORDRAGON = 'DZ-TB01/081';
+  /** "Choose one of your vanguards, until end of turn, it gets [Critical] +1", and it cannot guard. */
+  const KASHUU = 'D-TTD01/016';
+  /** "During the battle this unit attacked, your opponent cannot call trigger units from hand to (GC)." */
+  const ALESTIEL = 'D-LBT01/034';
+
+  const guarding = (me: string, ...hand: string[]) =>
+    scenario({ me: { V: me }, opp: { hand } })
+      .battle()
+      .attack('V', 'V');
+
+  test('guards from hand with the shield that its text gives it, and goes to the drop zone', () => {
+    const t = guarding(G3, HELP, KASHUU);
+    expect(t.ids(t.expect('guard').hand)).toEqual([HELP]);
+    t.guard(HELP);
+    expect([t.opp.shield, t.defending]).toEqual([10_000, 23_000]);
+    t.noGuard();
+    expect(t.opp.zone('drop')).toEqual([HELP]);
+  });
+  test('uses the abilities that it gets as a unit', () => {
+    const t = guarding(G2, CHARGE, HELP).guard(HELP);
+    expect(t.opp.shield).toBe(5000);
+    t.guard(CHARGE).noGuard().yes();
+    expect([t.opp.zone('soul'), t.opp.zone('drop')]).toEqual([[CHARGE], [HELP]]);
+  });
+  test('is a trigger unit to whatever keeps those from guarding', () => {
+    const attacked = (bind: string[]) => {
+      const t = scenario({ me: { V: ALESTIEL, bind }, opp: { hand: [HELP, G1] } })
+        .battle()
+        .attack('V', 'V');
+      return t.ids(t.expect('guard').hand);
+    };
+    expect([attacked([G1]), attacked([G2])]).toEqual([[HELP, G1], [G1]]);
+  });
+  test('is played as the one order of the turn if it has an effect of its own', () => {
+    const t = scenario({ me: { V: ARMORDRAGON, hand: [HELP, ENERGY, KASHUU] } });
+    expect(orders(t).toSorted()).toEqual([KASHUU, ENERGY]);
+    const before = t.me.power('V');
+    t.play(ENERGY).until('main');
+    expect([t.me.power('V') - before, t.me.zone('drop'), orders(t)]).toEqual([3000, [ENERGY], []]);
+  });
+  test('does one thing when it is played and another when it is revealed', () => {
+    const played = scenario({ me: { hand: [KASHUU], FL: G2 } })
+      .play(KASHUU)
+      .until('main');
+    expect([played.me.critical('V'), played.me.critical('FL')]).toEqual([2, 1]);
+    const revealed = scenario({ me: { deck: [KASHUU], FL: G2 }, opp: { hand: 0 } });
+    revealed.battle().attack('V', 'V').until('battle');
+    expect([revealed.me.critical('V'), revealed.me.critical('FL')]).toEqual([2, 2]);
+    expect(revealed.me.power('V') + revealed.me.power('FL')).toBeGreaterThan(100_000_000);
   });
 });

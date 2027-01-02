@@ -5,7 +5,8 @@ import type { PlayerInfo, Step } from '#match/protocol.ts';
 import { shortName } from '../../cards/names.ts';
 import { amount, count, signed } from '../../ui/numbers.ts';
 import { capital } from '../../ui/text.ts';
-import { CIRCLE_NAMES, listed, TRIGGER_NAMES, ZONE_NAMES } from './words.ts';
+import { isPlayed } from './board.ts';
+import { CIRCLE_NAMES, listed, TRIGGER_NAMES, zoneName } from './words.ts';
 
 type LineKind = 'turn' | 'move' | 'battle' | 'trigger' | 'damage' | 'ability' | 'end';
 export interface LogLine {
@@ -88,7 +89,12 @@ export function sentenceFor(
       case 'guard':
         return line('battle', side, `${does(side, 'guard')} with ${names(uids)}${shieldOf(view, uids)}`, uid);
       case 'intercept':
-        return line('battle', side, `${names(uids)} intercepts${shieldOf(view, uids)}`, uid);
+        return line(
+          'battle',
+          side,
+          `${names(uids)} ${uids.length > 1 ? 'intercept' : 'intercepts'}${shieldOf(view, uids)}`,
+          uid,
+        );
       case 'heal':
         return line('damage', from.side, `${does(from.side, 'heal')} ${uids.length} damage`);
       case 'shift':
@@ -103,8 +109,15 @@ export function sentenceFor(
       case 'damage':
       case 'check':
         return null;
-      default:
-        return travel(from, to, uids);
+      default: {
+        // What a unit leaves behind on its circle has not gone anywhere.
+        const gone = cards.filter((c) => c === first || c.to.zone !== 'circle');
+        return travel(
+          from,
+          to,
+          gone.map((c) => c.uid),
+        );
+      }
     }
   };
   /** Effects move cards from anywhere to anywhere. */
@@ -112,14 +125,13 @@ export function sentenceFor(
     const uid = uids[0]!;
     const what = names(uids);
     if (to.zone === 'play')
-      return findCard(defOf(uid) ?? '')?.kind === 'order'
-        ? line('ability', to.side, `${does(to.side, 'play')} ${what}`, uid)
-        : null;
+      return isPlayed(view, uid) ? line('ability', to.side, `${does(to.side, 'play')} ${what}`, uid) : null;
     // An order that has done its work, or a card that was only put aside for a moment.
     if (from.zone === 'play' || from.zone === 'trigger' || to.zone === 'crest') return null;
     const goes = uids.length > 1 ? 'go' : 'goes';
     if (to.zone === 'removed') return line('move', to.side, `${what} ${goes} out of the match`, uid);
-    return line('move', to.side, `${what} ${goes} to ${whose(to.side)} ${ZONE_NAMES[to.zone]}`, uid);
+    const zone = zoneName(to.zone, view.sides[to.side]);
+    return line('move', to.side, `${what} ${goes} to ${whose(to.side)} ${zone}`, uid);
   };
 
   switch (beat.t) {

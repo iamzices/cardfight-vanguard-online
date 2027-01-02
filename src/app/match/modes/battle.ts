@@ -2,7 +2,15 @@
 import type { AttackOption } from '#engine';
 import { amount, count, signed } from '../../ui/numbers.ts';
 import type { Board } from '../core/board.ts';
-import { clashes, consequence, guardSum, isPerfect, tooFew } from '../core/guard.ts';
+import {
+  clashes,
+  consequence,
+  guardChoices,
+  guardSum,
+  isPerfect,
+  toggledGuard,
+  tooFew,
+} from '../core/guard.ts';
 import {
   type Action,
   CANCEL,
@@ -15,7 +23,6 @@ import {
   type Q,
   surely,
   targetKey,
-  toggled,
   unitOn,
 } from './types.ts';
 
@@ -225,7 +232,9 @@ export const guard: Mode<'guard'> = {
       if (!several) marks.set(uid, { look: 'context' });
       else if (uid !== guardTarget(q)) marks.set(uid, { look: 'ready' });
       else marks.set(uid, { look: 'chosen', sign: 'shield', say: 'is the one to guard' });
-    for (const uid of [...board.mine.gc, ...board.theirs.gc]) marks.set(uid, { look: 'context' });
+    // Those that are there already, and units that go along with a chosen one
+    for (const uid of [...board.mine.gc, ...board.theirs.gc, ...board.guards(draft.cards)])
+      marks.set(uid, { look: 'context' });
     const offer = (uid: number, sign?: Mark['sign']): void => {
       const look = draft.cards.includes(uid) || draft.held === uid ? 'chosen' : 'ready';
       if (clashes(d, board, draft.cards, uid)) marks.set(uid, { look: 'context', weak: true });
@@ -238,14 +247,14 @@ export const guard: Mode<'guard'> = {
           ...(sign !== 'order' && !board.shield(uid) && { weak: true }),
         });
     };
-    for (const uid of d.hand) offer(uid);
-    for (const uid of d.intercept) offer(uid, 'intercept');
+    for (const uid of guardChoices(d, draft.cards))
+      offer(uid, d.hand.includes(uid) ? undefined : 'intercept');
     for (const uid of d.blitz) offer(uid, 'order');
     return marks;
   },
   goals: ({ d, draft, board }, uid) => {
     if (d.blitz.includes(uid)) return [{ at: { on: 'table' }, sign: 'order', say: 'Play this order' }];
-    if (!d.hand.includes(uid) && !d.intercept.includes(uid)) return [];
+    if (!guardChoices(d, draft.cards).includes(uid)) return [];
     if (clashes(d, board, draft.cards, uid)) return [];
     const units = d.targets.length > 1 ? d.targets : [];
     return [
@@ -260,8 +269,8 @@ export const guard: Mode<'guard'> = {
     if (d.blitz.includes(uid))
       return { draft: { held: draft.held === uid ? null : uid, cards: [], aim: null } };
     if (clashes(d, board, draft.cards, uid)) return null;
-    if (d.hand.includes(uid) || d.intercept.includes(uid))
-      return { draft: { cards: toggled(draft.cards, uid), held: null, aim: null } };
+    if (guardChoices(d, draft.cards).includes(uid))
+      return { draft: { cards: toggledGuard(d, draft.cards, uid), held: null, aim: null } };
     if (d.targets.length > 1 && d.targets.some((t) => t.uid === uid))
       return { draft: { target: uid, aim: null } };
     return null;

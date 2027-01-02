@@ -16,7 +16,7 @@ export default defineCards({
         const circle = yield* c.chooseCircle('opp', "Choose one of your opponent's front row circles", taken);
         const unit = circle && c.g.unitAt(c.opp, circle);
         if (!unit) return;
-        const shield = c.def(unit).shield ?? 0;
+        const shield = c.originalShield(unit);
         c.give(c.self, { power: shield, shield }, 'opponentTurn');
         c.toBottom(unit);
       },

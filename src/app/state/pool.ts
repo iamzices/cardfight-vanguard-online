@@ -18,6 +18,7 @@ export interface Line {
   title: string;
   /** What a new deck begins with. */
   ride: string[];
+  partner?: string;
   cards: CardDef[];
 }
 
@@ -25,11 +26,12 @@ export interface Line {
 export const shelfOf = (nation: Nation | null): number => (nation ? NATIONS.indexOf(nation) : NATIONS.length);
 
 /** Every ride line, by nation and then by name. */
-export const LINES: readonly Line[] = RIDE_LINES.map((line) => ({
-  ...line,
-  ride: STARTER_DECKS.find((deck) => deck.line === line.id)?.ride ?? RIDE_DECKS[line.id] ?? [],
-  cards: POOL.filter((card) => card.lines.includes(line.id)),
-})).sort((a, b) => shelfOf(a.nation) - shelfOf(b.nation) || a.title.localeCompare(b.title));
+export const LINES: readonly Line[] = RIDE_LINES.map((line) => {
+  const { ride, partner } = STARTER_DECKS.find((deck) => deck.line === line.id) ?? {
+    ride: RIDE_DECKS[line.id] ?? [],
+  };
+  return { ...line, ride, partner, cards: POOL.filter((card) => card.lines.includes(line.id)) };
+}).sort((a, b) => shelfOf(a.nation) - shelfOf(b.nation) || a.title.localeCompare(b.title));
 
 /** The ride lines that a nation can play: its own, and those of all nations. */
 export const linesOf = (nation: Nation): Line[] =>

@@ -455,7 +455,7 @@ test('a press on a page that is still arriving counts', async ({ page }) => {
 test('a card opens over the list, which stays where it is, and leaves no step behind', async ({ page }) => {
   await page.goto('/decks');
   await linkTo(page, 'Cards').click();
-  await expect(page.getByText('4,782 cards')).toBeVisible();
+  await expect(page.getByText('6,398 cards')).toBeVisible();
   // Until the page has stopped gliding, a click cannot reach the card, and Playwright scrolls to try again.
   await page.waitForFunction(() => !document.activeViewTransition);
   await page.evaluate(() => window.scrollTo(0, 6000));
@@ -507,7 +507,7 @@ test('Back and a reload lead to where a page was left, even from one that is sti
 }) => {
   const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
   await page.goto('/cards');
-  await expect(page.getByText('4,782 cards')).toBeVisible();
+  await expect(page.getByText('6,398 cards')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 6000));
   await page.reload();
   await expect.poll(scrolled).toBe(6000);
@@ -520,7 +520,7 @@ test('Back and a reload lead to where a page was left, even from one that is sti
     window.addEventListener('popstate', () => window.scrollTo(0, 240), { once: true });
     window.history.back();
   });
-  await expect(page.getByText('4,782 cards')).toBeVisible();
+  await expect(page.getByText('6,398 cards')).toBeVisible();
   expect(await scrolled()).toBe(6000);
 });
 

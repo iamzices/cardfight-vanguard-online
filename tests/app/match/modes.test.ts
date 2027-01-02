@@ -21,6 +21,11 @@ const ARCS = 'D-BT01/011'; // overDress onto Trickstar
 const TRICKSTAR = 'D-SD01/009';
 const PERFECT = 'D-BT01/031';
 const WIND = 'D-SD01/015'; // an order
+const DAYLIGHT = 'DZ-BT01/EX36'; // Music
+/** History's Strongest Loser, Kojiro Sasaki, and a unit with [Völundr] that he can hold. */
+const [KOJIRO, HRIST] = ['D-TB02/006', 'D-TB02/019'];
+const SEED = 'DZ-SS05/089'; // grade 0, a growth factor for the next one
+const BABY = 'DZ-SS05/019'; // Explosive Growth
 
 const view = scenario().match.view(0);
 function ask<K extends DecisionKind>(
@@ -129,6 +134,23 @@ describe('riding', () => {
     expect(modeFor(persona).marks().get(same)).toMatchObject({ sign: 'persona' });
   });
 
+  // Yumi Sawamura has no [Power], and Yuya has some.
+  test.each(['DZ-BT16/EX25', 'DZ-BT16/EX24'])(
+    'does not suggest a unit that the vanguard is going to take from the ride deck by itself: %s',
+    (id) => {
+      const DRAGON = 'DZ-BT16/EX37';
+      const q = asked(scenario({ phase: 'ride', me: { V: DRAGON, ride: [id], hand: [RINO] } }), 'ride');
+      expect([q.draft.held, labels(q), modeFor(q).say()]).toEqual([null, ['Skip'], 'Ride phase.']);
+      expect(modeFor(q).marks().get(q.d.deck[0]!)).toEqual({ look: 'ready', weak: true });
+      // Whoever wants to ride it all the same still can.
+      const chosen = apply(q, tap(q, q.d.deck[0]!));
+      expect([labels(chosen), modeFor(chosen).say()]).toEqual([
+        ['Ride', 'Skip'],
+        'Ride phase. Choose a card to discard for the ride.',
+      ]);
+    },
+  );
+
   test('never discards the very card that is dragged onto the vanguard', () => {
     const q = next([BERSERK, OVERLORD]);
     const [ridable] = q.d.hand;
@@ -169,12 +191,66 @@ describe('the main phase', () => {
     expect(drop(q, uid, mine('FL'))).toEqual(answer);
   });
 
+  test('says that Music is replaced, as it is no unit that could be retired', () => {
+    const q = main({ V: OVERLORD, FL: BERSERK, BC: DAYLIGHT, hand: [RINO] });
+    const [uid] = q.d.call as [number];
+    const held = apply(q, tap(q, uid));
+    const said = new Map(goals(held, uid).map((g) => [targetKey(g.at), g.say]));
+    expect([said.get('0:FL'), said.get('0:BC')]).toEqual(['Call here and retire', 'Call here and replace']);
+    const aimed = apply(held, drop(held, uid, mine('BC'), true));
+    expect(modeFor(aimed).actions()[0]!.say).toBe('Call, replacing Daylight');
+  });
+
+  test('needs no second tap for a unit that stays beneath the card with Explosive Growth', () => {
+    const q = main({ V: OVERLORD, FL: SEED, FR: BERSERK, hand: [BABY] });
+    const [uid] = q.d.call as [number];
+    const held = apply(q, tap(q, uid));
+    const all = new Map(goals(held, uid).map((g) => [targetKey(g.at), g]));
+    expect(all.get('0:FL')).toMatchObject({ sign: 'stack', say: 'Place over Bebebebe' });
+    expect(all.get('0:FR')).toMatchObject({ sign: 'drop', tone: 'bad' });
+    const answer = { answer: { kind: 'main', do: 'call', uid, circle: 'FL' } };
+    expect(drop(held, uid, mine('FL'), true)).toEqual(answer);
+  });
+
+  test('ends with a battle on the first turn only if a unit can attack even then', () => {
+    const t = scenario({ turn: 1, me: { V: 'DZ-SS05/030', hand: ['DZ-SS05/031'] } });
+    expect(labels(asked(t, 'main'))).toEqual(['End turn']);
+    expect(labels(asked(t.act('V'), 'main'))).toEqual(['Battle']);
+  });
+
   test('offers both ways when a card can be stacked on the unit or called over it', () => {
     const q = main({ V: OVERLORD, FR: TRICKSTAR, hand: [ARCS] });
     const [uid] = q.d.call as [number];
     const open = apply(q, drop(q, uid, mine('FR')));
     expect(labels(open)).toEqual(['overDress', 'Call', 'Cancel']);
     expect(press(open, 'overDress')).toMatchObject({ answer: { do: 'dress', uid } });
+  });
+
+  test('calls a unit with [Völundr], or arms the vanguard with it', () => {
+    const q = main({ V: KOJIRO, hand: [HRIST] });
+    const [uid] = q.d.order as [number];
+    const held = apply(q, tap(q, uid));
+    expect(goals(held, uid).map((g) => targetKey(g.at))).toEqual([
+      ...['0:FL', '0:FR', '0:BL', '0:BC', '0:BR'],
+      '0:V',
+    ]);
+    expect(stagingFor(held)).toMatchObject({ stage: [], raised: [uid] });
+    expect(drop(held, uid, mine('BC'), true)).toEqual({
+      answer: { kind: 'main', do: 'call', uid, circle: 'BC' },
+    });
+    const armed = { answer: { kind: 'main', do: 'order', uid } };
+    expect(labels(held)).toEqual(['Arm', 'Cancel']);
+    expect([press(held, 'Arm'), drop(held, uid, mine('V'), true)]).toEqual([armed, armed]);
+  });
+
+  test('asks for a second tap before it arms a vanguard that has something to use itself', () => {
+    const q = main({ V: KOJIRO, FL: RINO, hand: [HRIST], damage: 1 }, { opp: { drop: 1 } });
+    const [uid] = q.d.order as [number];
+    const held = apply(q, tap(q, uid));
+    const aimed = apply(held, drop(held, uid, mine('V'), true));
+    expect(labels(aimed)).toEqual(['Arm', 'Cancel']);
+    const armed = { answer: { kind: 'main', do: 'order', uid } };
+    expect([drop(aimed, uid, mine('V'), true), drop(q, uid, mine('V'))]).toEqual([armed, armed]);
   });
 
   describe('an XoverDress', () => {
@@ -380,6 +456,16 @@ describe('guarding', () => {
     expect(said(weak({ hand: 1 }))).toBe('No guard: the attack falls short');
     const guarded = weak({ hand: ['D-SD01/011', RINO] }).guard('D-SD01/011');
     expect(said(guarded)).toBe('Done: the attack is stopped');
+  });
+
+  test('shows a unit that goes along to the guardian circle next to the one that takes it', () => {
+    const q = attacked({ FL: 'DZ-SS05/016', BL: 'DZ-SS05/076' });
+    const { FL, BL } = q.board.mine.circles;
+    const looks = (of: Q<'guard'>) => [FL!, BL!].map((uid) => modeFor(of).marks().get(uid)?.look);
+    expect(looks(q)).toEqual(['ready', undefined]);
+    const chosen = apply(q, tap(q, FL!));
+    expect(looks(chosen)).toEqual(['chosen', 'context']);
+    expect(stagingFor(chosen).guards).toEqual([FL, BL]);
   });
 
   test('warns when not guarding would lose the match', () => {

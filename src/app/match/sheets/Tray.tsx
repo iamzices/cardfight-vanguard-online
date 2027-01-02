@@ -6,7 +6,6 @@ import { capital } from '../../ui/text.ts';
 import type { Board } from '../core/board.ts';
 import type { Frame } from '../core/frame.ts';
 import { hidesHand } from '../core/layout.ts';
-import { ZONE_NAMES } from '../core/words.ts';
 import { focusButton } from '../input/stops.ts';
 import { isAbout } from '../modes/types.ts';
 import { useShownMatch, useUi, useUiState } from '../state/context.ts';
@@ -61,7 +60,7 @@ export function Tray({ frame, board, prompt, uids }: TrayProps) {
   const whole = hidesHand(frame, prompt.staging);
   const { x, w } = whole ? hand : stage;
   const { q } = prompt;
-  const zones = new Set(uids.map((uid) => board.zone(uid)));
+  const zones = new Set(uids.map((uid) => capital(board.zoneName(uid))));
   return (
     <section
       ref={tray}
@@ -80,7 +79,7 @@ export function Tray({ frame, board, prompt, uids }: TrayProps) {
     >
       <header className={styles.header}>
         <h2 id={title} className={styles.title}>
-          {[...zones].map((zone) => capital(ZONE_NAMES[zone])).join(' / ')}
+          {[...zones].join(' / ')}
           <NumberPlate kind="shield" className={styles.count}>
             {uids.length}
           </NumberPlate>

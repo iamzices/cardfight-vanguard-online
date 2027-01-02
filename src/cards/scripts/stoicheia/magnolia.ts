@@ -120,13 +120,6 @@ export default defineCards({
       if (c.vgIs(MAGNOLIA)) c.give(c.vg, { power: 5000 }, 'turn');
     }),
   ],
-  // Sylvan Horned Beast King, Magnolia
-  'D-SD04/001': [
-    auto(when.attackEnds('VC'), { cost: [counterBlast(1)] }, function* (c) {
-      const units = yield* c.choose(c.rears(), { n: c.personaRode ? 3 : 1, intent: 'help' });
-      strikeFromBack(c, units, 5000);
-    }),
-  ],
   // Sylvan Horned Beast, Charis
   'D-SD04/003': [
     auto(rodeUponBy({ name: 'Sylvan Horned Beast, Lattice' }), { may: true }, function* (c) {

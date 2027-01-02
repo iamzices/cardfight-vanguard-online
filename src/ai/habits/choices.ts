@@ -4,12 +4,29 @@ import {
   type Decision,
   type DecisionOf,
   isFront,
+  type Offer,
   REAR_CIRCLES,
+  type Side,
   type TriggerKind,
+  type Zone,
 } from '#engine';
 import type { Game } from '#engine/game.ts';
+import { suitedLines } from '#engine/text.ts';
 import { type Impression, readingOf } from '../reading.ts';
-import { abilityWorth, cheapest, handWorth, lossOf, scoutWorth, shieldWorth, unitWorth } from '../worth.ts';
+import {
+  abilityWorth,
+  cheapest,
+  handWorth,
+  lossOf,
+  memoryWorth,
+  orderWorth,
+  piecesIn,
+  priceWorth,
+  scoutWorth,
+  shieldWorth,
+  unitWorth,
+} from '../worth.ts';
+import { skillWorth } from './battle.ts';
 import { Formation } from './formation.ts';
 
 type Legal = (answer: Answer) => boolean;
@@ -18,17 +35,36 @@ type Legal = (answer: Answer) => boolean;
 const abilityOf = (g: Game, d: Decision): Impression | undefined =>
   d.source?.text ? readingOf(g.db.def(d.source.def)).abilities[d.source.text - 1] : undefined;
 
+/** How much it speaks against using an Attack now that another unit could still use it. */
+const SPOKEN_FOR = 0.6;
+/** How well an Attack suits the unit that attacks, compared with those that have yet to attack. */
+function suits(g: Game, attacker: number, uid: number): number {
+  const lines = (unit: number): number => suitedLines(g.def(unit), g.def(uid));
+  const waiting = g
+    .unitsOf(g.card(attacker).side)
+    .filter((u) => !g.card(u).rest && isFront(g.card(u).circle!));
+  return lines(attacker) - SPOKEN_FOR * Math.max(0, ...waiting.map(lines));
+}
 /** How much a unit would gain from being chosen to benefit from an ability. */
 function helpFor(g: Game, uid: number, ability: Impression | undefined): number {
   const { battle } = g.s;
   const { side, circle, rest } = g.card(uid);
   const strength = g.power(uid) / 1e6;
   if (battle && g.s.active !== side) return battle.targets.includes(uid) ? (circle === 'V' ? 2 : 1) : 0;
-  // A card that is put to use where it is, such as a Product: the more it does, the better.
-  if (circle === null) return 0.1 + readingOf(g.def(uid)).abilities.reduce((n, x) => Math.max(n, x.gain), 0);
+  // A card that is put to use where it is, such as a Product or an Attack: the more it does, the better. To stand up a
+  // unit, it takes one that is rested.
+  if (circle === null) {
+    const isAnyRested = g.unitsOf(side).some((u) => g.card(u).rest);
+    const gains = readingOf(g.def(uid)).abilities.map((x) => (x.stands && !isAnyRested ? 0 : x.gain));
+    return 0.1 + Math.max(0, ...gains) + (battle ? suits(g, battle.attacker, uid) : 0);
+  }
   // Standing up is only worth something to a unit that has attacked, and an attack from the back row only
   // to a unit that is waiting there.
-  if (ability?.stands && ability.stands !== 'self') return (rest ? (isFront(circle) ? 2 : 1) : 0) + strength;
+  if (ability?.stands && ability.stands !== 'self') {
+    // Some go on to have a card from hand grow from the unit.
+    const grows = ability.effects.call && piecesIn(g, side).some((p) => g.growsFrom(p, uid));
+    return (rest ? (isFront(circle) ? 2 : 1) : 0) + (grows ? 0.5 : 0) + strength;
+  }
   if (ability?.backAttack) return (!rest && !isFront(circle) ? 2 : 0) + strength;
   // Once it has hit or missed, more power does nothing for the attack.
   if (battle?.attacker === uid && battle.step !== 'damage' && battle.step !== 'close') return 1.5;
@@ -55,6 +91,8 @@ function placementWorth(g: Game, d: DecisionOf<'cards'>, uid: number): number {
   // The other cards stay on top, or this one does, depending on the question.
   if (d.verb === 'To the top') return topWorth(g, uid);
   if (zone === 'deck') return -topWorth(g, uid);
+  // What the vanguard takes from its ride deck comes in the order in which it would be ridden.
+  if (zone === 'ride') return 1 / (1 + g.def(uid).grade);
   // Trading places helps a unit that is still waiting to attack, at the expense of one that has.
   if (zone === 'circle' && circle) return rest === isFront(circle) ? 1 + g.power(uid) / 1e6 : 0.01;
   // Showing a card from hand costs nothing. Elsewhere, what is still asked for had better stay.
@@ -63,9 +101,12 @@ function placementWorth(g: Game, d: DecisionOf<'cards'>, uid: number): number {
 
 /** Cards to pick from, best pick first, with how good a pick each of them is. */
 export function rank(g: Game, d: DecisionOf<'cards'>): { uid: number; score: number }[] {
-  const { side, intent } = d;
+  const { side, intent, suggest } = d;
+  // An ability that suggests what to gain knows what suits the deck for longer than anybody looks ahead.
+  if (intent === 'gain' && suggest.length) return suggest.map((uid) => ({ uid, score: 1 }));
   const formation = intent === 'call' ? new Formation(g, side) : null;
   const ability = abilityOf(g, d);
+  const by = d.source && { ...d.source, key: '', side };
   const score = (u: number): number => {
     const card = g.card(u);
     switch (intent) {
@@ -74,13 +115,20 @@ export function rank(g: Game, d: DecisionOf<'cards'>): { uid: number; score: num
       case 'harm':
         return card.side === side ? -lossOf(g, u) : card.zone === 'circle' ? unitWorth(g, u) : 0.1;
       case 'help':
-        return card.side === side ? helpFor(g, u, ability) : -1;
+        // Those that guard together do best to guard the same unit.
+        return card.side === side ? helpFor(g, u, ability) + (d.suggest.includes(u) ? 0.5 : 0) : -1;
       case 'gain':
-        return d.verb === 'Scout' ? scoutWorth(g, side, u) : handWorth(g, side, u);
+        // Damage that has been spent cannot pay for anything else.
+        if (d.verb === 'Heal') return (card.up ? 1 : 2) - lossOf(g, u);
+        if (d.verb === 'Play') return orderWorth(g, side, u);
+        if (d.verb === 'Scout') return scoutWorth(g, side, u);
+        if (d.verb === 'To memory') return memoryWorth(g, side, u);
+        // A drive check gives what its trigger does before the card comes to hand.
+        return handWorth(g, side, u) + (d.verb === 'Check' ? 10 * topWorth(g, u) : 0);
       case 'call':
         if (d.verb === 'Guard') return shieldWorth(g, side, u) / 1e4 - lossOf(g, u) / 10;
-        // An order may be chosen as well, but it only ends up in the drop zone.
-        if (g.def(u).kind !== 'unit') return -5;
+        // An order may be chosen as well, but it only ends up in the drop zone. So do some units.
+        if (g.def(u).kind !== 'unit' || g.calledInto(u, by)) return -5;
         // A card from hand costs nothing if the ability draws another one for it.
         return formation!.best(u, REAR_CIRCLES, card.zone === 'hand' && !ability?.effects.draw).value;
       case 'arrange':
@@ -181,10 +229,10 @@ export function circle(g: Game, d: DecisionOf<'circle'>): Answer {
   return { kind: 'circle', circle: d.circles.reduce((a, b) => (value(b) > value(a) ? b : a)) };
 }
 
-/** Standing up units that stand already would be a waste, unless the ability does something else as well. */
+/** Standing up units that stand already would be a waste, unless they attack at once or the ability does more. */
 function wakesSomebody(g: Game, source: number, { stands, effects, costs }: Impression): boolean {
   const { zone, circle, side, rest } = g.card(source);
-  if (zone !== 'circle' || !stands || stands === 'other') return true;
+  if (zone !== 'circle' || !stands || stands === 'other' || effects.attack) return true;
   // If the unit stands by now and there is a second cost, that one is for something else.
   if (stands === 'self') return rest || costs > 1;
   if (Object.keys(effects).length > 1) return true;
@@ -192,13 +240,50 @@ function wakesSomebody(g: Game, source: number, { stands, effects, costs }: Impr
   return stands === 'rear' ? rears.length > 0 : rears.some((u) => g.card(u).circle![1] === circle![1]);
 }
 
+/** What the cheapest way of saying yes gives up. */
+const costOf = (g: Game, { side, prices = [] }: DecisionOf<'option'>): number =>
+  priceWorth(g, side, cheapest(g, side, prices));
+/**
+ * Which of these places to search. A card from anywhere but the hand is one more. Only the deck is offered even if nothing
+ * can be found there, and where several cards may come from there and from elsewhere, it only adds to the choice.
+ */
+function bestPlace(g: Game, side: Side, places: (readonly Zone[])[], seeks: string[] = []): number {
+  const everywhere = places.findIndex((zones) => zones.length > 1 && zones.includes('deck'));
+  if (everywhere >= 0) return everywhere;
+  const isInDeck = g.s.players[side].deck.some((u) => {
+    const name = g.def(u).name.toLowerCase();
+    return seeks.some((part) => name.includes(part));
+  });
+  const elsewhere = places.findIndex(
+    (zones) => !zones.includes('hand') && (isInDeck || !zones.includes('deck')),
+  );
+  return Math.max(0, elsewhere);
+}
+
+/** How often the texts of a player's units speak of a card, as of the Arcana markers that they count. */
+const mentions = (g: Game, side: Side, name: string): number =>
+  g.unitsOf(side).reduce((n, u) => n + g.def(u).text.join('\n').split(name).length - 1, 0);
+
+/** The option that stands for the best thing: a [Skill] to use now, if one is worth it, or a card to put somewhere. */
+function bestOffer(g: Game, { side, min }: DecisionOf<'option'>, offers: Offer[]): Answer {
+  const worth = offers.map((offer) =>
+    offer.key === undefined ? mentions(g, side, g.db.def(offer.def).name) : skillWorth(g, side, offer),
+  );
+  const most = Math.max(...worth);
+  return { kind: 'option', picks: min || most > 0 ? [worth.indexOf(most)] : [] };
+}
+
 export function option(g: Game, d: DecisionOf<'option'>): Answer {
   const { prices } = d;
+  if (d.offers) return bestOffer(g, d, d.offers);
+  if (prices && d.each) return { kind: 'option', picks: [Math.min(FEW, prices.length) - 1] };
   if (prices && !d.confirm) return { kind: 'option', picks: [prices.indexOf(cheapest(g, d.side, prices))] };
+  const ability = abilityOf(g, d);
+  if (d.searches) return { kind: 'option', picks: [bestPlace(g, d.side, d.searches, ability?.seeks)] };
   if (!d.confirm)
     return { kind: 'option', picks: Array.from({ length: Math.max(d.min, d.max) }, (_, i) => i) };
   if (d.idle) return { kind: 'option', picks: [1] };
-  const ability = abilityOf(g, d);
+  if (d.unit !== undefined) return { kind: 'option', picks: [unitWorth(g, d.unit) > costOf(g, d) ? 0 : 1] };
   const { zone } = g.card(d.source?.uid ?? 0);
   // A perfect guard has been called for nothing else, so no card is too good for it.
   if (zone === 'gc' && g.def(d.source!.uid).sentinel) return { kind: 'option', picks: [0] };

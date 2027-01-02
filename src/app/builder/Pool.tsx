@@ -7,14 +7,24 @@ import { type CardFilters, NO_FILTERS, searchCards } from '../browse/search.ts';
 import { BrokenName } from '../cards/BrokenName.tsx';
 import { CardFace } from '../cards/CardFace.tsx';
 import { NothingFound } from '../cards/NothingFound.tsx';
+import { PARTNER_PLACE, partnerTitle, rideCards } from '../decks/stats.ts';
 import { vanguardOf } from '../state/decks.ts';
-import { findCard, lineTitle } from '../state/pool.ts';
+import { lineTitle } from '../state/pool.ts';
 import { Button } from '../ui/Button.tsx';
 import { classes } from '../ui/classes.ts';
 import { CloseIcon, InfoIcon, WarningIcon } from '../ui/icons.tsx';
 import { SMALL, useMedia } from '../ui/useMedia.ts';
 import styles from './Pool.module.css';
-import { copiesOf, goesInRide, whyBanned, whyNotEver, whyNotRide } from './rules.ts';
+import {
+  copiesOf,
+  goesInRide,
+  isPartnerFor,
+  isUsable,
+  whyBanned,
+  whyNotEver,
+  whyNotPartner,
+  whyNotRide,
+} from './rules.ts';
 import type { useCardDrag } from './useCardDrag.ts';
 
 interface PoolProps {
@@ -35,28 +45,29 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
   // As state and not as a ref, because the grid inside is there before the element around it.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [chosen, setFilters] = useState<CardFilters>({ ...NO_FILTERS, nation: deck.nation });
+  const isPartner = picking === PARTNER_PLACE;
+  const grade = isPartner ? null : picking;
   const filters = useMemo<CardFilters>(
-    () => (picking === null ? chosen : { ...chosen, grades: [picking], type: null, trigger: null }),
-    [chosen, picking],
+    () => (grade === null ? chosen : { ...chosen, grades: [grade], type: null, trigger: null }),
+    [chosen, grade],
   );
-  /** The place being filled settles grade and kind. Whoever chooses others is done with it. */
+  /** A place in the ride line settles grade and kind. Whoever chooses others is done with it. */
   const change = (next: CardFilters): void => {
     const { grades, type, trigger } = filters;
     const isSettled = next.grades === grades && next.type === type && next.trigger === trigger;
-    if (picking === null || !isSettled) setFilters(next);
+    if (grade === null || !isSettled) setFilters(next);
     else setFilters({ ...next, grades: chosen.grades, type: chosen.type, trigger: chosen.trigger });
-    if (picking !== null && !isSettled) onStopPicking();
+    if (grade !== null && !isSettled) onStopPicking();
     scroller?.scrollTo({ top: 0 });
   };
   const deferred = useDeferredValue(filters);
   const line = vanguardOf(deck)?.lines[0];
   const found = useMemo(() => {
-    const ride = deck.ride.flatMap((id) => findCard(id) ?? []);
-    const all = searchCards(deferred, ride);
-    if (picking === null) return all;
-    const fits = (card: CardDef): boolean => goesInRide(deck, card);
+    const all = searchCards(deferred, rideCards(deck));
+    const goesIn = isPartner ? isPartnerFor : goesInRide;
+    const fits = (card: CardDef): boolean => isUsable(deck, card) && (picking === null || goesIn(deck, card));
     return { ...all, cards: all.cards.filter(fits), mentions: all.mentions.filter(fits) };
-  }, [deferred, picking, deck]);
+  }, [deferred, picking, isPartner, deck]);
   const groups = useMemo<CardGroup[]>(() => {
     if (deferred.text.trim())
       return [{ cards: found.cards }, { title: 'In card text', cards: found.mentions }];
@@ -71,6 +82,7 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
       },
     ];
   }, [found, line, deferred.text]);
+  const whyNot = isPartner ? whyNotPartner : picking === null ? whyNotEver : whyNotRide;
   const { handle, wasDrag } = drag;
   const act = useRef({ onTake, onOpen });
   act.current = { onTake, onOpen };
@@ -89,7 +101,7 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
           <PoolCard
             card={card}
             copies={copiesOf(deck, card)}
-            full={(picking === null && card.kind !== 'crest' ? whyNotEver : whyNotRide)(deck, card) !== null}
+            full={(card.kind === 'crest' ? whyNotRide : whyNot)(deck, card) !== null}
             ban={whyBanned(deck, card)}
             waits={card === waiting}
             onTake={() => !wasDrag() && act.current.onTake(card)}
@@ -99,7 +111,7 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
         )}
       </CardGrid>
     ),
-    [groups, small, deck, picking, waiting, handle, wasDrag, scroller],
+    [groups, small, deck, whyNot, waiting, handle, wasDrag, scroller],
   );
 
   return (
@@ -108,7 +120,7 @@ export function Pool({ deck, picking, onStopPicking, waiting, onTake, onOpen, dr
         <Filters filters={filters} found={found} onChange={change} inNation />
         {picking !== null && (
           <Button className={styles.picking} aria-pressed icon={<CloseIcon />} onClick={onStopPicking}>
-            Ride deck · Grade {picking}
+            Ride deck · {isPartner ? partnerTitle(deck) : `Grade ${picking}`}
           </Button>
         )}
       </div>

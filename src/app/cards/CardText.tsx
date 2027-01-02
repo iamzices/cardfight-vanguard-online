@@ -6,15 +6,20 @@ interface CardTextProps extends Omit<RulesTextProps, 'text'> {
   className?: string;
 }
 
+/** What a crest makes of a card, which has other values and icons in the picture. */
+const change = ({ grade, power, critical }: CardDef): string =>
+  `The crest makes this card a grade ${grade}/[Power] ${power}/[Critical] ${critical} unit with "Twin Drive", "Persona Ride", and all of the following.`;
+
 /** Everything a card says, or what has become of it. Nothing for a card without text. */
 export function CardText({ card, className, ...look }: CardTextProps) {
-  if (!card.printed && !card.text.length) return null;
+  const { printed, text } = card;
+  if (!printed && !text.length) return null;
   return (
     <div className={className}>
-      {card.printed ? (
-        'The ride deck takes away the text and icons of this card.'
+      {text.length ? (
+        <RulesText text={printed ? [change(card), ...text] : text} {...look} />
       ) : (
-        <RulesText text={card.text} {...look} />
+        'The ride deck takes away the text and icons of this card.'
       )}
     </div>
   );

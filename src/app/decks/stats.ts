@@ -1,21 +1,29 @@
 /** What a deck is made of, for lists and figures. */
 import type { CardDef } from '#engine';
-import type { DeckList } from '#engine/deck.ts';
+import { type DeckList, partnerOf } from '#engine/deck.ts';
 import type { TriggerKind } from '#engine/types.ts';
 import { TRIGGER_KINDS } from '../cards/names.ts';
 import { findCard } from '../state/pool.ts';
 
-/** The places in a ride deck after the four grades: for the over trigger of a seed, and for a crest. */
+/** The places in a ride deck after the four grades: for the over trigger of a seed, for a crest, and for a partner. */
 export const TRIGGER_PLACE = 4;
 export const CREST_PLACE = 5;
-/** Where in a ride deck a card has its place. */
+export const PARTNER_PLACE = 6;
+/** Where in a ride deck a card has its place, unless it is there as the partner. */
 export function placeOf({ kind, trigger, grade }: CardDef): number {
   if (kind === 'crest') return CREST_PLACE;
   return trigger ? TRIGGER_PLACE : grade;
 }
+/** The cards of a ride deck, without the partner. */
+export const rideCards = ({ ride }: DeckList): CardDef[] => ride.flatMap((id) => findCard(id) ?? []);
 /** The card in a place of the ride deck, if there is one. */
 export const rideCard = (deck: DeckList, place: number): CardDef | undefined =>
-  deck.ride.flatMap((id) => findCard(id) ?? []).find((card) => placeOf(card) === place);
+  place === PARTNER_PLACE
+    ? findCard(deck.partner ?? '')
+    : rideCards(deck).find((card) => placeOf(card) === place);
+/** What the partner of a ride deck is called, if it needs one. */
+export const partnerTitle = (deck: DeckList): string | undefined =>
+  partnerOf(deck.nation, rideCards(deck))?.title;
 
 export interface DeckEntry {
   card: CardDef;
@@ -53,7 +61,7 @@ export function statsOf(deck: DeckList): DeckStats {
     pick((c) => c.kind === 'unit' && !c.trigger && c.grade === grade).sort(
       (a, b) => b.n - a.n || a.card.name.localeCompare(b.card.name),
     );
-  const orders = pick((c) => c.kind === 'order').sort((a, b) => a.card.grade - b.card.grade);
+  const orders = pick((c) => c.kind === 'order' && !c.trigger).sort((a, b) => a.card.grade - b.card.grade);
   const triggers = pick((c) => c.trigger).sort(
     (a, b) => TRIGGER_KINDS.indexOf(a.card.trigger!) - TRIGGER_KINDS.indexOf(b.card.trigger!) || b.n - a.n,
   );

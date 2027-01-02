@@ -2,13 +2,13 @@
 import { auto, cont, when } from '#engine/abilities.ts';
 import type { Ctx } from '#engine/ctx.ts';
 import type { Flow } from '#engine/questions.ts';
-import type { Stats } from '#engine/state.ts';
+import type { Resource, RuleChange, Stats } from '#engine/state.ts';
 import { columnOf, isFront, REAR_CIRCLES, type RearCircle, type Until } from '#engine/types.ts';
-import { allOf, both, stillThere, unitsOf } from './cards.ts';
+import { allOf, attacking, both, FIELD, stillThere, unitsOf } from './cards.ts';
 import { justNow } from './conditions.ts';
-import { giving } from './gifts.ts';
+import { giving, SILENCED } from './gifts.ts';
 import { define, say } from './phrases.ts';
-import { forEvery, type Place, type Quantity, Scene, type Step, type Which } from './slots.ts';
+import { forEvery, type Group, type Place, type Quantity, Scene, type Step, type Which } from './slots.ts';
 import {
   all,
   askedFor,
@@ -16,6 +16,7 @@ import {
   done,
   fate,
   idleFor,
+  idleIf,
   inOrder,
   oneOf,
   perform,
@@ -30,6 +31,7 @@ import {
   timesOver,
   took,
 } from './steps.ts';
+import { printedOn } from './timings.ts';
 import { withoutMarks } from './wording.ts';
 
 const statOf = (c: Ctx, uid: number, stat: keyof Stats): number =>
@@ -43,11 +45,43 @@ const statOf = (c: Ctx, uid: number, stat: keyof Stats): number =>
           ? c.grade(uid)
           : c.power(uid);
 
-/** Next to a unit of yours. */
-const besides = (c: Ctx, units: number[]): RearCircle[] =>
-  REAR_CIRCLES.filter((circle) =>
-    units.some((uid) => columnOf(c.card(uid).circle ?? 'V') === columnOf(circle)),
+/** Gives units what they lack of a number, or takes what they have beyond it. */
+function bringing(group: Group, stat: keyof Stats, to: (c: Ctx) => number | null, until: Until): Step {
+  const change = (c: Ctx, uid: number): number => (to(c) ?? statOf(c, uid, stat)) - statOf(c, uid, stat);
+  // Nobody wants a unit of their own to lose by it, or an opposing one to gain.
+  const isWelcome = (n: number): boolean => (group.whose === 'me' ? n > 0 : n < 0);
+  return idleIf(
+    (c, s) => s.it.length > 0 && !s.it.some((uid) => isWelcome(change(c, uid))),
+    done(group, fate('help', 'harm'), (c, uids) => {
+      for (const uid of uids) c.give(uid, { [stat]: change(c, uid) }, until);
+    }),
   );
+}
+
+/** In the columns of these units, where they are or were last. */
+const besides = (c: Ctx, units: number[]): RearCircle[] => {
+  const columns = units.map((uid) => columnOf(c.g.lastCircle(uid) ?? 'V'));
+  return REAR_CIRCLES.filter((circle) => columns.includes(columnOf(circle)));
+};
+
+/** This unit trades places with another. */
+const swapping = (other: Group): Step =>
+  done(other, fate('arrange', 'harm', 'Swap'), (c, uids) => {
+    for (const uid of uids) c.swap(uid, c.self);
+  });
+
+/** A limit on oneself, for which alone nobody would use an ability. */
+const forbidding = (change: RuleChange, until: Until): Step => ({
+  ...rule('me', change, until),
+  idle: () => true,
+});
+
+/** This unit can do what is printed on another card as well. */
+function getAbilitiesOf(c: Ctx, card: number, until: Until): void {
+  const { id } = c.def(card);
+  for (const { key, kind } of c.g.db.script(id).abilities)
+    if (kind !== 'note') c.grant(c.self, { def: id, key }, until);
+}
 
 /** "Choose up to one … and up to one …", from one place or from two. */
 function choosingBoth(...wishes: [Quantity, Which, Place][]): Step {
@@ -78,6 +112,12 @@ const callingOrTaking = (unit: Which, other: Which): Step => ({
   },
 });
 
+/** What the [AUTO] abilities of units cost less. */
+const reducingCost =
+  (them: Group, resource: Resource, by: number) =>
+  (until: Until): Step =>
+    done(them, fate('help', 'harm'), (c, uids) => c.discount(uids, { [resource]: by, kind: 'auto' }, until));
+
 define('lasting', [
   say(
     'your opponent cannot call {card} <from hand |>to (gc)<| from hand>',
@@ -90,6 +130,10 @@ define('lasting', [
     ({ n }) =>
       (until) =>
         rule('me', { moreSoulCharge: n }, until),
+  ),
+  say(
+    'your persona ride also increases the [power] of your back row units',
+    () => (until) => rule('me', { personaForAll: true }, until),
   ),
   say(
     "when you would move or swap your rear-guard's position during your main phase, you may move them horizontally",
@@ -160,7 +204,7 @@ define('lasting', [
     'the [power] increase of trigger effects revealed during your drive check <get|gets> +{digits}',
     ({ digits }) =>
       (until) =>
-        rule('me', { triggerBonus: digits }, until),
+        rule('me', { triggerBonusOf: [{ cards: {}, by: digits, drive: true }] }, until),
   ),
   say(
     '{them} gets all of the original abilities of that card',
@@ -168,36 +212,60 @@ define('lasting', [
       (until) =>
         simply((c, s) => {
           const [card] = s.chosen;
-          if (card === undefined) return;
-          const { id } = c.def(card);
-          for (const { key, kind } of c.g.db.script(id).abilities)
-            if (kind !== 'note') c.grant(them.of(c, s).length ? c.self : [], { def: id, key }, until);
+          if (card !== undefined && them.of(c, s).length) getAbilitiesOf(c, card, until);
         }),
   ),
+  say("this unit gets that chosen card's card name and all of its abilities", (_, text) => {
+    const name = text.grant(
+      cont('VC', (c) => c.alsoNamed(c.self, c.def(c.card(c.self).marks.namesake!).name)),
+    );
+    return (until) =>
+      simply((c, s) => {
+        const [card] = s.chosen;
+        if (card === undefined) return;
+        c.setMark(c.self, 'namesake', card);
+        c.grant(c.self, name, until);
+        getAbilitiesOf(c, card, until);
+      });
+  }),
   say(
-    "reduce the next [{resource}-blast] cost you pay for that <unit's|card's> <ability|abilities|[auto] abilities> by ({digits})",
+    "reduce the next [{resource}-blast] cost you pay for that <unit's|card's> <ability|abilities|[auto] abilities|[act] ability> by ({digits})",
     ({ resource, digits }, _, said) =>
       (until) =>
         done(spoken(), fate('help', 'harm'), (c, uids) => {
-          const only = /\[auto\]/i.test(said) && { kind: 'auto' as const };
-          c.discount(uids, { [resource]: digits, once: true, ...only }, until);
+          const kind = /\[auto\]/i.test(said) ? 'auto' : /\[act\]/i.test(said) ? 'act' : undefined;
+          c.discount(uids, { [resource]: digits, once: true, ...(kind && { kind }) }, until);
         }),
   ),
   say(
     'for the battle your vanguard attacked, your vanguard also battles that unit',
     () => (until) =>
-      done(spoken('opp'), fate('help', 'harm'), (c, uids) => c.rule('me', { alsoBattles: [...uids] }, until)),
+      done(spoken('opp'), fate('help', 'harm'), (c, units) =>
+        c.rule('me', { alsoBattles: [{ units }] }, until),
+      ),
+  ),
+  say(
+    'when your vanguard with {names} in its card name would attack, it also battles that unit as well',
+    ({ names }) =>
+      (until) =>
+        done(spoken('opp'), fate('help', 'harm'), (c, units) =>
+          c.rule('me', { alsoBattles: [{ units, has: names }] }, until),
+        ),
   ),
   say(
     'all of the cards on the chosen (rc) lose all of their abilities, and cannot get them',
-    () => (until) => simply((c, s) => c.flag(s.chosen, ['noAct', 'noAuto', 'noCont'], until)),
+    () => (until) => simply((c, s) => c.flag(s.chosen, SILENCED, until)),
   ),
   say(
     'you perform drive checks for the battles that unit attacks',
     () => (until) => done(spoken(), fate('help', 'harm'), (c, uids) => c.flag(uids, 'drives', until)),
   ),
   say(
-    "your opponent cannot activate their card's [auto] abilities",
+    '<you perform|this unit performs> drive checks for the <battle|battles> this unit attacked',
+    () => (until) => simply((c) => c.flag(c.self, 'drives', until)),
+  ),
+  say(
+    "your opponent cannot activate <their card's [auto] abilities|their cards' [auto] abilities|the [auto] abilities of their cards>",
     () => (until) => rule('opp', { silent: true }, until),
   ),
   say(
@@ -275,32 +343,85 @@ define('lasting', [
           for (const uid of whose.of(c, s)) c.give(uid, { power: -c.originalPower(uid) }, until);
         }),
   ),
-  say('you cannot call cards from drop', () => () => simply((c) => c.count('noCallsFromDrop'))),
+  say(
+    'you become {name}',
+    ({ name }) =>
+      (until) =>
+        simply((c) => c.enterState(name, until)),
+  ),
+  say(
+    '<you |>cannot call unit cards with {names} in their card name',
+    ({ names }) =>
+      (until) =>
+        rule('me', { neverCalled: [{ unit: true, has: names }] }, until),
+  ),
+  say('you cannot call cards from drop', () => (until) => forbidding({ noCallFromDrop: [{}] }, until)),
+  say(
+    'you cannot call {name} from drop to (rc)',
+    ({ name }) =>
+      (until) =>
+        forbidding({ noCallFromDrop: [{ name }] }, until),
+  ),
+  say(
+    "bind cards cannot be chosen by your opponent's card effects",
+    () => (until) => rule('me', { bindResists: true }, until),
+  ),
   say(
     'when you would perform one for the ability of {name}, perform two instead of one',
     ({ name }) =>
       () =>
         simply((c) => c.count(`own performs one more: ${name}`)),
   ),
-  ...[
-    "reduce the cost of that unit's original [auto] <ability|abilities> by [{resource}-blast {digits}]",
+  say(
+    "when you would choose your opponent's rear-guard by the [auto] ability of your {name}, choose two rear-guards instead of one",
+    ({ name }) =>
+      () =>
+        simply((c) => c.count(`own chooses two: ${name}`)),
+  ),
+  say(
+    'reduce the cost of {whose} <original |>[auto] <ability|abilities> by [{resource}-blast {digits}]',
+    ({ whose, resource, digits }) => reducingCost(whose, resource, digits),
+  ),
+  say(
     'reduce the cost of the original [auto] <ability|abilities> of that unit by [{resource}-blast {digits}]',
-  ].map((words) =>
-    say(
-      words as '{resource}{digits}',
-      ({ resource, digits }) =>
-        (until: Until) =>
-          done(spoken(), fate('help', 'harm'), (c, uids) =>
-            c.discount(uids, { [resource]: digits, kind: 'auto' }, until),
-          ),
-    ),
+    ({ resource, digits }) => reducingCost(spoken(), resource, digits),
   ),
   say(
     'increase or decrease {whose} {stat} to {digits}',
     ({ whose, stat, digits }) =>
       (until) =>
-        done(whose, fate('help', 'harm'), (c, uids) => {
-          for (const uid of uids) c.give(uid, { [stat]: digits - statOf(c, uid, stat) }, until);
+        bringing(whose, stat, () => digits, until),
+  ),
+  say(
+    'increase or decrease {whose} {stat} and {stat2} to {digits}',
+    ({ whose, stat, stat2, digits }) =>
+      (until) =>
+        all([stat, stat2].map((each) => bringing(whose, each, () => digits, until))),
+  ),
+  say(
+    'increase or decrease the {stat} of {them} to match the {stat2} of the attacking unit',
+    ({ stat, them, stat2 }) =>
+      (until) =>
+        bringing(them, stat, (c) => attacking(c).map((uid) => statOf(c, uid, stat2))[0] ?? null, until),
+  ),
+  // What the other unit has at that time
+  say("increase or decrease {whose} [power] to match {that}<'s|>", ({ whose, that }) => (until) => ({
+    ...done(whose, fate('help', 'harm'), (c, uids, s) => {
+      const [other] = that(c, s);
+      if (other !== undefined) c.setPower(uids, c.power(other), until);
+    }),
+    idle: (c, s, after) => !that(c, s).length || idleFor(whose).idle(c, s, after),
+  })),
+  say("you cannot heal with your vanguard's ability", () => (until) => ({
+    ...rule('me', { noVanguardHeal: true }, until),
+    idle: (c) => c.g.rules(c.me).noVanguardHeal,
+  })),
+  say(
+    'increase or decrease {whose} [power] to {digits} greater than {whose2} [power]',
+    ({ whose, digits, whose2 }) =>
+      (until) =>
+        done(whose, fate('help', 'harm'), (c, uids, s) => {
+          for (const uid of whose2.of(c, s)) c.setPower(uids, c.power(uid) + digits, until);
         }),
   ),
   say(
@@ -312,7 +433,7 @@ define('lasting', [
     'you cannot activate the [act] abilities of {name}',
     ({ name }) =>
       (until) =>
-        rule('me', { noAct: [name] }, until),
+        rule('me', { noAct: [{ name }] }, until),
   ),
   say(
     'you also perform drive checks for the battles your rear-guards attack',
@@ -321,13 +442,6 @@ define('lasting', [
 ]);
 
 define('step', [
-  say('put all cards from bind into drop', () =>
-    simply((c, s) => {
-      const cards = c.bind();
-      c.toDrop(cards);
-      s.it = cards;
-    }),
-  ),
   say('discard all {card} from among them', ({ card }) =>
     simply((c, s) => {
       const cards = s.left.filter((uid) => c.is(uid, card(c, s)));
@@ -335,10 +449,14 @@ define('step', [
       c.toDrop(cards);
     }),
   ),
-  say("swap that unit's position with this unit", () =>
-    done(spoken(), fate('arrange', 'harm', 'Swap'), (c, uids) => {
-      for (const uid of uids) c.swap(uid, c.self);
-    }),
+  say("swap <that unit's|its> position with this unit", () => swapping(spoken())),
+  say("swap this unit's position with {them}", ({ them }) => swapping(them)),
+  say('swap the position of {them} with this unit', ({ them }) => swapping(them)),
+  say('change the unit being attacked to {them}', ({ them }) =>
+    done(them, fate('lose', 'harm', 'Attack'), (c, uids) => c.redirect(uids)),
+  ),
+  say('that attacking unit also battles {them} for that battle', ({ them }) =>
+    done(them, fate('lose', 'harm', 'Attack'), (c, uids) => c.redirect(uids, { besides: true })),
   ),
   say('perform "{sentence}" or "{sentence2}"', ({ sentence, sentence2 }, _, said) => {
     const [, one = '', two = ''] = /^perform "(.*)" or "(.*)"$/i.exec(said) ?? [];
@@ -364,6 +482,37 @@ define('step', [
       each.forEach((q, i) => void q.retire(picks[i]!));
     },
   })),
+  say(
+    "you and your opponent reveal the top card of your own deck, and call it to an open (rc). your opponent's cards' [auto] abilities do not activate from this call",
+    () => ({
+      *run(c): Flow {
+        const sides = c.myTurn ? (['me', 'opp'] as const) : (['opp', 'me'] as const);
+        // Without an open circle a card stays on the deck.
+        const callers = sides.flatMap((by) => {
+          const side = by === 'me' ? c.me : c.opp;
+          const [top] = c.open(undefined, side).length ? c.g.s.players[side].deck : [];
+          return top === undefined ? [] : [{ by, top }];
+        });
+        c.reveal(callers.map(({ top }) => top));
+        for (const { by, top } of callers) yield* c.call(top, { by, open: true, quietFor: 'opp' });
+      },
+    }),
+  ),
+  // Whoever has revealed the greater grades draws, and both do if neither has.
+  say(
+    "you and your opponent reveal the top {n} cards of your own decks, and put them on the bottom of the decks in any order. you draw a card if the sum of the grades of your cards revealed by this effect is greater than the sum of the grades of your opponent's cards revealed by this effect, you and your opponent draw one card if the sums are equal, and your opponent draws a card if it is less",
+    ({ n }) =>
+      simply((c) => {
+        const them = c.asOpponent();
+        const [mine, theirs] = [c, them].map((q) => {
+          const shown = q.reveal(q.top(n));
+          q.toBottom(shown);
+          return shown.reduce((sum, uid) => sum + q.grade(uid), 0);
+        }) as [number, number];
+        if (mine >= theirs) c.draw();
+        if (theirs >= mine) them.draw();
+      }),
+  ),
   say('for each {count}, choose a card from hand, and discard it', ({ count }) => ({
     *run(c, s): Flow {
       yield* c.discard(count(c, s));
@@ -442,7 +591,21 @@ define('step', [
     ({ quantity, card, place, quantity2, card2, place2 }) =>
       choosingBoth([quantity, card, place], [quantity2, card2, place2]),
   ),
-  say("choose one of your opponent's (rc)", () => ({
+  say('this unit <also |>battles {them} for that battle', ({ them }) =>
+    done(them, fate('lose', 'harm', 'Attack'), (c, uids) => c.redirect(uids, { besides: true })),
+  ),
+  say(
+    'choose up to one of your <unit|units> each with {name} in its card name, {name2} in its card name, and {name3} in its card name',
+    ({ name, name2, name3 }) =>
+      choosingBoth(
+        ...[name, name2, name3].map((has): [Quantity, Which, Place] => [
+          { n: 1, upTo: true },
+          () => ({ has }),
+          FIELD,
+        ]),
+      ),
+  ),
+  say("choose one of your opponent's <(rc)|circles>", () => ({
     *run(c, s): Flow {
       const taken = REAR_CIRCLES.filter((circle) => c.g.unitAt(c.opp, circle) !== null);
       const circle = yield* c.chooseCircle('opp', "Choose one of your opponent's circles", taken);
@@ -475,7 +638,10 @@ define('step', [
       },
     }),
   ),
-  say('this unit loses this ability', () => simply((c) => c.lose())),
+  say('activate all of their original [auto] abilities', () =>
+    done(spoken(), fate('help', 'harm', 'Activate'), (c, uids) => c.activateAutos(uids)),
+  ),
+  say('<this unit loses|loses|you lose> this ability', () => simply((c) => c.lose())),
   say('draw a card for every {n} {count}', ({ n, count }) =>
     timesOver(forEvery(n, count), (c, times) => void c.draw(times)),
   ),
@@ -498,6 +664,24 @@ define('step', [
       took(c, s, both);
     },
   })),
+  say('choose one each of your {unit} with {names} in their card name', ({ unit, names }) => {
+    const named = (c: Ctx, s: Scene, name: string): number[] =>
+      unitsOf(unit.rank, unit.which, 'me')(c, s).filter((uid) => c.is(uid, { has: name }));
+    return {
+      idle(c, s, after) {
+        s.it = names.flatMap((name) => named(c, s, name));
+        return !s.it.length || comesToNothing(c, s.copy(), after);
+      },
+      *run(c, s, after): Flow {
+        const chosen: number[] = [];
+        for (const name of names) {
+          const from = named(c, s, name).filter((uid) => !chosen.includes(uid));
+          chosen.push(...(yield* c.choose(from, askedFor(c, s, from, after))));
+        }
+        took(c, s, chosen);
+      },
+    };
+  }),
   say('you cannot play orders this turn', () => rule('me', { noOrders: true }, 'turn')),
   say(
     '{them} <gets|get> {stat} +{digits}/{stat2} +{digits2} instead of {stat3} +{digits3}',
@@ -645,17 +829,34 @@ define('some', [
   say('an attacking unit', () => ({
     quantity: { n: 1 },
     whose: 'opp' as const,
-    of: (c) => (c.battle ? [c.battle.attacker] : []),
+    of: attacking,
+  })),
+  say('an attacking rear-guard', () => ({
+    quantity: { n: 1 },
+    whose: 'opp' as const,
+    of: (c) => (c.battle && c.battle.attacker !== c.g.vanguard(c.battle.side) ? [c.battle.attacker] : []),
   })),
   say('<that retired card|one of those retired cards>', () => ({
     quantity: { n: 1 },
     whose: 'me' as const,
-    of: (c, s) => stillThere(c, s.about, 'retired'),
+    of: (c, s) => stillThere(c, s.about, 'retire'),
   })),
   say('one of the units [stand]', () => ({
     quantity: { n: 1 },
     whose: 'me' as const,
     of: (_, s) => s.about,
+  })),
+  say('{quantity} of your other {unit} in the same column as that [stand] unit', ({ quantity, unit }) => ({
+    quantity,
+    whose: 'me' as const,
+    of: (c, s) => {
+      const stood = s.cardsOf(c, 'stand');
+      return unitsOf(
+        unit.rank,
+        unit.which,
+        'me',
+      )(c, s).filter((uid) => stood.some((other) => other !== uid && c.sharesColumn(uid, other)));
+    },
   })),
 ]);
 
@@ -664,14 +865,27 @@ define('them', [
     whose: 'opp' as const,
     of: (c) => (c.battle && c.battle.side === c.opp ? [c.battle.attacker] : []),
   })),
+  say("the unit called by this unit's [auto] ability", () => ({
+    whose: 'me' as const,
+    of: (c) =>
+      c.rears({
+        where: (uid) => {
+          const { by = null } = c.arrival(uid) ?? {};
+          return by?.uid === c.self && printedOn(c, by, 'auto');
+        },
+      }),
+  })),
   say('that [stand] unit and all of your vanguards', () => ({
     whose: 'me' as const,
     of: (c, s) => [...new Set([...s.about, ...c.vanguards])],
   })),
-  say('all of the <cards|unit cards> on the chosen (rc)', () => ({
-    whose: 'opp' as const,
-    of: (c, s) => s.chosen.filter((uid) => c.onField(uid)),
-  })),
+  say(
+    'all of the <cards on the chosen (rc)|unit cards on the chosen (rc)|rear-guards on that circle>',
+    () => ({
+      whose: 'opp' as const,
+      of: (c, s) => s.chosen.filter((uid) => c.onField(uid)),
+    }),
+  ),
   say('the card discarded while riding from ride deck this turn from drop', () => ({
     whose: 'me' as const,
     of: (c) =>
@@ -686,10 +900,17 @@ define('them', [
 ]);
 
 define('spot', [
-  say('<the |a |>(rc) in the same column as your {unit}', ({ unit }) => (c: Ctx) => ({
-    to: besides(c, c.rears(unit.which(c, new Scene()))),
+  say('<the |a |>(rc) in the same column as {that}', ({ that }) => (c: Ctx, s) => ({
+    to: besides(c, that(c, s)),
   })),
-  say('<the |a |>back row (rc) in the same column as your {unit}', ({ unit }) => (c: Ctx) => ({
-    to: besides(c, c.rears(unit.which(c, new Scene()))).filter((circle) => !isFront(circle)),
+  say('<the |a |>(rc) in the same column as your {unit}', ({ unit }) => (c: Ctx, s) => ({
+    to: besides(c, allOf(unit)(c, s)),
+  })),
+  say('an open (rc) in the same column as your {unit}', ({ unit }) => (c: Ctx, s) => ({
+    to: besides(c, allOf(unit)(c, s)),
+    open: true,
+  })),
+  say('<the |a |>back row (rc) in the same column as your {unit}', ({ unit }) => (c: Ctx, s) => ({
+    to: besides(c, allOf(unit)(c, s)).filter((circle) => !isFront(circle)),
   })),
 ]);

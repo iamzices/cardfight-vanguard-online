@@ -263,6 +263,12 @@ test('an [ACT] ability cannot be used without what it asks for, whatever else it
   expect(through(kawasohime.ride(G3)).canAct('FL')).toBe(false);
 });
 
+test('what follows "[Glitter]-Eva" needs a [Glitter] vanguard of that name (14.47.3)', () => {
+  const [OBSCUDEID, FOUNTAIN, CRAVES] = ['D-BT05/017', 'D-BT05/009', 'D-BT05/072'];
+  const intercepts = (V: string): boolean => scenario({ me: { V, FL: OBSCUDEID } }).me.has('FL', 'intercept');
+  expect([FOUNTAIN, CRAVES, G3].map(intercepts)).toEqual([true, false, false]);
+});
+
 describe('the place that a card came from, or went to', () => {
   const CRITICAL = CRITICALS[0]!;
 
@@ -315,6 +321,14 @@ describe('the place that a card came from, or went to', () => {
     });
     expect([cards(act(t, 'V')), t.me.at('FL')]).toEqual([2, null]);
   });
+});
+
+test('cards in the damage zone are not units: Sterilize Angel has none face up, or too many', () => {
+  const attackWith = (damage: number): number =>
+    scenario({ me: { FL: 'D-BT02/021', damage, spent: 1 }, opp: { hand: 1 } })
+      .battle()
+      .attack('FL', 'V').attacking;
+  expect([attackWith(1), attackWith(0)]).toEqual([10_000, 15_000]);
 });
 
 test('rear-guards that were placed this turn count even if they have gone again', () => {
@@ -382,6 +396,37 @@ test('Mischief Sticker goes into the soul if its attack does not hit', () => {
 });
 
 describe('a sentence that goes on from another one', () => {
+  test('happens without it if it has a price of its own (11.2.2): Bolt Blamer Dragon retires a unit', () => {
+    const seen = ['Scarlet Flame', 'Triumph Dragon'].map((name) => {
+      const me = { V: card([], { grade: 3, name }), FL: 'DZ-SS01/Re03', damage: 1 };
+      const t = scenario({ phase: 'battle', me, opp: { V: G3, FR: G2, hand: 1 } }).attack('FL', 'V');
+      return [t.me.power('FL'), t.noGuard().yes().opp.at('FR')];
+    });
+    expect(seen).toEqual([
+      [15_000, null],
+      [10_000, null],
+    ]);
+  });
+  test('happens without it if it has a price of its own (11.2.2): Resilience Dragon guards for the price', () => {
+    const DRAGON = 'DZ-BT16/005';
+    const shields = ['Gabwelius', 'Triumph Dragon'].map((name) => {
+      const me = { V: card([], { grade: 3, name }), hand: [DRAGON, G1], soul: 1 };
+      const t = scenario({ active: 'opp', phase: 'battle', me }).attack('V', 'V').guard(DRAGON);
+      return [t.me.shield, t.yes().me.shield];
+    });
+    expect(shields).toEqual([
+      [10_000, 15_000],
+      [0, 5000],
+    ]);
+  });
+  test('does not happen without it if it comes after a price (11.9.5.1): Esunono gets no [Power] for free', () => {
+    const powers = ['Hexaorb Sorceress', 'Triumph Dragon'].map((name) => {
+      const me = { V: card([], { grade: 3, name }), FL: 'D-BT04/099', hand: [G1] };
+      const t = scenario({ phase: 'battle', me, opp: { V: G3, hand: 1 } }).attack('FL', 'V');
+      return through(t).me.power('FL');
+    });
+    expect(powers).toEqual([20_000, 10_000]);
+  });
   test('does not happen without it if it begins with "Then" (11.2.5): Fenelle needs the three orders', () => {
     const [FENELLE, TREAT] = ['DZ-LBT02/005', 'D-LBT04/091'];
     const stands = [2, 3].map((orders) => {
@@ -393,12 +438,41 @@ describe('a sentence that goes on from another one', () => {
     });
     expect(stands).toEqual([false, true]);
   });
+  test('does not happen without it if it is about what was chosen or called there (11.2.4)', () => {
+    const [CHAOS_BREAKER, PALLADIUM, TSUKASA] = ['DZ-BT15/010', 'DZ-BT15/029', 'DZ-BT15/033'];
+    const me: SideSetup = { V: CHAOS_BREAKER, FL: PALLADIUM, FR: PALLADIUM, rested: ['FL', 'FR'] };
+    // The second Palladium chooses nobody, because a rear-guard has stood already.
+    expect(attack(scenario({ me }), false, 'V').me.power('V')).toBe(13_000);
+    const t = scenario({ me: { V: CHAOS_BREAKER, hand: [TSUKASA] } }).call(TSUKASA, 'BL');
+    expect(t.battle().expect('battle').attackers).toHaveLength(1);
+  });
   test('happens with it if the ability only begins there: Chivalzerd puts the rest under the deck', () => {
     const CHIVALZERD = 'DZ-SS08/011';
     const caller = card([inMainPhase('RC', {}, (c) => c.callFrom(c.hand()))]);
     const me = { V: G2, FR: caller, hand: [CHIVALZERD], damage: 4, deck: [G1, G0, G2, G3] };
     const t = scenario({ me }).act(caller).to('FL').pick(G1).to('BL');
     expect(t.me.zone('deck').filter((id) => id !== G1)).toEqual([G3, G0, G2]);
+  });
+  test('happens with it if that one only chooses: Abent Robust', () => {
+    const [ROBUST, PRISON, GATE] = ['D-BT08/023', 'D-SD05/015', 'DZ-BT07/081'];
+    const powers = [PRISON, GATE].map((order) => {
+      const me = { V: G3, FL: ROBUST, order: [PRISON, order] };
+      return scenario({ me, opp: { hand: 1 } })
+        .battle()
+        .attack('FL', 'V').attacking;
+    });
+    expect(powers).toEqual([23_000, 13_000]);
+  });
+  test.each([
+    ['D-BT10/025', 13_000],
+    ['D-BT12/074', 30_000],
+  ])('happens with it if that one only chooses: %s lets a prisoner go', (id, strong) => {
+    const me = { hand: [id], order: ['D-SD05/015'] };
+    const t = scenario({ me, opp: { hand: [G2], drop: [G0] } });
+    const { game } = t.match;
+    game.move(game.s.players[1].hand.slice(), 'order', { side: 0, by: null });
+    t.call(id, 'FL').pick(G2).until('main');
+    expect([t.me.zone('order').includes(G2), power(t)]).toEqual([false, strong]);
   });
 });
 

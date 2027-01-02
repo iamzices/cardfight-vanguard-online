@@ -31,7 +31,8 @@ export function createDeckEditor(id: string, onCopy: (id: string) => void = () =
     }
   };
   /** Everything but the name, which has its own way to be changed and taken back: typing. */
-  const put = (deck: Deck, { ride, main, stride = {} }: DeckList): void => save(deck, { ride, main, stride });
+  const put = (deck: Deck, { ride, partner, main, stride = {} }: DeckList): void =>
+    save(deck, { ride, partner, main, stride });
 
   return {
     /** The deck it began with. */

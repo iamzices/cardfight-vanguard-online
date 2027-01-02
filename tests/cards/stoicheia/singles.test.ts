@@ -97,3 +97,46 @@ test('Bellnoir gets no [Critical] for having been stood by Nannaclir before she 
   });
   expect(criticals).toEqual([2, 1]);
 });
+
+describe('Takahashi Bebebebe, Clinging to Cristianos', () => {
+  const [BEBEBEBE, BLITZ] = ['DZ-SS08/Re26', 'D-BT01/119'];
+  const orders = (n: number) => Array<string>(n).fill(BLITZ);
+  test('counts the blitz orders in the drop zone after discarding one of seven cards', () => {
+    const act = (before: number, discarded: string) => {
+      const deck = [G1, G1, G1, G1, G1, G1, BLITZ, G3];
+      const me = { V: BEBEBEBE, FL: G1, BL: G1, drop: orders(before), deck, energy: 3 };
+      const t = scenario({ me }).act('V');
+      expect(t.ids(t.expect('cards').from)).toEqual(deck.slice(0, 7));
+      t.pick(discarded);
+      return [t.me.drive(), t.me.power('V'), t.me.power('FL'), t.me.power('BL')];
+    };
+    expect(act(0, G1)).toEqual([2, 13_000, 8000, 8000]);
+    expect(act(0, BLITZ)).toEqual([3, 13_000, 8000, 8000]);
+    expect(act(3, BLITZ)).toEqual([3, 18_000, 13_000, 8000]);
+  });
+  test('calls a card from the drop zone for the battle phase, or up to two beside four blitz orders', () => {
+    const drop = (n: number) => ({ V: BEBEBEBE, drop: [...orders(n), G1, G2], damage: 1 });
+    const t = scenario({ me: drop(3) })
+      .battle()
+      .yes();
+    expect(() => t.pick(G1, G2)).toThrow();
+    t.pick(G2).to('FL');
+    expect([t.asking.kind, t.me.at('FL')]).toEqual(['battle', G2]);
+    const both = scenario({ me: drop(4) })
+      .battle()
+      .yes()
+      .pick(G1, G2)
+      .to('BL')
+      .to('FL');
+    expect([both.me.at('BL'), both.me.at('FL')]).toEqual([G1, G2]);
+  });
+});
+
+test('Connection Ivy, Eniel calls one of two cards from the deck, no bigger than the vanguard', () => {
+  const ENIEL = 'BSL2021/VGD01';
+  const me = { V: G2, hand: [ENIEL], soul: 2, deck: [G3, G2, G1] };
+  const t = scenario({ me }).call(ENIEL, 'FL').yes();
+  expect(t.ids(t.expect('cards').from)).toEqual([G2]);
+  t.pick(G2).to('FR');
+  expect([t.me.at('FR'), t.me.zone('drop')]).toEqual([G2, [G1, G1, G3]]);
+});

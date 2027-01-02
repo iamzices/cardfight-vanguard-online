@@ -55,6 +55,17 @@ describe('"choose two instead of one"', () => {
   });
 });
 
+test('"instead of this unit": Venus Luquier gives the front row only what she would get herself', () => {
+  const [VENUS, LUQUIER] = ['DZ-BT03/007', 'D-BT08/003'];
+  const powers = (soul: string[], active: 'me' | 'opp'): number[] => {
+    const { me } = scenario({ active, me: { V: VENUS, FL: G2, BL: G1, soul }, opp: { V: G3 } });
+    return [me.power('V'), me.power('FL'), me.power('BL')];
+  };
+  expect(powers([LUQUIER], 'me')).toEqual([18_000, 15_000, 8000]);
+  expect(powers([G1], 'me')).toEqual([13_000, 10_000, 8000]);
+  expect(powers([LUQUIER], 'opp')).toEqual([13_000, 10_000, 8000]);
+});
+
 describe('"… instead of calling it", "… instead of retiring it"', () => {
   test('Nobia puts the card into the hand without asking for a circle', () => {
     const [NOBIA, REZAEL] = ['DZ-BT01/012', 'DZ-BT01/010'];

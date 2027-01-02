@@ -5,7 +5,7 @@
 import type { CardDef } from '#engine';
 import { type Ability, type CardScript, whereOf } from '#engine/abilities.ts';
 import { armsOf } from '#engine/beside.ts';
-import { printedAbilities, withoutQuoted } from '#engine/text.ts';
+import { playEffects, printedAbilities, withoutQuoted } from '#engine/text.ts';
 
 const BLASTS = ['Counter-Blast', 'Soul-Blast', 'Energy-Blast'];
 
@@ -60,7 +60,8 @@ function auditAbility(text: string, scripts: Ability[]): string[] {
     issues.push(`works on ${zone.toUpperCase()}, scripted for ${where}`);
 
   const cost = firstCost(text);
-  if (cost && main.kind !== 'cont') {
+  // What players only say aloud takes nothing.
+  if (cost && !cost.startsWith('[say ') && main.kind !== 'cont') {
     const label = (main.options.cost ?? []).map((c) => c.label).join(' + ');
     if (!label) issues.push(`cost missing: ${cost}`);
     for (const blast of BLASTS) {
@@ -87,6 +88,7 @@ export function auditCard(card: CardDef, script: CardScript): string[] {
   const isPlayed =
     card.order !== 'set' &&
     !armsOf(card) &&
+    playEffects(card).length > 0 &&
     !card.text.some((entry) => entry.includes('This card cannot be played'));
   if (card.kind === 'order' && isPlayed && !has('play')) issues.push('order has no play effect');
   if (card.trigger === 'over' && !has('over')) issues.push('over trigger has no additional effect');

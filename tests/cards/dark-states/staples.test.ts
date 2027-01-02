@@ -237,3 +237,26 @@ test('Penetration Gargoyle, Venesgalza arms Lielua during your own battle phase 
   const theirs = scenario({ active: 'opp', phase: 'battle', me }).attack('V', 'V').until('guard');
   expect([theirs.me.at('FL'), theirs.me.at('BL')]).toEqual([LIELUA, VENESGALZA]);
 });
+
+test('Tangle Venerer goes into the soul after boosting, to strengthen a unit', () => {
+  const VENERER = 'BCS2022/VGS02';
+  const me = { V: G3, FL: G2, BC: VENERER };
+  const t = scenario({ me, opp: { hand: 0 } })
+    .battle()
+    .attack('V', 'V', true);
+  t.yes().pick('FL');
+  expect([t.me.power('FL'), t.me.at('BC'), t.me.zone('soul')]).toEqual([15_000, null, [VENERER]]);
+});
+
+test('Balance Wiggler grows beside up to two opposing rear-guards, and retires one of three or more', () => {
+  const WIGGLER = 'BSF2022/VGD01';
+  const placed = (opp: SideSetup) =>
+    scenario({ me: { hand: [WIGGLER], damage: 1 }, opp })
+      .call(WIGGLER, 'FL')
+      .yes();
+  expect(placed({ FL: G1, BL: G1 }).me.power('FL')).toBe(13_000);
+  const t = placed({ FL: G1, FR: G2, BL: G1 });
+  expect(t.expect('cards').from).toEqual([t.opp.uid('FL'), t.opp.uid('FR')]);
+  t.pick('FR');
+  expect([t.opp.at('FR'), t.me.power('FL')]).toEqual([null, 8000]);
+});

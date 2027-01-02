@@ -30,6 +30,13 @@ describe('deck codes', () => {
       'keter-sanctuary': 'EwAAAAAAQSUP',
       stoicheia: 'FAAAAAAAQZhx',
       'lyrical-monasterio': 'FQAAAAAAQcMX',
+      'touken-ranbu': 'FgAAAAAAQQ71',
+      'record-of-ragnarok': 'FwAAAAAAQbnR',
+      'shaman-king': 'GAAAAAAAQVzN',
+      'bang-dream': 'GQAAAAAAQYdz',
+      corocoro: 'GgAAAAAAQVKH',
+      buddyfight: 'GwAAAAAAQX0t',
+      'persona-series': 'HAAAAAAAQfAi',
     };
     for (const nation of NATIONS)
       expect(readDeckCode(`/import?code=${nations[nation]}`), nation).toMatchObject({
@@ -47,6 +54,27 @@ describe('deck codes', () => {
       const read = readDeckCode(writeDeckCode(each));
       expect(read, each.id).toMatchObject({ ok: true, deck: listOf(each), missing: 0 });
     }
+  });
+
+  test('bring back the partner in a ride deck, even beside cards that are missing', () => {
+    const buddies: DeckList = {
+      name: 'Buddies',
+      nation: 'buddyfight',
+      ride: ['DZ-TB01/128', 'DZ-TB01/127'],
+      partner: 'DZ-TB01/016',
+      main: { 'DZ-TB01/016': 2 },
+    };
+    const code = 'G4KANBCAHL6yW1IAAAGyW1IAQnVkZGllc7sk';
+    expect(writeDeckCode(buddies)).toBe(code);
+    expect(readDeckCode(code)).toEqual({ ok: true, code, deck: buddies, missing: 0 });
+    const unknown = { ...buddies, partner: 'of a later version' };
+    const { partner: _, ...rest } = buddies;
+    expect(readDeckCode(writeDeckCode(unknown))).toEqual({
+      ok: true,
+      code: writeDeckCode(unknown),
+      deck: rest,
+      missing: 1,
+    });
   });
 
   test('are short and safe to put in an address', () => {

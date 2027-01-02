@@ -1,13 +1,14 @@
 /** Playing order cards, including two at once (Alchemagic). */
 import type { Cost, PlayAbility, Run } from './abilities.ts';
-import { arm, armsOf } from './beside.ts';
+import { arm, armsOf, canArm, canPlayArms } from './beside.ts';
 import { addUp } from './costs.ts';
 import { Ctx } from './ctx.ts';
 import type { Game } from './game.ts';
-import { payAll, payable, payableTogether } from './paying.ts';
-import { ask, type Flow } from './questions.ts';
+import { layMusic } from './music.ts';
+import { payAll, payable, payableTogether, pricesOf } from './paying.ts';
+import { ask, type Flow, type Price } from './questions.ts';
 import { checkTiming, runEffect } from './timing.ts';
-import type { OrderKind, Side } from './types.ts';
+import { isMusic, type OrderKind, type Side } from './types.ts';
 
 /** What there is to an order when it is played: when that is allowed, what it costs and what it does. */
 interface Play {
@@ -17,7 +18,7 @@ interface Play {
   cost: Cost[] | undefined;
   run: Run;
 }
-/** The same for several orders. A set order may have nothing of the kind. */
+/** The same for several orders. A set order may have nothing of the kind, and neither may Music. */
 const playsOf = (g: Game, side: Side, uids: number[]): Play[] =>
   uids.flatMap((uid) => {
     const { def } = g.card(uid);
@@ -44,27 +45,46 @@ function playable(g: Game, side: Side, uid: number): boolean {
   const def = g.def(uid);
   if (g.grade(uid) > g.grade(g.vanguard(side)) && !g.has(uid, 'ignoresGrade')) return false;
   if (def.tags?.includes('regalis piece') && g.s.players[side].fight.regalis) return false;
+  // A unit with [Völundr] needs the vanguard that it names (17.9.3.1.2). Other Arms can be played for nothing.
+  if (def.kind === 'unit') return canArm(g, side, uid);
   const [play] = playsOf(g, side, [uid]);
-  return play ? play.met(play.c) : def.order === 'set' || armsOf(def) !== null;
+  if (armsOf(def) && !canPlayArms(g, side, uid)) return false;
+  return play ? play.met(play.c) : def.order === 'set' || isMusic(def) || armsOf(def) !== null;
 }
 /** Whether an order that is being played can be paid for by itself. */
 const isAffordable = (g: Game, side: Side, uid: number): boolean =>
   playsOf(g, side, [uid]).every(({ c, cost }) => payable(c, cost));
 
+/** How many orders a player can still play this turn, if they are like this one. */
+export function ordersLeft(g: Game, side: Side, uid: number): number {
+  const rules = g.rules(side);
+  const more = rules.moreOrdersOf.filter((kind) => g.matches(uid, kind)).length;
+  return rules.ordersPerTurn + rules.moreOrders + more - (g.s.players[side].turn.orders ?? 0);
+}
+
 export function canPlayOrder(g: Game, side: Side, uid: number, kinds: OrderKind[], free = false): boolean {
-  const { order, sentinel } = g.def(uid);
+  const def = g.def(uid);
+  // A unit with [Völundr] can be played as an order as well, whenever a normal one can (17.9.3.1).
+  const order = def.order ?? (armsOf(def) ? 'normal' : null);
   const rules = g.rules(side);
   if (!order || !kinds.includes(order) || rules.noOrders || g.has(uid, 'cannotBePlayed')) return false;
+  if (!g.isAllowed(uid) || !g.hasRoomFor(uid, side)) return false;
   if (
     rules.noOrderTwice &&
-    g.past('orderPlayed', (e, { card }) => e.side === side && card?.name === g.def(uid).name).length
+    g.matches(uid, rules.noOrderTwice) &&
+    g.past('orderPlayed', (e, { card }) => e.side === side && card?.name === def.name).length
   )
     return false;
-  if (sentinel && rules.noSentinelOrders) return false;
+  if (order === 'set' && rules.setOrdersBy !== null) return false;
+  if (def.sentinel && rules.noSentinelOrders) return false;
+  if (
+    g.s.phase === 'main' &&
+    g.s.active === side &&
+    g.names(uid).some((name) => rules.notPlayedInMain.includes(name))
+  )
+    return false;
   if (rules.ordersOnly && !g.matches(uid, rules.ordersOnly)) return false;
-  const more = rules.moreOrdersOf.filter((kind) => g.matches(uid, kind)).length;
-  if ((g.s.players[side].turn.orders ?? 0) >= rules.ordersPerTurn + rules.moreOrders + more) return false;
-  if (!playable(g, side, uid)) return false;
+  if (ordersLeft(g, side, uid) < 1 || !playable(g, side, uid)) return false;
   const costsNothing = playsOf(g, side, [uid]).every(({ cost }) => !cost?.length);
   if (free || costsNothing || isFreeSet(g, side, uid)) return true;
   return g.asIfPlayed(
@@ -72,6 +92,10 @@ export function canPlayOrder(g: Game, side: Side, uid: number, kinds: OrderKind[
     () => isAffordable(g, side, uid) || (order === 'normal' && fusionPartners(g, side, uid).length > 0),
   );
 }
+
+/** What an order takes right now, for every way to pay for it. */
+export const orderPrices = (g: Game, side: Side, uid: number): Price[] =>
+  playsOf(g, side, [uid]).flatMap(({ c, cost }) => pricesOf(c, cost));
 
 /** What is so while two orders are played together, which can make them cheaper. */
 function asFused<T>(g: Game, side: Side, look: () => T): T {
@@ -106,8 +130,9 @@ function fusionPartners(g: Game, side: Side, uid: number): number[] {
   );
 }
 
-/** Pays for an order, performs it and puts it where it belongs. An ability may play one for `free`. */
-export function* playOrder(g: Game, side: Side, uid: number, free = false): Flow {
+/** Pays for an order, performs it and puts it where it belongs. `by` is set if an ability plays it, maybe for free. */
+export function* playOrder(g: Game, side: Side, uid: number, by?: { free: boolean }): Flow {
+  const free = by?.free === true;
   const def = g.def(uid);
   const from = g.card(uid).zone;
   const home =
@@ -120,7 +145,7 @@ export function* playOrder(g: Game, side: Side, uid: number, free = false): Flow
           : 'drop';
   g.count(side, 'orders');
   if (def.tags?.includes('regalis piece')) g.count(side, 'regalis', 1, 'fight');
-  g.move([uid], 'play', { side });
+  g.move([uid], 'play', { side, ...(armsOf(def) && { beside: 'arms' }) });
 
   const parts = [uid];
   const partners = def.order === 'normal' && !free ? fusionPartners(g, side, uid) : [];
@@ -167,6 +192,7 @@ export function* playOrder(g: Game, side: Side, uid: number, free = false): Flow
     g.count(side, 'fusing', -1);
     g.expire((m) => m.side === side && !!m.discount?.fused);
   }
+  g.expire((m) => m.side === side && !!m.discount?.nextOrder);
   // It counts as played once it is paid for; what that sets off waits until the order is done.
   g.emit({ type: 'orderPlayed', uid, side, from });
   if (isFused) g.emit({ type: 'custom', name: 'alchemagic', uid, side });
@@ -175,7 +201,11 @@ export function* playOrder(g: Game, side: Side, uid: number, free = false): Flow
     yield* runEffect(c, run);
   }
   // Only now does it leave the order area (11.8.3.2, 11.8.3.3).
-  if (g.card(uid).zone === 'play' && !arm(g, side, uid, null)) g.move([uid], home, { side, at: 'bottom' });
+  if (g.card(uid).zone === 'play' && !arm(g, side, uid, null))
+    if (isMusic(def)) yield* layMusic(g, side, uid);
+    else g.move([uid], home, { side, at: 'bottom' });
+  // What cannot be put into the order zone does not stay there either (13.11.1).
+  if (g.card(uid).zone === 'play') g.move([uid], 'drop');
   // Within an ability everything else waits until that is resolved.
-  if (!free) yield* checkTiming(g);
+  if (!by) yield* checkTiming(g);
 }

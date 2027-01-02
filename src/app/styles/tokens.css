@@ -124,7 +124,7 @@
 }
 
 /*
- * The six nations in the colours of their printed bars. `--accent` fills controls, with `--on-accent` as text on it;
+ * The nations in the colours of their printed bars. `--accent` fills controls, with `--on-accent` as text on it;
  * `--accent-high` and `--accent-low` are its lit and shaded side. `--glow` is its light: circles, highlights and
  * coloured text on dark surfaces.
  */
@@ -170,6 +170,55 @@
   --accent-low: #9c2f58;
   --glow: #ff97bb;
   --on-accent: #1c0410;
+}
+[data-nation='touken-ranbu'] {
+  --accent: #d42c81;
+  --accent-high: #ff86bd;
+  --accent-low: #6b0f3f;
+  --glow: #ff78b8;
+  --on-accent: #ffffff;
+}
+[data-nation='record-of-ragnarok'] {
+  --accent: #3d3f45;
+  --accent-high: #83868f;
+  --accent-low: #14151a;
+  --glow: #e9cb8c;
+  --on-accent: #f4dfae;
+}
+[data-nation='shaman-king'] {
+  --accent: #f4862a;
+  --accent-high: #ffc669;
+  --accent-low: #8f3a00;
+  --glow: #ffa94a;
+  --on-accent: #1d0c00;
+}
+[data-nation='bang-dream'] {
+  --accent: #f6bccb;
+  --accent-high: #fff1f5;
+  --accent-low: #b4526f;
+  --glow: #ffd0dc;
+  --on-accent: #3a0d1d;
+}
+[data-nation='corocoro'] {
+  --accent: #f7d916;
+  --accent-high: #fff69c;
+  --accent-low: #c5161d;
+  --glow: #ffe63d;
+  --on-accent: #5c0408;
+}
+[data-nation='buddyfight'] {
+  --accent: #0a9fd6;
+  --accent-high: #6fd8ff;
+  --accent-low: #03455f;
+  --glow: #4fcaff;
+  --on-accent: #00141d;
+}
+[data-nation='persona-series'] {
+  --accent: #25272d;
+  --accent-high: #7d818c;
+  --accent-low: #000000;
+  --glow: #e6e9f2;
+  --on-accent: #ffffff;
 }
 
 /* Built from the nation's colours, so declared again wherever those change. */

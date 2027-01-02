@@ -179,6 +179,26 @@
     background: linear-gradient(90deg, color-mix(in oklab, var(--pick) 62%, var(--paper-3)), var(--paper-3));
   }
 }
+/* The place of the partner, which lights up like those in the ride line. */
+.partner[data-over] .row,
+.partner[data-picking] .row {
+  outline: 2px solid var(--pick);
+}
+.vacant {
+  gap: var(--s-3);
+  width: 100%;
+  padding-left: var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--t-s);
+}
+.vacant svg {
+  font-size: var(--n-s);
+}
+@media (hover: hover) {
+  .vacant:hover {
+    color: var(--pick);
+  }
+}
 .picture {
   flex: none;
   height: 34px;

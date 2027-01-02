@@ -14,6 +14,11 @@ const RFERICA = 'DZ-LBT01/056';
 const MILAGROS = 'D-LBT04/021';
 const ENTHOUZ = 'D-PR/1277';
 const HIZUMI = 'D-LBT04/052';
+const SAKURA = 'D-BT10/EX01';
+const ELITE = 'D-BT10/EX02';
+const IDOL = 'D-BT10/EX03';
+const SUISEI = 'D-BT10/EX04';
+const MICOMET = 'D-BT10/EX05';
 
 describe('First to Head Towards a Dream! Michu', () => {
   test('draws a card and calls or discards one, but only with "All Set Up!"', () => {
@@ -55,7 +60,7 @@ describe('Flower Cannonball', () => {
     expect(t.me.zone('drop').filter((id) => id === FLOWER)).toHaveLength(2);
   });
 
-  test.each([DREAM, GLISTENING])('leaves nothing of the printed one (%s)', (V) => {
+  test.each([DREAM, GLISTENING, SAKURA])('leaves nothing of the printed one (%s)', (V) => {
     const t = scenario({ me: { V, FL: G2, order: [FLOWER], soul: 2 }, opp: { FL: G1, hand: 1 } });
     t.act(FLOWER).battle().attack('V', 'V').yes().expect('guard');
     expect([t.me.count('soul'), t.me.power('FL'), t.opp.at('FL')]).toEqual([0, 20_000, G1]);
@@ -160,6 +165,54 @@ describe('Shy Vocal, Noqno', () => {
     expect(play(DREAM, G3)).toBe('option');
     expect(play(DREAM, G2)).toBe('battle');
     expect(play(G3, G3)).toBe('battle');
+  });
+});
+
+describe('hololive', () => {
+  test('rides up as Michu, and finds what she finds', () => {
+    const t = scenario({
+      phase: 'ride',
+      turn: 2,
+      me: { V: MICOMET, ride: [IDOL], hand: [SUISEI], deck: [G1, SET_UP, G2] },
+    });
+    // The card for going second, "All Set Up!", and Suisei out of the drop zone for it
+    t.ride(IDOL, SUISEI).first(IDOL).pick(SET_UP).until('main');
+    expect([t.me.zone('order'), t.me.at('BC'), t.me.count('soul')]).toEqual([[SET_UP], SUISEI, 0]);
+    expect(t.me.count('hand')).toBe(1);
+    const u = scenario({
+      phase: 'ride',
+      me: { V: IDOL, hand: [ELITE], deck: [G1, SHY, SUISEI, SNEEZE, DREAM] },
+    });
+    expect(u.ride(ELITE).ids(u.expect('cards').from)).toEqual([SHY, SUISEI, SNEEZE]);
+  });
+
+  test('Sakura Miko does what Michu does, and riding one on the other is a persona ride', () => {
+    const t = scenario({
+      me: { V: SAKURA, order: [SET_UP], hand: [G2], damage: 1, soul: 2 },
+      opp: { FL: G1, hand: 1 },
+    });
+    t.act('V').pick(G2).choose(0).to('FL').battle().attack('V', 'V').yes();
+    expect([t.me.at('FL'), t.opp.at('FL'), t.me.power('V')]).toEqual([G2, null, 18_000]);
+    for (const [V, next] of [
+      [SAKURA, DREAM],
+      [DREAM, SAKURA],
+    ] as const)
+      expect(
+        scenario({ phase: 'ride', me: { V, hand: [next] } })
+          .ride(next)
+          .until('main')
+          .me.power('V'),
+      ).toBe(23_000);
+  });
+
+  test('Suisei trades places with the vanguard until the turn ends', () => {
+    const t = scenario({ me: { V: SAKURA, BC: SUISEI, hand: 1, damage: 1 }, opp: { hand: 0 } });
+    t.battle().attack('V', 'V', true).yes().pick(G1);
+    expect([t.me.at('V'), t.me.at('BC'), t.me.rested('V')]).toEqual([SUISEI, SAKURA, false]);
+    t.endTurn().until('main');
+    expect([t.me.at('V'), t.me.at('BC')]).toEqual([SAKURA, SUISEI]);
+    const other = scenario({ me: { V: G3, BC: SUISEI, hand: 1, damage: 1 }, opp: { hand: 0 } });
+    expect(other.battle().attack('V', 'V', true).asking.kind).not.toBe('option');
   });
 });
 

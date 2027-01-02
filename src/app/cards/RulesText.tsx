@@ -165,8 +165,9 @@ const SYMBOLS = new RegExp(
     /\[(?<turn>Stand|Rest)\]/,
     /\[(?<limit>\d)\/turn\]/,
     /\[Generation Break (?<strides>\d)\]/,
-    /\[(?<title>(?:Divine|Unique|Fantôme) Skill|Ace Unit|Regalis ?Piece|Stride|D-Legion|ArmaArms|DressBoost|DrægDress)\]/,
-    /\[(?<mark>Glitter|Malwyrm|Mental Pollution|Prisoner)\]|[[<]?(?<keyword>X?overDress|RevolDress)[\]>]?/,
+    /\[(?<title>(?:Divine|Unique|Fantôme|Dangerous) Skill|Ace Unit|Regalis ?Piece|Stride|D-Legion|ArmaArms|DressBoost|DrægDress)\]/,
+    /\[(?<mark>Glitter|Malwyrm|Mental Pollution|Prisoner|Retry|Version Up|Deal|Oversized!|Explosive Growth)\]/,
+    /[[<]?(?<keyword>X?overDress|RevolDress)[\]>]?/,
     /\[(?<word>[^[\]]+)\]/,
     /(?<stray>[[\]])/,
   ]
@@ -178,7 +179,7 @@ const SYMBOLS = new RegExp(
 /** Straight quotes to curly ones. Names may themselves contain quotes, so each is judged by its neighbours. */
 const curl = (s: string): string =>
   s
-    .replace(/(^|[\s([/-])"/g, '$1“')
+    .replace(/(^|[\s([/:-])"/g, '$1“')
     .replace(/"/g, '”')
     .replace(/(^|[\s(])'/g, '$1‘')
     .replace(/'/g, '’');

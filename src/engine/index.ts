@@ -19,6 +19,7 @@ export type {
   Decision,
   DecisionKind,
   DecisionOf,
+  Offer,
   Price,
   Source,
   Verb,

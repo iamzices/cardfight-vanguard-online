@@ -137,6 +137,12 @@ test('persona ride reaches the back row once, however many units say so', () => 
   });
   t.ride(KING);
   expect([t.me.power('FL'), t.me.power('BL'), t.me.power('BR')]).toEqual([20_000, 18_000, 20_000]);
+  // It does not matter which of them comes first, the ride or the unit that speaks of it.
+  const late = scenario({ phase: 'ride', me: { V: KING, hand: [KING, SEROLL], BR: G1, FL: G2 } });
+  late.ride(KING).until('main');
+  expect(late.me.power('BR')).toBe(8000);
+  late.call(SEROLL, 'BL').no();
+  expect([late.me.power('BL'), late.me.power('BR')]).toEqual([18_000, 18_000]);
   // Noomalnu is content with any Sylvan Horned Beast, the other two want a grade 3 Magnolia.
   const beast = (BL: string): number =>
     scenario({ phase: 'ride', me: { V: WINNSAPOOH, hand: [WINNSAPOOH], BL, BR: G1 } })

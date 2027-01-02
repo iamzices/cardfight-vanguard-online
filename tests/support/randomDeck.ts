@@ -2,10 +2,20 @@
  * Builds random decks, so that fuzzing reaches every card and unusual mixtures. They follow the rules, and the ban list
  * only where they are given it: banned cards have to work as well.
  */
-import { CARDS, findCard } from '#cards';
+import { CARDS, cardNamed, findCard } from '#cards';
 import { type CardDef, checkDeck, type DeckList, type Nation } from '#engine';
-import { belongsTo, MAIN_DECK_SIZE, type Restrictions, seedOf } from '#engine/deck.ts';
+import {
+  aimOf,
+  belongsTo,
+  isOrdinaryStep,
+  isStarter,
+  MAIN_DECK_SIZE,
+  partnerOf,
+  type Restrictions,
+  seedOf,
+} from '#engine/deck.ts';
 import { nextInt, type RngState, shuffle } from '#engine/rng.ts';
+import { isAllowedBy } from '#engine/types.ts';
 
 const GENERATOR = findCard('DZ-TD01/005')!;
 
@@ -25,17 +35,21 @@ export function randomDeck(
   const theme = line ?? lines[nextInt(rng, lines.length)]!;
   const inTheme = (c: CardDef): boolean => c.lines.includes(theme);
   const ride: CardDef[] = [];
+  /** Some decks begin with a Flag, which says what else can be used. */
+  const isUsable = (c: CardDef): boolean => ride.every((other) => isAllowedBy(other, c));
   for (const grade of [0, 1, 2, 3]) {
     const fits = shuffle(
       rng,
-      pool.filter((c) => c.kind === 'unit' && !c.trigger && c.grade === grade),
+      pool.filter((c) => c.grade === grade && (grade ? isOrdinaryStep : isStarter)(c) && isUsable(c)),
     ).filter((c) => !breaksRule({ name: '', nation, ride: [...ride, c].map(({ id }) => id), main: {} }));
-    const pick = fits.find(inTheme) ?? fits[0];
+    // Every third ride deck that could have Training Equipment does.
+    const pick = fits.find((c) => c.kind === 'order' && !nextInt(rng, 3)) ?? fits.find(inTheme) ?? fits[0];
     if (!pick) throw new Error(`${nation} has no grade ${grade} that can be played`);
     ride.push(pick);
   }
   const seed = seedOf(ride.slice(0, 1));
-  const others = pool.filter((c) => !c.trigger);
+  const usable = pool.filter(isUsable);
+  const others = usable.filter((c) => !c.trigger);
   const fed = seed && [
     ...[1, 2, 3].map((grade) => {
       const orders = others.filter((c) => c.grade === grade && c.tags?.includes(seed.mark));
@@ -43,10 +57,19 @@ export function randomDeck(
     }),
     ...pool.filter(seed.isNeeded).slice(0, 1),
   ];
+  const isFit = partnerOf(nation, ride)?.isFit;
+  const partners = isFit
+    ? shuffle(
+        rng,
+        usable.filter((c) => isFit(c, ride)),
+      )
+    : [];
+  const partner = partners.find(inTheme) ?? partners[0];
   const deck: DeckList = {
     name: `Random ${theme}`,
     nation,
     ride: [...(fed ? [ride[0]!, ...fed] : ride), GENERATOR].map(({ id }) => id),
+    ...(partner && { partner: partner.id }),
     main: {},
   };
 
@@ -62,7 +85,7 @@ export function randomDeck(
   };
   for (const card of shuffle(
     rng,
-    pool.filter((c) => c.trigger),
+    usable.filter((c) => c.trigger),
   ))
     add(card, 1 + nextInt(rng, 4));
   const triggers = Object.entries(deck.main).reduce(
@@ -70,8 +93,10 @@ export function randomDeck(
     0,
   );
   let left = MAIN_DECK_SIZE - triggers;
+  const aim = cardNamed(aimOf(ride, partner) ?? '');
+  if (aim) left -= add(aim, 4);
   // Two thirds from the line, the rest from anywhere in the nation, and from others if the ride deck brings some along.
-  const rest = allowed(ride).filter((c) => !c.stride && !c.trigger);
+  const rest = allowed(ride).filter((c) => !c.stride && !c.trigger && isUsable(c));
   for (const card of [...shuffle(rng, others.filter(inTheme)), ...shuffle(rng, rest)])
     if (left >= 12 || !inTheme(card)) left -= add(card, Math.min(left, 1 + nextInt(rng, 3)));
   for (const card of shuffle(

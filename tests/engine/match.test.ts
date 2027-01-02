@@ -8,7 +8,7 @@ import { cloneState } from '#engine/state.ts';
 import { card } from '../support/card.ts';
 import { randomDeck } from '../support/randomDeck.ts';
 import { randomAnswer } from '../support/randomPlayer.ts';
-import { G0, G1, G2, G3, scenario } from '../support/scenario.ts';
+import { extraCards, G0, G1, G2, G3, scenario } from '../support/scenario.ts';
 
 const deck = (seed: string): DeckList => randomDeck('dragon-empire', seedRng(seed), 'overlord');
 const setup = (seed: string) => ({
@@ -57,6 +57,32 @@ test('a player drawn by lot decides who goes first, before anybody has seen a ca
     return d!.side;
   });
   expect(new Set(lots)).toEqual(new Set([0, 1]));
+});
+
+test('both vanguards stand up before the first turn, which triggers abilities of either player (9.2.1)', () => {
+  const draws = auto(
+    when.event('stoodUp', 'VC', (e, c) => e.side === c.me),
+    (c) => void c.draw(),
+  );
+  const starter = card([draws], { grade: 0, power: 6000 });
+  const db = {
+    ...cardDb,
+    def: (id: string) => extraCards.get(id)?.def ?? cardDb.def(id),
+    script: (id: string) => extraCards.get(id)?.script ?? cardDb.script(id),
+  };
+  const standing = ({ ride: [, ...ride], ...deck }: DeckList): DeckList => ({
+    ...deck,
+    ride: [starter, ...ride],
+  });
+  const { decks, seed } = setup('stand up');
+  const match = Match.create({ seed, first: 1, decks: [standing(decks[0]), standing(decks[1])] }, db);
+  const hands = (): number[] => match.game.s.players.map(({ hand }) => hand.length);
+  for (const side of [0, 1] as const) {
+    expect(hands()).toEqual([5, 5]);
+    match.answer(side, { kind: 'mulligan', cards: [] });
+  }
+  // The player who goes first has already drawn the card of the turn as well.
+  expect([match.game.s.turn, ...hands()]).toEqual([1, 6, 7]);
 });
 
 test('beside Zerith "Mirazh", the grade 3 Fantômes of the main deck have no text and no icons', () => {

@@ -1,4 +1,4 @@
-/** Turns one raw catalogue entry into a clean card. The source is typed by hand, so be forgiving. */
+/** Turns one raw catalogue entry into a clean card. The sources are typed by hand, so be forgiving. */
 import type { CardDef, Nation, OrderKind, TriggerKind } from '#engine/types.ts';
 import { MISTAKES, orderMarks, powerOf } from './prints.ts';
 
@@ -23,7 +23,7 @@ const ENTITIES: Record<string, string> = {
 };
 
 const decode = (s: string): string =>
-  s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (all, key: string) => {
+  s.replace(/&(#x?[0-9a-f]+|\w+);?/gi, (all, key: string) => {
     if (ENTITIES[key]) return ENTITIES[key];
     if (/^#x/i.test(key)) return String.fromCodePoint(Number.parseInt(key.slice(2), 16));
     if (key.startsWith('#')) return String.fromCodePoint(Number.parseInt(key.slice(1), 10));
@@ -34,8 +34,8 @@ const decode = (s: string): string =>
 export interface Entry extends CardDef {
   /** The product it is filed under. */
   set: string;
-  /** The catalogue's number for its picture. */
-  art?: number;
+  /** The catalogue's number for its picture, or where the official list has one. */
+  art?: number | string;
 }
 
 /** Names that an erratum changed or that the catalogue garbles, in names and texts. */
@@ -134,7 +134,6 @@ const TYPOS: [RegExp, string][] = [
   [/\bplaced on by your\b/, 'placed by your'],
   [/\bgrade 3 Mermaid,/, 'grade 3 <Mermaid>,'],
   [/(?<!<)\bDinodragon from\b/g, '<Dinodragon> from'],
-  [/<Dino Dragon>/g, '<Dinodragon>'],
   [/(?<=[a-z])\.\.(?=\n|$| )/g, '.'],
   [/\bCounter Blast (?=cost\b)/g, '[Counter-Blast] '],
   [/(?<=\bcost (?:for|of) |\bG unit )Stride\b/g, '[Stride]'],
@@ -146,6 +145,9 @@ const TYPOS: [RegExp, string][] = [
   [/ "\[Counter-Blast 1\]", choose/, ' [COST][Counter-Blast 1], choose'],
   [/\s*<\s*\n\s*(?=[\w ]+>)/g, ' <'],
   [/\n(?=> )/g, ''],
+  [/<Dino Dragon>/g, '<Dinodragon>'],
+  [/"\[Soul-Blast 1 ("[^"]+")" (?=for this cost\b)/, '"[Soul-Blast 1 $1]" '],
+  [/\bOver@ (?=trigger\b)/, '[Over] '],
 ];
 /** Printings of one card differ in capitals and spacing; this is what makes two names "the same". */
 export const nameKey = (name: string): string =>
@@ -174,7 +176,7 @@ const mendCost = (rest: string): string =>
     .replace(new RegExp(`\\[COST\\]\\[\\[(?=${BLAST})`, 'g'), '[COST][')
     .replace(new RegExp(`(\\[COST\\]\\[${BLAST})\\] (?=(?:one|any|two)\\b)`, 'g'), '$1 ')
     .replace(new RegExp(`(${BLAST} \\d+)\\]\\]`, 'g'), '$1]')
-    .replace(new RegExp(`\\[(${BLAST})\\] ?(\\d+)`, 'g'), '[$1 $2')
+    .replace(new RegExp(`(?<=\\[|& )(${BLAST})\\] ?(\\d+)`, 'g'), '$1 $2')
     .replace(new RegExp(`(${BLAST} \\d+)\\]?(?: ?& ?|, (?=\\[${BLAST}))\\[?(?=${BLAST})`, 'g'), '$1 & ')
     .replace(new RegExp(`(${BLAST} \\d+)\\] ?& ?(?=[^[\\]]*(?:\\[[^\\]]*\\][^[\\]]*)*\\])`, 'g'), '$1 & ')
     .replace(/& (Rest|Stand)\]/g, '& [$1]')
@@ -225,18 +227,19 @@ function heading(whole: string, kind: string, rest: string): string {
 export const mendHeadings = (text: string): string =>
   text.replace(/\[(AUTO|ACT|CONT)\]([^:"\n]{0,60}):/g, heading);
 
-/** Splits printed text into one entry per ability or note and irons out the source's many spellings. */
-function normalizeText(html: string | undefined): string[] {
-  if (!html) return [];
-  const text = rename(
-    decode(
-      html
-        .replace(/\r/g, '')
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/<\/?(?:p|li|ul|div)\b[^>]*>/gi, '\n')
-        .replace(HTML_TAG, ''),
-    ),
-  )
+/** The letters of a text that a source has in HTML. */
+export const plain = (html: string): string =>
+  decode(
+    html
+      .replace(/\r/g, '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/?(?:p|li|ul|div)\b[^>]*>/gi, '\n')
+      .replace(HTML_TAG, ''),
+  );
+
+/** Splits printed text into one entry per ability or note and irons out the many spellings of the sources. */
+export function entriesOf(printed: string): string[] {
+  const text = printed
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
     .replace(/„Éª|ãƒ»|・/g, '•')
@@ -297,7 +300,7 @@ function normalizeText(html: string | undefined): string[] {
     // Anything else goes on with the entry before it, unless that was reminder text.
     const starts =
       ABILITY.test(line) ||
-      /^(\((?!(?:VC|RC|GC)\))|Play this|This card can be played|Additional Effect|\[Glitter\]|\[Ace Unit\]|Black Wings|White Wings|Powerful ?[—–-]|Left Deity|Right Deity)/.test(
+      /^(\((?!(?:VC|RC|GC)\))|Play this|This card can be played|(?:Additional|Play) Effect|\[Glitter\]|\[Ace Unit\]|\[Regalis Piece\]|Black Wings|White Wings|Powerful ?[—–-]|Left Deity|Right Deity|Skill\d|(?:Super )?Finishing Attack:)/.test(
         line,
       );
     if (
@@ -333,12 +336,24 @@ function triggerOf(fields: string, text: string): TriggerKind | undefined {
   return undefined;
 }
 
-/** `D-BT02/001EN` → `D-BT02/001`. The numbers of special printings go on after the "EN". */
+/** Marks that many cards mention. The ones that carry them print them at the start of a line. */
+export const marksOf = (text: string[]): string[] =>
+  ['Glitter', 'Regalis Piece', 'Ace Unit', 'Prisoner', 'Happy Toys']
+    .filter((mark) =>
+      new RegExp(`^\\[?${mark}\\]?\\s*(-|\\(|$)|This card is a \\[${mark}\\]`, 'im').test(text.join('\n')),
+    )
+    .map((mark) => mark.toLowerCase());
+
+/**
+ * `D-BT02/001EN` → `D-BT02/001`. The numbers of special printings go on after the "EN", and those of the three cards
+ * that come in several versions as well: `DZ-SS05/104EN-B` → `DZ-SS05/104B`.
+ */
 export function numberOf(printed: string, set: string): string {
   const number = printed
     .trim()
     .replace(/^\W+/, '')
     .replace(/\s.*$/, '')
+    .replace(/(?<=^DZ-SS05\/10[4-6])EN-/, '')
     .replace(/EN(?:-\w+)?$/, '')
     .replace(/^(?=PR\/)/, 'D-')
     .replace(/^D-PR-/, 'D-PR/');
@@ -350,7 +365,7 @@ export function normalizeCard(product: RawProduct, set: string, nation: Nation |
   const ext = Object.fromEntries((product.extendedData ?? []).map((e) => [e.name, e.value]));
   if (!ext.Number) return null;
   const name = canonicalName(product.name);
-  const text = normalizeText(ext.Description);
+  const text = entriesOf(rename(plain(ext.Description ?? '')));
   const flat = text.join('\n');
   const unit = `${ext.Unit ?? ''}`;
   const skill = `${ext['Skill Icon'] ?? ''} ${ext['Imaginary Gift'] ?? ''}`;
@@ -396,10 +411,7 @@ export function normalizeCard(product: RawProduct, set: string, nation: Nation |
     for (const mark of orderMarks(id)) tags.add(mark);
   }
   if (/token/i.test(unit)) card.token = true;
-  // Many cards mention these marks; only the ones that carry them print them at the start of a line.
-  for (const mark of ['Glitter', 'Regalis Piece', 'Ace Unit', 'Prisoner', 'Happy Toys'])
-    if (new RegExp(`^\\[?${mark}\\]?\\s*(-|\\(|$)|This card is a \\[${mark}\\]`, 'im').test(flat))
-      tags.add(mark.toLowerCase());
+  for (const mark of marksOf(text)) tags.add(mark);
   if (/Regalis Piece/i.test(`${skill}${unit}`)) tags.add('regalis piece');
   if (tags.size) card.tags = [...tags];
   if (/^\[CONT\]:? ?Sentinel/im.test(flat)) card.sentinel = true;

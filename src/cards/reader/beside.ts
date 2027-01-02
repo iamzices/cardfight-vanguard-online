@@ -1,13 +1,14 @@
 /** What lies on the vanguard circle with the vanguard: Arms it holds, units attached to it, the mate of a legion. */
 import { type Ability, act, type Cost } from '#engine/abilities.ts';
-import { armsOf } from '#engine/beside.ts';
+import { armsOf, canArm } from '#engine/beside.ts';
 import { custom } from '#engine/costs.ts';
 import type { Query } from '#engine/query.ts';
 import { REAR_CIRCLES } from '#engine/types.ts';
 import { unitsOf } from './cards.ts';
+import { going, some } from './costs.ts';
 import { define, say, spell } from './phrases.ts';
 import { whatFits } from './placing.ts';
-import type { Gift, Group, State, Test } from './slots.ts';
+import type { Gift, Group, State, Test, Which } from './slots.ts';
 import { done, fate, idleFor, simply, spoken } from './steps.ts';
 import { more, on, wasTarget } from './timings.ts';
 
@@ -42,17 +43,46 @@ const legionPrice: Cost = custom(
 
 const holder: Group = { whose: 'me', of: (c) => [c.vg] };
 const arms = (c: Query): number => c.beside('arms').length;
+/** Whether the vanguard holds a card like this. */
+const holdsOne =
+  (card: Which): Test =>
+  (c, s) =>
+    c.beside('arms').some((uid) => c.is(uid, card(c, s)));
 /** Whether the vanguard holds something in that hand. */
 const holds = (c: Query, said: string): boolean => {
   const hand = /^\W*left/i.test(said) ? 'Left Deity Arms' : 'Right Deity Arms';
-  return c.beside('arms').some((uid) => armsOf(c.def(uid))?.hand === hand);
+  return c.beside('arms').some((uid) => armsOf(c.def(uid))?.name === hand);
 };
 
 define('entry', [
-  // The rules of the game do the rest.
-  spell(/(?:Right|Left) Deity Arms ?- ?"[^"]+"$/iy, (): Ability[] => []),
+  // The rules of the game do the rest. Without a name after it, [Völundr] does nothing (17.9.2).
+  spell(/(?:(?:Right|Left) Deity Arms ?- ?"[^"]+"|\[Völundr\](?: ?- ?"[^"]+")?)$/iy, (): Ability[] => []),
+  spell(
+    /Arms - (?:Vanguard|Grade \d+ or greater (?:card|unit) with "[^"]+" in its card name)$/iy,
+    (): Ability[] => [],
+  ),
+]);
+define('tail', [
+  say(
+    ' armed with <a|an> {card}',
+    ({ card }): Which =>
+      (c, s) => ({ where: (uid) => uid === c.vg && holdsOne(card)(c, s) }),
+  ),
+]);
+define('state', [
+  say(
+    '<it |this card |>cannot be armed other than by the ability of <a|an> {card}',
+    ({ card }): State =>
+      (c, s) =>
+        c.armedOnlyBy(c.self, card(c, s)),
+  ),
 ]);
 define('them', [say('<the unit armed with this card|that armed unit|the armed unit>', () => holder)]);
+define('cost', [
+  say('put {n} <card|cards> this unit is armed with into drop', ({ n }) =>
+    some('card', { min: n, max: n }, going('drop'), (c) => c.beside('arms')),
+  ),
+]);
 define('event', [
   say('when this card is armed', () => on('custom', true, 'VC', (e) => e.name === 'armed')),
   say('when <this unit|your vanguard> is armed', () =>
@@ -78,13 +108,20 @@ define('event', [
   say('when the unit armed with this card is attacked', () =>
     on('attacked', false, 'VC', (e, c) => e.targets.includes(c.vg)),
   ),
+  say('at the end of the battle the unit armed with this card attacked', () =>
+    on('battleEnded', false, 'VC', (e, c) => e.uid === c.vg),
+  ),
 ]);
 define('step', [
   say('perform all of the following according to the arms on your (vc).{cases}', ({ cases }) =>
     whatFits(cases, () => 0),
   ),
-  say('arm it to <this unit|your vanguard|one of your vanguards>', () =>
-    done(spoken(), fate('gain', 'harm', 'Arm'), (c, uids) => void c.arm(uids)),
+  say(
+    'arm {them} to <this unit|your vanguard|one of your vanguards><| without paying its cost>',
+    ({ them }) => ({
+      ...done(them, fate('gain', 'harm', 'Arm'), (c, uids) => void c.arm(uids)),
+      possible: (c, s) => them.of(c, s).some((uid) => canArm(c.g, c.me, uid, c.cause)),
+    }),
   ),
   say('you may play an additional arms card this turn', () =>
     simply((c) => c.rule('me', { moreOrdersOf: [{ tag: 'arms' }] }, 'turn')),
@@ -98,14 +135,12 @@ define('test', [
         arms(c) >= n,
   ),
   say('<this unit|your vanguard> is armed', () => (c) => arms(c) > 0),
+  say('<this unit|your vanguard> is armed with <a|an> {card}', ({ card }) => holdsOne(card)),
+  say('<this unit|your vanguard> is armed with {name}', ({ name }) => holdsOne(() => ({ name }))),
+  say('<your |>(vc) does not have an item', () => (c, s) => !holdsOne(() => ({ tag: 'item' }))(c, s)),
+  say('this card is armed to a vanguard', () => (c) => c.card(c.self).beside === 'arms'),
   say(
     'you have {n} or more arms on your (vc)',
-    ({ n }) =>
-      (c) =>
-        arms(c) >= n,
-  ),
-  say(
-    '(vc) has {n} or more arms',
     ({ n }) =>
       (c) =>
         arms(c) >= n,
@@ -216,12 +251,13 @@ define('test', [
 const vanguards: Group = { whose: 'me', of: (c) => c.vanguards };
 const isLegion = (c: Query): boolean => c.beside('mate').length > 0;
 define('entry', [
-  say('[act](vc):[d-legion]< |>{name}', ({ name }) => [
+  say('[act](vc):[d-legion]< |>{names}', ({ names }) => [
     act(
       'VC',
-      { if: (c) => c.oppVgGrade >= 3 && !isLegion(c) && !c.fight('legion'), cost: [legionPrice] },
+      // "This ability cannot be used for the rest of that game", but by the next unit it can (14.11.2).
+      { if: (c) => c.oppVgGrade >= 3 && !isLegion(c), cost: [legionPrice], limit: 'unit' },
       function* (c) {
-        const [mate] = yield* c.choose(c.deck({ name }), {
+        const [mate] = yield* c.choose(c.deck({ name: names }), {
           upTo: true,
           intent: 'gain',
           verb: 'Choose',

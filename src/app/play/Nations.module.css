@@ -3,19 +3,22 @@
   flex-direction: column;
   min-height: var(--page-height);
 }
+/* Six above and seven below. */
 .nations {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template: 1fr clamp(190px, 26vh, 320px) / repeat(42, 1fr);
   list-style: none;
 }
 /* They light up one after the other: the name comes down, the circle kindles, and the covers fan out in front of it. */
 .nation {
   --wait: calc(var(--nth) * 24ms);
+  grid-column: span 7;
   display: grid;
+  box-shadow: -1px -1px 0 rgb(255 255 255 / 0.08);
 }
-.nation + .nation {
-  box-shadow: -1px 0 0 rgb(255 255 255 / 0.08);
+.crossover {
+  grid-column: span 6;
 }
 .enter {
   position: relative;
@@ -91,6 +94,18 @@
 }
 .cover + .cover + .cover {
   z-index: 1;
+}
+.crossover .enter {
+  padding-block: var(--s-3) var(--s-2);
+}
+.crossover .bar {
+  font-size: clamp(0.75rem, 1.08vw, 1.5rem);
+}
+.crossover .ring {
+  width: 124%;
+}
+.crossover .cover {
+  width: min(56%, 12.5vh);
 }
 /* In a column they stand in the circle, and spread out (`--spread`) for whoever is about to enter. */
 .enter:focus-visible {
@@ -188,22 +203,25 @@
   width: 60%;
 }
 /*
- * Upright screens stack the nations instead, all six in reach at once, and a phone held sideways has them three by
- * three.
+ * Upright screens stack the nations instead, those of Cray all in reach at once, and a phone held sideways has them three
+ * by three.
  */
 @media (max-aspect-ratio: 1 / 1), (max-width: 720px), (max-height: 560px) {
   .nations {
-    grid-template: repeat(6, minmax(72px, 1fr)) / 1fr;
+    grid-template: none / 1fr;
+    grid-auto-rows: minmax(72px, 1fr);
     padding-top: var(--bar-height);
   }
-  .nation + .nation {
-    box-shadow: 0 -1px 0 rgb(255 255 255 / 0.08);
+  .nation,
+  .crossover {
+    grid-column: auto;
   }
   .advised .nations {
     padding-top: 0;
   }
   .enter,
-  .advised .enter {
+  .advised .enter,
+  .crossover .enter {
     flex-direction: row;
     padding: 0 var(--gutter);
   }
@@ -212,7 +230,8 @@
     justify-items: start;
   }
   /* Small enough for the longest name beside the covers. */
-  .bar {
+  .bar,
+  .crossover .bar {
     font-size: clamp(0.8125rem, 4vw, 1.125rem);
   }
   /* Cut off by the edge of the row, so that they never make it taller. */
@@ -230,7 +249,8 @@
     animation-delay: var(--wait);
   }
   .cover,
-  .advised .cover {
+  .advised .cover,
+  .crossover .cover {
     width: 68px;
   }
   .cover + .cover {
@@ -239,27 +259,42 @@
 }
 @media (min-width: 721px) and (max-aspect-ratio: 1 / 1) {
   .nations {
-    grid-template-rows: repeat(6, minmax(112px, 1fr));
+    grid-auto-rows: minmax(112px, 1fr);
   }
-  .bar {
+  .bar,
+  .crossover .bar {
     font-size: var(--n-xxl);
   }
   .cover,
-  .advised .cover {
+  .advised .cover,
+  .crossover .cover {
     width: 124px;
   }
 }
 @media (min-aspect-ratio: 1 / 1) and (max-width: 720px), (min-aspect-ratio: 1 / 1) and (max-height: 560px) {
   .nations {
-    grid-template: repeat(2, minmax(100px, 1fr)) / repeat(3, 1fr);
+    grid-template-columns: repeat(12, 1fr);
+    grid-auto-rows: minmax(100px, 1fr);
+  }
+  .nation {
+    grid-column: span 4;
+  }
+  /* Four and three. */
+  .crossover {
+    grid-column: span 3;
+  }
+  .crossover:nth-last-child(-n + 3) {
+    grid-column: span 4;
   }
   /* The name stands above the covers here. */
   .enter,
-  .advised .enter {
+  .advised .enter,
+  .crossover .enter {
     align-items: start;
     padding: var(--s-2) var(--s-3);
   }
-  .bar {
+  .bar,
+  .crossover .bar {
     font-size: var(--t-xs);
   }
   .covers,

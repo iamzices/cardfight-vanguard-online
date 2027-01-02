@@ -24,7 +24,7 @@ import {
 } from '#engine';
 import type { CardScript } from '#engine/abilities.ts';
 import { seedRng } from '#engine/rng.ts';
-import { addCard, type CardState, emptyState, type Flag, type GameEvent } from '#engine/state.ts';
+import { addCard, BUDDY_SOUL, type CardState, emptyState, type Flag, type GameEvent } from '#engine/state.ts';
 
 type Cards = string[] | number;
 
@@ -34,6 +34,8 @@ export interface SideSetup extends Partial<Record<Circle, string>> {
   deck?: Cards;
   ride?: string[];
   soul?: Cards;
+  /** Cards in the soul that were in the ride deck. */
+  fromRide?: Cards;
   drop?: Cards;
   /** Face-up damage. */
   damage?: Cards;
@@ -46,6 +48,8 @@ export interface SideSetup extends Partial<Record<Circle, string>> {
   /** Cards bound face down, in addition to `bind`. */
   boundFaceDown?: Cards;
   order?: Cards;
+  /** Cards conducting Training, in addition to `order`. */
+  training?: Cards;
   /** Arms that the vanguard holds already. */
   arms?: string[];
   /** The other vanguard of a legion. */
@@ -62,6 +66,8 @@ export interface SideSetup extends Partial<Record<Circle, string>> {
   noCrest?: boolean;
   /** Cards beneath a unit, as its originalDress. */
   under?: Partial<Record<Circle, string[]>>;
+  /** The same as its Buddy Soul. */
+  buddySoul?: Partial<Record<Circle, string[]>>;
   /** Names of the markers on this side's circles. */
   markers?: Partial<Record<Circle, string[]>>;
 }
@@ -345,16 +351,17 @@ export class Scenario {
     if (this.asking.kind === 'main') this.answer({ kind: 'main', do: 'end' });
     return this;
   }
-  /** As if this many attacks more had already been made this turn. */
-  afterAttacks(n: number): this {
+  /** As if this many attacks more had already been made this turn, all of them on the same unit if one is named. */
+  afterAttacks(n: number, target?: Circle): this {
     const { active, history, phase } = this.match.game.s;
+    const targets = target ? [this.handle(active === 0 ? 1 : 0).uid(target)] : [];
     for (let i = 0; i < n; i++) {
       const event: GameEvent = {
         type: 'attacked',
         uid: 0,
         side: active,
         circle: 'V',
-        targets: [],
+        targets,
         boosters: [],
       };
       history.push({ event, phase, life: 0, def: '' });
@@ -386,7 +393,7 @@ export class Scenario {
     return this.answer({
       kind: 'guard',
       do: 'guard',
-      cards: this.findAll(what, [...d.hand, ...d.intercept]),
+      cards: this.findAll(what, [...d.hand, ...d.intercept, ...Object.values(d.company).flat()]),
     });
   }
   blitz(id: string): this {
@@ -473,20 +480,22 @@ export function scenario(setup: Setup = {}): Scenario {
       if (!def) continue;
       const uid = make(def, { zone: 'circle', circle, rest: s.rested?.includes(circle) ?? false });
       player.circles[circle] = uid;
-      for (const below of s.under?.[circle] ?? [])
-        state.cards[uid]!.under.push(make(below, { zone: 'under' }));
+      state.cards[uid]!.under = (s.under?.[circle] ?? []).map((below) => make(below, { zone: 'under' }));
+      fill('gauge', s.buddySoul?.[circle], { gauge: { name: BUDDY_SOUL, of: uid } });
     }
     fill('deck', s.deck);
     fill('deck', Math.max(0, 20 - player.deck.length));
     fill('hand', s.hand);
     fill('ride', s.ride, { up: false, home: 'ride' });
     fill('soul', s.soul);
+    fill('soul', s.fromRide, { home: 'ride' });
     fill('drop', s.drop);
     fill('damage', s.damage);
     fill('damage', s.spent ?? 0, { up: false });
     fill('bind', s.bind);
     fill('bind', s.boundFaceDown, { up: false });
     fill('order', s.order);
+    fill('order', s.training, { marks: { training: 1 } });
     fill('beside', s.arms, { beside: 'arms' });
     fill('beside', s.mate ? [s.mate] : [], { beside: 'mate' });
     fill('gzone', s.gzone, { up: false });

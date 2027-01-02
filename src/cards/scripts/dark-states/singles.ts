@@ -405,7 +405,7 @@ export default defineCards({
           ],
         },
         function* (c) {
-          c.rule('me', { noAct: [c.name(c.self)] }, 'turn');
+          c.rule('me', { noAct: [{ name: c.name(c.self) }] }, 'turn');
           const [unit] = yield* c.choose(c.oppRears({ token: false }), {
             intent: 'harm',
             prompt: 'Which rear-guard becomes the vanguard?',

@@ -4,12 +4,13 @@
  * everybody makes at first: overlooking an ability, attacking in an awkward order, forgetting a boost or
  * that a drive check may break the guard, and leaning on the vanguard.
  */
-import { type Answer, type Decision, type Match, other } from '#engine';
+import { type Answer, type Decision, type DecisionOf, type Match, other } from '#engine';
 import type { Game } from '#engine/game.ts';
 import { nextFloat, nextInt, type RngState, seedRng } from '#engine/rng.ts';
 import { rank } from './habits/choices.ts';
 import { type GuardOption, guardOptions } from './habits/guard.ts';
 import type { Mind } from './mind.ts';
+import { readingOf } from './reading.ts';
 import { simpleAnswer } from './simple.ts';
 import { isPersonaCopy } from './worth.ts';
 
@@ -35,6 +36,10 @@ function reaches(g: Game, answer: Answer): boolean {
   return power >= g.power(answer.target!) || g.drive(answer.attacker) > 0;
 }
 
+/** Whether an ability of the main phase brings a new vanguard. */
+const rides = (g: Game, { def, text }: DecisionOf<'main'>['act'][number]): boolean =>
+  text !== null && !!readingOf(g.db.def(def)).abilities[text - 1]?.effects.ride;
+
 export function beginnerAnswer(
   world: Match,
   d: Decision,
@@ -46,9 +51,15 @@ export function beginnerAnswer(
   /** The same all turn long, for whatever `what` names. */
   const always = (what: string, chance: number): boolean => nextFloat(seedRng(`${mood}/${what}`)) < chance;
   const obvious = always('obvious', SLIPS.obviousTurn);
+  // What a starting vanguard does when the match begins makes its deck work, and its player knows that much.
+  if (game.s.turn === 1 && game.s.phase === 'stand') return habits.answer(world, d);
 
   switch (d.kind) {
     case 'main': {
+      // Nobody overlooks the ability that has to go on where the ride deck ends below grade 3.
+      const isStuck = !game.s.players[d.side].ride.length && game.grade(game.vanguard(d.side)) < 3;
+      const climb = isStuck && d.act.find((act) => !act.idle && rides(game, act));
+      if (climb) return { kind: 'main', do: 'act', uid: climb.uid, key: climb.key };
       if (obvious) return simpleAnswer(world, d.side);
       return habits.answer(world, {
         ...d,
@@ -112,8 +123,8 @@ export function beginnerAnswer(
     case 'option': {
       // What a guardian does for a cost is why it was called.
       const guards = game.card(d.source?.uid ?? 0).zone === 'gc';
-      return d.confirm && !guards && slips(SLIPS.careless / 2)
-        ? { kind: 'option', picks: [1] }
+      return (d.confirm || !d.min) && !guards && slips(SLIPS.careless / 2)
+        ? { kind: 'option', picks: d.confirm ? [1] : [] }
         : habits.answer(world, d);
     }
 

@@ -23,6 +23,7 @@ function begin(nation: Nation, line?: Line): void {
     nation,
     name: freshName(line?.title ?? NATION_INFO[nation].title),
     ride: line?.ride ?? [],
+    partner: line?.partner,
     main: {},
   });
   go({ screen: 'build', id }, { replace: true });

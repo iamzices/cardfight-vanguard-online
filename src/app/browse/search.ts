@@ -46,6 +46,7 @@ const facts = (card: CardDef): string =>
     card.kind === 'unit' && !card.trigger && 'normal unit',
     card.power > 0 && String(card.power),
     card.race,
+    card.world,
     card.clan,
     card.nation ? NATION_INFO[card.nation].title : 'any nation',
     card.secondNation && NATION_INFO[card.secondNation].title,
@@ -77,7 +78,7 @@ const INDEX: Entry[] = POOL.map((card) => ({
 const shelfOrder = (a: CardDef, b: CardDef): number =>
   place(a) - place(b) || b.grade - a.grade || a.name.localeCompare(b.name);
 const place = (card: CardDef): number =>
-  shelfOf(card.nation) * 3 + (card.kind !== 'unit' ? 2 : card.trigger ? 1 : 0);
+  shelfOf(card.nation) * 3 + (card.trigger ? 1 : card.kind !== 'unit' ? 2 : 0);
 
 /** How well one typed word fits a card. 0 means not at all, below 20 means only in the card's text. */
 function scoreOf(entry: Entry, word: string): number {
@@ -102,8 +103,10 @@ const passes = (card: CardDef, f: CardFilters, ride: readonly CardDef[]): boolea
   (!f.nation || belongsTo(card, f.nation, ride)) &&
   (!f.line || card.lines.includes(f.line)) &&
   ofGrade(card, f.grades) &&
-  // An order may also be a sentinel.
-  (!f.type || cardType(card) === f.type || (f.type === 'sentinel' && !!card.sentinel)) &&
+  // An order may also be a trigger or a sentinel.
+  (!f.type ||
+    cardType(card) === f.type ||
+    ((f.type === 'trigger' || f.type === 'sentinel') && !!card[f.type])) &&
   (!f.trigger || card.trigger === f.trigger);
 
 /** "grade 2" and "g2" work like the filter of that name. */

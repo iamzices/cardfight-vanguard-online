@@ -204,7 +204,7 @@ test('a deck with a banned card can be played, and is made tournament legal', as
 test('filling a place of the ride deck leaves the filters as they were', async ({ page }) => {
   await page.goto('/build/overlord');
   const search = page.getByRole('searchbox', { name: 'Search cards' });
-  const count = page.getByText(/^\d+ cards$/);
+  const count = page.getByText(/^[\d,]+ cards$/);
   const all = await count.innerText();
   await page.getByRole('button', { name: /^Dragon Knight, Nehalem, grade 2/ }).click();
   await expect(page.getByRole('button', { name: /Ride deck · Grade 2/ })).toBeVisible();

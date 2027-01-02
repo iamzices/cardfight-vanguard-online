@@ -4,6 +4,7 @@ import { CARDS, findCard } from '#cards';
 import { STARTER_DECKS, type StarterDeck } from '#cards/decks/index.ts';
 import { TOKENS } from '#cards/tokens.ts';
 import type { CardDef } from '#engine';
+import { inRideDeck } from '#engine/deck.ts';
 
 describe('the sentences of ready-made decks', () => {
   const VERBS = new Set(
@@ -59,8 +60,9 @@ describe('the cards of ready-made decks', () => {
   const names = ({ name, text }: CardDef): string =>
     [name, ...text.filter((paragraph) => paragraph.includes('regarded as'))].join().toLowerCase();
   /** Whether everything that an ability names is in the deck, or a token. */
-  const isComplete = (text: string, { ride, main, stride = {} }: StarterDeck): boolean => {
-    const all = [...[...ride, ...Object.keys(main), ...Object.keys(stride)].map(card), ...TOKENS].map(names);
+  const isComplete = (text: string, deck: StarterDeck): boolean => {
+    const ids = [...inRideDeck(deck), ...Object.keys({ ...deck.main, ...deck.stride })];
+    const all = [...ids.map(card), ...TOKENS].map(names);
     return partners(text).every((group) => group.some((name) => all.some((each) => each.includes(name))));
   };
   /** "deck: card" for every card in the main decks, but sentinels and triggers, of which this is true. */

@@ -2,7 +2,7 @@
 import type { Cost } from './abilities.ts';
 import type { Ctx } from './ctx.ts';
 import type { Filter } from './filter.ts';
-import { costLabel, payAll, payable, pricesOf } from './paying.ts';
+import { costLabel, discardsFor, payAll, payable, pricesOf } from './paying.ts';
 import { ask, type Flow, type Price, type Verb } from './questions.ts';
 import type { Discount, EventOf, Flag, Modifier, Resource, Saving } from './state.ts';
 import type { Zone } from './types.ts';
@@ -29,10 +29,11 @@ function discounts(c: Ctx, resource: Saving): { amount: number; mods: Modifier[]
   // Only the abilities printed on a card get cheaper, not ones it has been given.
   if (ref.def !== g.card(self).def) return { amount: 0, mods: [] };
   const ability = g.ability(ref);
-  const kind = ability?.kind === 'act' ? 'act' : 'auto';
+  const kind = ability?.kind === 'act' || ability?.kind === 'play' ? ability.kind : 'auto';
   const fused = c.turn('fusing') > 0;
   const fits = (d: Discount): boolean => (!d.kind || d.kind === kind) && (!d.fused || fused);
-  const own = [...g.values(self).discounts.filter(fits), ability?.options.less?.(c) ?? {}];
+  const kin = g.rules(me).discounts.filter(({ of }) => c.is(self, of));
+  const own = [...[...g.values(self).discounts, ...kin].filter(fits), ability?.options.less?.(c) ?? {}];
   const isHere = (m: Modifier): boolean =>
     m.on.includes(self) || (!!m.kin && m.side === me && c.is(self, m.kin));
   return {
@@ -50,11 +51,14 @@ function saving(c: Ctx, resource: Saving): number {
 }
 const left = (c: Ctx, n: number, resource: Saving): number => Math.max(0, n - saving(c, resource));
 
-const PRICE: Record<Saving, keyof Price> = {
+/** What a price calls them. */
+export const PRICE: Record<Saving, keyof Price> = {
   counter: 'counter',
   soul: 'fromSoul',
   energy: 'energy',
+  gauge: 'gauge',
   discard: 'fromHand',
+  damage: 'damage',
 };
 /**
  * Two orders that are played together have one cost, so whatever reduces one of them reduces the total: what the first
@@ -119,7 +123,7 @@ export const soulBlast = (
   label: `Soul-Blast ${n}`,
   describe: describe('Soul-Blast', n, 'soul'),
   needs: (c) => ({ fromSoul: left(c, n, 'soul') }),
-  can: (c) => c.choosable(c.soul(filter), options.distinct) >= left(c, n, 'soul'),
+  can: (c) => c.choosable(c.movable(c.soul(filter)), options.distinct) >= left(c, n, 'soul'),
   *pay(c): Flow {
     const amount = left(c, n, 'soul');
     if (amount) {
@@ -140,10 +144,11 @@ export const soulBlast = (
 /** "[Soul-Blast one or more cards]", as many as the player likes. */
 export const soulBlastSome = (min: number, max = 99): Cost => ({
   label: min ? 'Soul-Blast one or more cards' : `Soul-Blast up to ${max}`,
-  can: (c) => c.soul().length >= min,
+  can: (c) => c.movable(c.soul()).length >= min,
   *pay(c): Flow {
-    const picked = yield* c.choose(c.soul(), {
-      n: Math.min(max, c.soul().length),
+    const fuel = c.movable(c.soul());
+    const picked = yield* c.choose(fuel, {
+      n: Math.min(max, fuel.length),
       min,
       intent: 'lose',
       verb: 'Soul-Blast',
@@ -170,12 +175,49 @@ export const energyBlast = (n: number): Cost => ({
   },
 });
 
+/** "Pay two gauges" (17.16.5.4). Their player knows these cards, and where they go they can be of use. */
+export const payGauge = (n: number): Cost => {
+  const due = (c: Ctx): number => left(c, n, 'gauge');
+  const words = (amount: number): string => `Pay ${amount === 1 ? 'a gauge' : `${amount} gauges`}`;
+  return {
+    label: words(n),
+    describe: (c) => (due(c) ? words(due(c)) : ''),
+    needs: (c) => ({ gauge: due(c) }),
+    can: (c) => c.gauge().length >= due(c),
+    *pay(c): Flow {
+      const amount = due(c);
+      if (amount) {
+        const prompt = words(amount);
+        const picked = yield* c.choose(c.gauge(), { n: amount, intent: 'lose', verb: 'Pay', prompt });
+        c.paid.other.push(...picked);
+        c.g.move(picked, 'drop', { by: c.cause });
+        settle(c, 'gauge', amount, picked);
+      } else settle(c, 'gauge', 0);
+    },
+  };
+};
+
+/** "Put the top card of the deck in the damage zone". */
+export const selfDamage = (): Cost => {
+  const due = (c: Ctx): number => left(c, 1, 'damage');
+  const label = "Put the deck's top card into the damage zone";
+  return {
+    label,
+    describe: (c) => (due(c) ? label : ''),
+    needs: (c) => ({ damage: due(c) }),
+    can: (c) => c.deck().length >= due(c),
+    pay(c) {
+      c.g.move(c.top(due(c)), 'damage', { by: c.cause });
+      spend(c, 'damage');
+    },
+  };
+};
+
 export const discard = (n: number, filter?: Filter): Cost => {
-  /** A few cards may stand for two when they pay a cost. */
   const countsFor =
     (c: Ctx) =>
     (uid: number): number =>
-      c.g.has(uid, 'doubleDiscard') ? 2 : 1;
+      discardsFor(c, uid);
   const payers = (c: Ctx): number[] =>
     filter?.order
       ? c.hand({ where: (uid) => c.is(uid, filter) || c.g.has(uid, 'discardedAsOrder') })
@@ -282,12 +324,15 @@ export const restSelf = (): Cost => ({
   label: 'Rest this card',
   needs: () => ({ rested: 1 }),
   can: (c) => c.unmoved && ['circle', 'order'].includes(c.card(c.self).zone) && !c.card(c.self).rest,
-  pay: (c) => {
-    c.g.setRest([c.self], true);
-    c.paid.rest.push(c.self);
-  },
+  pay: (c) => rest(c, [c.self]),
 });
 
+/** Pays with units that are turned sideways. */
+export function rest(c: Ctx, uids: number[]): void {
+  c.g.setRest(uids, true);
+  for (const uid of uids) c.raise('restedFor', uid, { by: c.self });
+  c.paid.rest.push(...uids);
+}
 /** "[Rest] two rear-guards", perhaps "with different card names". */
 export const restUnits = (n: number, filter: Filter = {}, options: { distinct?: 'name' } = {}): Cost => ({
   label: `Rest ${units(n)}`,
@@ -300,9 +345,7 @@ export const restUnits = (n: number, filter: Filter = {}, options: { distinct?: 
       prompt: `Rest ${units(n)}`,
       ...options,
     });
-    c.g.setRest(picked, true);
-    for (const uid of picked) c.raise('restedFor', uid, { by: c.self });
-    c.paid.rest.push(...picked);
+    rest(c, picked);
   },
 });
 
@@ -428,7 +471,7 @@ type Pile = 'hand' | 'soul' | 'drop' | 'bind' | 'rears' | 'order';
 const SUPPLY: Partial<Record<Pile, keyof Price>> = { hand: 'fromHand', soul: 'fromSoul', rears: 'rears' };
 const taken = (from: Pile, n: number): Price => ({ [SUPPLY[from] ?? 'others']: n });
 const pile = (c: Ctx, from: Pile, to: Home, filter?: Filter): number[] => {
-  const all = from === 'order' ? c.orderZone(filter) : c[from](filter);
+  const all = c.movable(from === 'order' ? c.orderZone(filter) : c[from](filter));
   return to === 'soul' && c.self === c.vg ? all.filter((uid) => !c.g.has(uid, 'refusesSoul')) : all;
 };
 /** A few units may stand for two that a vanguard's ability puts into soul. */
@@ -494,25 +537,41 @@ export const reveal = (n: number, from: 'hand' | 'rideDeck', filter: Filter = {}
   };
 };
 
-/** Asks which of several costs to pay. */
-function* choice(c: Ctx, costs: Cost[][]): Flow<number> {
+/** Asks which of several costs to pay. With `each`, the effect grows from one to the next. */
+function* choice(c: Ctx, costs: Cost[][], each = false): Flow<number> {
   const options = costs.map((cost) => costLabel(c, cost) || 'Nothing');
   const prices = costs.map((cost) => pricesOf(c, cost)[0]!);
   const { picks } = yield* ask<'option'>({
     side: c.me,
     source: c.source,
-    body: { kind: 'option', prompt: 'Pay with', options, min: 1, max: 1, prices },
+    body: {
+      kind: 'option',
+      prompt: 'Pay with',
+      options,
+      min: 1,
+      max: 1,
+      prices,
+      ...(each && { each }),
+    },
     check: ({ picks: p }) => (p.length === 1 && p[0]! in costs ? null : 'Choose one of them.'),
   });
   return picks[0]!;
 }
 
-/** One line for several costs. In the middle of it a verb is small, but not the name of a cost: "Energy-Blast 3". */
-const inOneLine = (ways: string[]): string =>
-  ways
+/**
+ * One line for several costs. In the middle of it a verb is small, but not the name of a cost: "Energy-Blast 3". What
+ * goes to the same place is named together: "Put a card from hand or the top card into soul".
+ */
+function inOneLine(ways: string[]): string {
+  const sent = ways.map((way) => way.match(/^Put ([^,]+) (into [^,]+)$/));
+  const home = sent[0]?.[2];
+  if (home && sent.every((way) => way?.[2] === home))
+    return `Put ${sent.map((way) => way![1]).join(' or ')} ${home}`;
+  return ways
     .map((way) => way.replaceAll(', ', ' + '))
     .join(' or ')
     .replace(/(?<= (?:or|\+) )[A-Z](?![a-z]+-)/g, (first) => first.toLowerCase());
+}
 /** "[Counter-Blast 1] or [Energy-Blast 3]". Which of them can be paid right now is what the button offers. */
 export const either = (...choices: Cost[][]): Cost => {
   const affordable = (c: Ctx): Cost[][] => choices.filter((cost) => payable(c, cost));
@@ -528,6 +587,24 @@ export const either = (...choices: Cost[][]): Cost => {
         const flow = x.pay(c);
         if (flow) yield* flow;
       }
+    },
+  };
+};
+
+/** "[Energy-Blast any number]", from 1 up to what the player has, for an effect that counts what was paid. */
+export const anyNumber = (label: string, cost: (n: number) => Cost): Cost => {
+  const affordable = (c: Ctx): Cost[][] => {
+    const ways: Cost[][] = [];
+    for (let n = 1; payable(c, [cost(n)]); n++) ways.push([cost(n)]);
+    return ways;
+  };
+  return {
+    label,
+    prices: (c) => affordable(c).flatMap((way) => pricesOf(c, way)),
+    can: (c) => affordable(c).length > 0,
+    *pay(c): Flow {
+      const open = affordable(c);
+      yield* payAll(c, open[open.length > 1 ? yield* choice(c, open, true) : 0]);
     },
   };
 };
@@ -560,6 +637,14 @@ export const onlyIf = (open: (c: Ctx) => boolean, cost: Cost): Cost => ({
   can: (c) => open(c) && cost.can(c),
 });
 
+/** What a player only says aloud. */
+export const saying = (label: string): Cost =>
+  custom(
+    label,
+    () => true,
+    () => {},
+    () => ({}),
+  );
 /** Any cost not covered above. `price` says what it takes, if that is one of the usual things. */
 export const custom = (
   label: string,

@@ -1,12 +1,24 @@
 /** Timings that only a few cards have. */
 import type { Query } from '#engine/query.ts';
-import type { Cause, GameEvent } from '#engine/state.ts';
+import type { Cause, EventOf, GameEvent } from '#engine/state.ts';
 import { hasAbility } from '#engine/text.ts';
 import { columnOf, isFront } from '#engine/types.ts';
 import { byRevolDress, byVanguard, fromRear, sameName } from '../scripts/phrases.ts';
+import { isAct } from './cards.ts';
+import { PEEKED } from './effects.ts';
 import { define, say } from './phrases.ts';
-import { Scene, type Units } from './slots.ts';
-import { isOne, more, on, playedFromHand, wasOne, wasRidden, wasTarget } from './timings.ts';
+import { type EventTest, Scene, type Slots, type Time, type Units } from './slots.ts';
+import {
+  eitherOf,
+  isOne,
+  more,
+  on,
+  playedFromHand,
+  printedOn,
+  wasOne,
+  wasRidden,
+  wasTarget,
+} from './timings.ts';
 
 const none = new Scene();
 
@@ -15,6 +27,21 @@ export const isBy = (c: Query, by: Cause | null, { rank, which }: Units): boolea
   rank === 'vanguard'
     ? byVanguard({ by }, c, which(c, none))
     : by !== null && by.side === c.me && c.is(by.uid, which(c, none));
+
+const CHARGED = { soul: 'soulCharged', energy: 'energyCharged', counter: 'counterCharged' } as const;
+/** When a player charges something, or exactly so much of it. */
+const charging = (resource: Slots['resource'], hows: EventTest[], digits?: number): Time =>
+  more(
+    on(
+      CHARGED[resource],
+      false,
+      null,
+      (e, c) =>
+        e.side === c.me &&
+        (digits === undefined || digits === (e.type === 'soulCharged' ? e.cards.length : e.amount)),
+    ),
+    hows,
+  );
 
 /** The unit that is now on the circle where something happened. */
 const nowThere = (e: GameEvent, c: Query): number[] => {
@@ -30,6 +57,14 @@ const byAbility = (c: Query, e: GameEvent, name: string): boolean => {
   return by !== null && hasAbility(c.g.db.def(by.def), name);
 };
 
+/** Whether another unit of yours went to (GC) from the column of this one. */
+const leftColumn = (e: EventOf<'guarded'>, c: Query): boolean => {
+  const { circle } = c.card(c.self);
+  return (
+    e.side === c.me && e.uid !== c.self && !!circle && !!e.circle && columnOf(e.circle) === columnOf(circle)
+  );
+};
+
 define('event', [
   say('when this unit is placed by riding', () => on('placed', true, 'VC', wasRidden)),
   say('when this <card|unit> is alchemix', () =>
@@ -37,6 +72,9 @@ define('event', [
   ),
   say('when you alchemix', () =>
     on('custom', false, null, (e, c) => e.name === 'alchemixed' && e.side === c.me),
+  ),
+  say('when this unit is moved <from (rc) to (gc)|to (gc) from (rc)>', () =>
+    on('guarded', true, 'GC', (e) => e.circle !== null),
   ),
   say('when this unit is moved to another (rc){hows}', ({ hows }) =>
     more(
@@ -51,26 +89,6 @@ define('event', [
         return e.side === c.opp && said.toLowerCase().includes(at) && wasOne(c, e.uid, one);
       }),
       hows,
-    ),
-  ),
-  // Whatever else was said about retired units is about some of them.
-  ...(['me', 'opp'] as const).map((whose) =>
-    say(
-      `when your ${whose === 'opp' ? "opponent's " : ''}{unit} is retired{hows}` as '{unit}{hows}',
-      ({ unit, hows }) =>
-        more(
-          on(
-            'retired',
-            false,
-            null,
-            (e, c) =>
-              e.side === c[whose] &&
-              e.circle !== null &&
-              (unit.rank === 'units' || (unit.rank === 'rears' && e.circle !== 'V')) &&
-              wasOne(c, e.uid, unit.which),
-          ),
-          hows,
-        ),
     ),
   ),
   say("when your opponent's unit is retired from (rc) or (gc)", () =>
@@ -95,6 +113,9 @@ define('event', [
         wasOne(c, e.previous, one),
     ),
   ),
+  say("at the end of the battle this unit's attack hit", () =>
+    on('battleEnded', true, null, (e) => e.hits.length > 0),
+  ),
   say("at the end of the battle this unit's attack hit a {unit}", ({ unit }) =>
     on('battleEnded', true, null, (e, c) => e.hits.some((uid) => wasTarget(c, uid, unit))),
   ),
@@ -107,20 +128,26 @@ define('event', [
     ),
   ),
   say('when your unit intercepts from another (rc) in the same column as this unit', () =>
-    on('guarded', false, 'RC', (e, c) => {
-      const { circle } = c.card(c.self);
-      return (
-        e.side === c.me &&
-        e.uid !== c.self &&
-        e.how === 'intercept' &&
-        !!circle &&
-        !!e.circle &&
-        columnOf(e.circle) === columnOf(circle)
-      );
-    }),
+    on('guarded', false, 'RC', (e, c) => e.how === 'intercept' && leftColumn(e, c)),
+  ),
+  say('when your {unit} is moved from a (rc) in the same column as this unit to (gc)', ({ unit }) =>
+    on('guarded', false, 'RC', (e, c) => leftColumn(e, c) && wasOne(c, e.uid, unit.which)),
   ),
   say('when this unit intercepts from the back row', () =>
     on('guarded', true, 'GC', (e) => e.how === 'intercept' && !!e.circle && !isFront(e.circle)),
+  ),
+  say('when your {unit} intercepts from the back row', ({ unit }) =>
+    on(
+      'guarded',
+      false,
+      null,
+      (e, c) =>
+        e.side === c.me &&
+        e.how === 'intercept' &&
+        !!e.circle &&
+        !isFront(e.circle) &&
+        wasOne(c, e.uid, unit.which),
+    ),
   ),
   say('when an attack by your {unit} hits', ({ unit }) =>
     on('hit', false, null, (e, c) => isOne(c, e.uid, unit, 'me')),
@@ -132,25 +159,20 @@ define('event', [
   say('when this unit is placed by riding on {one}', ({ one }) =>
     on('placed', true, 'VC', (e, c) => e.previous !== undefined && wasOne(c, e.previous, one)),
   ),
-  say('when your {unit} is put on (gc){hows}', ({ unit, hows }) =>
-    more(
-      on('guarded', false, null, (e, c) => e.side === c.me && wasOne(c, e.uid, unit.which)),
-      hows,
-    ),
-  ),
   say('when your rear-guard is put on the bottom of the deck{hows}', ({ hows }) =>
     more(
       on('moved', false, null, (e, c) => e.side === c.me && fromRear(e) && !!e.bottom),
       hows,
     ),
   ),
+  say('when you get this crest', () => on('moved', true, 'crest', (e) => e.to === 'crest')),
   say("when any player's card is put into {place}{hows}", ({ place, hows }) =>
     more(
       on('moved', false, null, (e) => place.zones.includes(e.to)),
       hows,
     ),
   ),
-  say('when your opponent plays an order', () => on('orderPlayed', false, null, (e, c) => e.side === c.opp)),
+
   say('when your {unit} attacks or is attacked', ({ unit }) => ({
     on: ['attacked'],
     self: false,
@@ -191,21 +213,43 @@ define('event', [
   say('at the end of the battle this unit was boosted by {one}', ({ one }) =>
     on('battleEnded', true, null, (e, c) => e.boosters.some((uid) => wasOne(c, uid, one))),
   ),
-  say("when this unit's attack boosted by {one} hits", ({ one }) =>
-    on('hit', true, null, (e, c) => e.boosters.some((uid) => wasOne(c, uid, one))),
+  say("when this unit's attack boosted by <a |>{unit} hits", ({ unit }) =>
+    on('hit', true, null, (e, c) => e.boosters.some((uid) => wasOne(c, uid, unit.which))),
   ),
-  say('when you [soul-charge]{hows}', ({ hows }) =>
-    more(
-      on('soulCharged', false, null, (e, c) => e.side === c.me),
-      hows,
-    ),
+  say("when this unit's attack boosted by <a |>{unit} hits a vanguard", ({ unit }) =>
+    on('hit', true, null, (e, c) => e.vanguard && e.boosters.some((uid) => wasOne(c, uid, unit.which))),
+  ),
+  say('when you [{resource}-charge]{hows}', ({ resource, hows }) => charging(resource, hows)),
+  say('when you [{resource}-charge {digits}]{hows}', ({ resource, digits, hows }) =>
+    charging(resource, hows, digits),
   ),
   say('when you [{resource}-blast]', ({ resource }) =>
     on('paid', false, null, (e, c) => e.side === c.me && e.what === resource),
   ),
+  say('when you [{resource}-blast {digits}]{hows}', ({ resource, digits, hows }) =>
+    more(
+      on('paid', false, null, (e, c) => e.side === c.me && e.what === resource && e.amount === digits),
+      hows,
+    ),
+  ),
+  say('when you put a card into {place}{hows}', ({ place, hows }) =>
+    more(
+      on('moved', false, null, (e, c) => e.side === c.me && place.zones.includes(e.to)),
+      hows,
+    ),
+  ),
+  say("when you look at your opponent's deck by this unit's [auto] ability", () =>
+    on('custom', true, null, (e) => e.name === PEEKED),
+  ),
   say('when <any|your> card is bound{hows}', ({ hows }, _, said) =>
     more(
       on('moved', false, null, (e, c) => e.to === 'bind' && (/any card/i.test(said) || e.side === c.me)),
+      hows,
+    ),
+  ),
+  say('when <a|an> {card} is bound{hows}', ({ card, hows }) =>
+    more(
+      on('moved', false, null, (e, c) => e.side === c.me && e.to === 'bind' && wasOne(c, e.uid, card)),
       hows,
     ),
   ),
@@ -235,11 +279,17 @@ define('event', [
   say('when the attack this unit boosted hits <a |>{unit}', ({ unit }) =>
     on('hit', false, 'RC', (e, c) => e.boosters.includes(c.self) && wasTarget(c, e.target, unit)),
   ),
+  say('when the attack this unit boosted <a |>{unit} hits', ({ unit }) =>
+    on('hit', false, 'RC', (e, c) => e.boosters.includes(c.self) && isOne(c, e.uid, unit, 'me')),
+  ),
   say('when you play <a|an> {card}{hows}', ({ card, hows }) =>
     more(
       on('orderPlayed', false, null, (e, c) => e.side === c.me && wasOne(c, e.uid, card)),
       hows,
     ),
+  ),
+  say('when your other {card} is played', ({ card }) =>
+    on('orderPlayed', false, null, (e, c) => e.side === c.me && e.uid !== c.self && wasOne(c, e.uid, card)),
   ),
   say(
     'when your {unit} is chosen by the ability of <the |a |an |>{card} <in|into> order zone{hows}',
@@ -253,6 +303,12 @@ define('event', [
         ),
         hows,
       ),
+  ),
+  say('when your {unit} is chosen{hows}', ({ unit, hows }) =>
+    more(
+      on('chosen', false, null, (e, c) => isOne(c, e.uid, unit, 'me')),
+      hows,
+    ),
   ),
   say(
     'when this unit is chosen by the ability of <the |a |an |your |>{card} <in|into> order zone{hows}',
@@ -357,6 +413,13 @@ define('event', [
       (e, c) => e.side === c.me && e.to === 'soul' && fromRear(e) && !!e.by?.cost && byVanguard(e, c),
     ),
   ),
+  // What is not called a unit can come from any zone (2.9.3.1.1).
+  say('when your {race} is put into soul{hows}', ({ race, hows }) =>
+    more(
+      on('moved', false, null, (e, c) => e.side === c.me && e.to === 'soul' && c.is(e.uid, { race })),
+      hows,
+    ),
+  ),
   say('when your {unit} is put into soul{hows}', ({ unit, hows }) =>
     more(
       on(
@@ -384,8 +447,14 @@ define('event', [
       hows,
     ),
   ),
-  say("when your vanguard is attacked by your opponent's {unit}", ({ unit }) =>
-    on('attacked', false, null, (e, c) => e.targets.includes(c.vg) && isOne(c, e.uid, unit, 'opp')),
+  say("when <your vanguard|this unit> is attacked by your opponent's {unit}", ({ unit }, _, said) =>
+    on(
+      'attacked',
+      false,
+      null,
+      (e, c) =>
+        e.targets.includes(/^when this unit/i.test(said) ? c.self : c.vg) && isOne(c, e.uid, unit, 'opp'),
+    ),
   ),
   say("when your opponent's unit is retired from (rc) or (gc) during the battle this unit attacked", () =>
     on('retired', false, null, (e, c) => e.side === c.opp && c.battle?.attacker === c.self),
@@ -407,8 +476,8 @@ define('event', [
     ),
   ),
   say('when your {card} is played from hand and put into order zone', ({ card }) => playedFromHand(card)),
-  say('when {name} is placed on your (rc)', ({ name }) =>
-    on('placed', false, null, (e, c) => e.side === c.me && e.circle !== 'V' && c.is(e.uid, { name })),
+  say('when {one} is placed on your (rc)', ({ one }) =>
+    on('placed', false, null, (e, c) => e.side === c.me && e.circle !== 'V' && wasOne(c, e.uid, one)),
   ),
   say('when your {unit} is placed on the (rc) this unit is on{hows}', ({ unit, hows }) =>
     more(
@@ -418,6 +487,9 @@ define('event', [
   ),
   say('when this unit is [rest] for the cost of the ability of {name}', ({ name }) =>
     on('custom', true, 'RC', (e, c) => e.name === 'restedFor' && c.is(e.data?.by ?? -1, { name })),
+  ),
+  say("when this unit is [rest] by a card's cost", () =>
+    on('custom', true, 'RC', (e) => e.name === 'restedFor'),
   ),
   say("when any player's unit is retired{hows} or [stand]{hows2}", ({ hows, hows2 }) => ({
     on: ['retired', 'stood'],
@@ -443,7 +515,7 @@ define('event', [
       ],
     }),
   ),
-  say('when {one} [stand]{hows}', ({ one, hows }) =>
+  say('when <the |>{one} [stand]{hows}', ({ one, hows }) =>
     more(
       on('stood', false, null, (e, c) => c.card(e.uid).side === c.me && wasOne(c, e.uid, one)),
       hows,
@@ -492,6 +564,9 @@ define('event', [
         e.previous !== undefined &&
         c.sharesColumn(e.uid, c.self),
     ),
+  ),
+  say('when the {name} on your (vc) attacks', ({ name }) =>
+    on('attacked', false, null, (e, c) => c.vanguards.includes(e.uid) && c.is(e.uid, { name })),
   ),
   say("when a unit placed by this unit's ability this turn attacks", () =>
     on('attacked', false, null, (e, c) => c.arrival(e.uid)?.by?.uid === c.self),
@@ -587,6 +662,17 @@ define('event', [
   say('when this <card|unit> is placed on a (rc) with your {unit}', ({ unit }) =>
     on('placed', true, 'RC', (e, c) => e.previous !== undefined && wasOne(c, e.previous, unit.which)),
   ),
+  say('when this card is put into {place}, or your {unit} is placed{hows}', ({ place, unit, hows }) => ({
+    on: ['moved', 'placed'],
+    self: false,
+    where: null,
+    tests: [
+      (e, c, phase) =>
+        e.type === 'placed'
+          ? isOne(c, e.uid, unit, 'me') && hows.every((how) => how(e, c, phase))
+          : e.type === 'moved' && e.uid === c.self && place.zones.includes(e.to),
+    ],
+  })),
   say('when your {unit} is placed{hows}, or your {unit2} is placed{hows2}', ({ unit, hows, unit2, hows2 }) =>
     on(
       'placed',
@@ -630,12 +716,15 @@ define('event', [
     }),
   ),
   say("when this unit's [power] is increased by the [act] ability of your {unit}", ({ unit }) =>
-    on('custom', true, 'RC', (e, c) => e.name === 'strengthened' && c.vgIs(unit.which(c, new Scene()))),
+    on('strengthened', true, 'RC', (e, c) => isAct(c, e.by) && isBy(c, e.by, unit)),
   ),
-  say(
+  say("when this unit's [power] is increased by a card's ability", () => on('strengthened', true, 'RC')),
+  ...[
     "when your opponent's unit is put on (gc), if that was the first guardian put during the battle that this unit attacked",
-    () =>
-      on('guarded', false, 'RC', (e, c) => {
+    "during the battle that this unit attacked, when your opponent's guardian is first put",
+  ].map((words) =>
+    say(words, () => ({
+      ...on('guarded', false, null, (e, c) => {
         const { history } = c.g.s;
         const from = history.findLastIndex(({ event }) => event.type === 'attacked');
         const guards = history
@@ -646,14 +735,20 @@ define('event', [
           e.side === c.opp && c.battle?.attacker === c.self && guards.every((uid) => e.together.includes(uid))
         );
       }),
+      about: (e: GameEvent) => (e.type === 'guarded' ? e.together : []),
+    })),
   ),
 ]);
 
 define('how', [
   say(
-    " by this unit's ability",
+    " by this unit's <ability|effect>",
     () => (e, c) => 'by' in e && typeof e.by === 'object' && e.by?.uid === c.self,
   ),
+  say(" <by|for> this unit's [auto] ability", () => (e, c) => {
+    const by = causeOf(e);
+    return by?.uid === c.self && printedOn(c, by, 'auto');
+  }),
   say(
     " for the cost of your {unit}'s ability",
     ({ unit }) =>
@@ -662,6 +757,14 @@ define('how', [
         !!(e.by as Cause | null)?.cost &&
         byVanguard(e as { by: Cause | null }, c, unit.which(c, none)),
   ),
+  say(" for the cost of <a|an> {card}'s ability", ({ card }) => (e, c) => {
+    const by = causeOf(e);
+    return !!by?.cost && c.is(by.uid, card(c, none));
+  }),
+  say(" for your card's cost", () => (e, c) => {
+    const by = causeOf(e);
+    return !!by?.cost && by.side === c.me;
+  }),
   say(" for your vanguard's ability", () => (e, c) => 'by' in e && byVanguard(e as { by: Cause | null }, c)),
   say(
     ' for the battle a unit with [critical] {n} or more is attacking',
@@ -712,11 +815,11 @@ define('how', [
       e.from === 'order' &&
       (e.type !== 'placed' || (e.by !== null && c.card(e.by.uid).side === c.me)),
   ),
-  say(' by the ability of your {order}', ({ order }) => (e, c) => {
-    const by = causeOf(e);
-    return by?.side === c.me && c.is(by.uid, order(c, new Scene()));
-  }),
   say(' by the ability of your card', () => (e, c) => causeOf(e)?.side === c.me),
+  say(' by the ability of your {card}', ({ card }) => (e, c) => {
+    const by = causeOf(e);
+    return by?.side === c.me && c.is(by.uid, card(c, new Scene()));
+  }),
   say(' other than by the ability of a card with the same card name as this card', () => (e, c) => {
     const by = causeOf(e);
     return !by || !sameName(c, by.uid, c.self);
@@ -780,4 +883,85 @@ define('happening', [
       hows,
     ),
   ),
+]);
+
+// What is said without "when" if it is not the only thing that an ability waits for
+define('occurrence', [
+  ...(['me', 'opp'] as const).map((whose) =>
+    say(
+      `your ${whose === 'opp' ? "opponent's " : ''}{unit} is retired{hows}` as '{unit}{hows}',
+      ({ unit, hows }) =>
+        more(
+          on(
+            'retired',
+            false,
+            null,
+            (e, c) =>
+              e.side === c[whose] &&
+              e.circle !== null &&
+              (unit.rank === 'units' || (unit.rank === 'rears' && e.circle !== 'V')) &&
+              wasOne(c, e.uid, unit.which),
+          ),
+          hows,
+        ),
+    ),
+  ),
+  say('your opponent plays {one}', ({ one }) =>
+    on('orderPlayed', false, null, (e, c) => e.side === c.opp && wasOne(c, e.uid, one)),
+  ),
+  say("your opponent's {unit} attacks{hows}", ({ unit, hows }) =>
+    more(
+      on('attacked', false, null, (e, c) => isOne(c, e.uid, unit, 'opp')),
+      hows,
+    ),
+  ),
+  say('your opponent intercepts', () =>
+    on('guarded', false, null, (e, c) => e.side === c.opp && e.how === 'intercept'),
+  ),
+  say("your opponent's {unit}'s [power] is reduced by your card's {keyword} ability", ({ unit, keyword }) =>
+    on(
+      'weakened',
+      false,
+      null,
+      (e, c) => isOne(c, e.uid, unit, 'opp') && e.by?.side === c.me && byAbility(c, e, keyword),
+    ),
+  ),
+  say('this unit leaves <a |>(rc)', () => ({
+    on: ['moved', 'guarded'],
+    self: true,
+    where: 'anywhere',
+    tests: [
+      (e) => 'circle' in e && e.circle !== null && e.circle !== 'V' && !('to' in e && e.to === 'circle'),
+    ],
+  })),
+  ...['your damage check reveals {one}{hows}', '{one} is revealed for your damage check{hows}'].map((words) =>
+    say(words as '{one}{hows}', ({ one, hows }) =>
+      more(
+        on('damageChecked', false, null, (e, c) => e.side === c.me && wasOne(c, e.uid, one)),
+        hows,
+      ),
+    ),
+  ),
+  say('your {unit} is placed on <(rc)|(vc)>{hows}', ({ unit, hows }, _, said) =>
+    more(
+      on(
+        'placed',
+        false,
+        null,
+        (e, c) => (e.circle === 'V') === /on \(vc\)/i.test(said) && isOne(c, e.uid, unit, 'me'),
+      ),
+      hows,
+    ),
+  ),
+  say('your {unit} is put on (gc){hows}', ({ unit, hows }) =>
+    more(
+      on('guarded', false, null, (e, c) => e.side === c.me && wasOne(c, e.uid, unit.which)),
+      hows,
+    ),
+  ),
+]);
+define('event', [
+  say('when {occurrence}', ({ occurrence }) => occurrence),
+  say('{event}<, |, or | or >{occurrence}', ({ event, occurrence }) => eitherOf(event, occurrence)),
+  say('{event}, or {event2}', ({ event, event2 }) => eitherOf(event, event2)),
 ]);

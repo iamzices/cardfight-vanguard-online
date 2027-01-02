@@ -29,7 +29,7 @@ export function hintFor({ d, board }: Pick<Q, 'd' | 'board'>, player: Player): N
       text: 'Pick the cards you would rather redraw. Grades 1 and 2 help at once, grade 3 has to wait.',
       task: {},
     };
-  if (d.kind === 'main' && board.view.turn === 1)
+  if (d.kind === 'main' && !board.hasBattle)
     return {
       id: 'noBattle',
       title: 'No attack yet',

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { canGuard } from '#engine/types.ts';
 import { classes } from '../../ui/classes.ts';
 import { isCalm } from '../../ui/motion.ts';
 import type { Board } from '../core/board.ts';
@@ -156,7 +157,7 @@ const PlacedCard = memo(function PlacedCard(props: PlacedCardProps) {
       aimedAt={aimedAt}
       safe={board.isOnField(uid) && board.isSafe(uid)}
       nation={board.players[card?.side ?? board.you].nation}
-      state={place.role === 'unit' ? (card?.locked ? 'Locked' : card?.states?.join(' ')) : undefined}
+      state={place.role === 'unit' ? (card?.locked ? 'Locked' : board.signs(uid).join('\n')) : undefined}
       grade={
         place.role === 'unit' && !card?.locked && board.grade(uid) !== board.def(uid)?.grade
           ? board.grade(uid)
@@ -192,7 +193,8 @@ function useActors(layout: Layout, moment: Moment | null): [Actor[], (uid: numbe
 function pileOf(board: Board, uid: number): string | undefined {
   const { zone, side } = board.card(uid) ?? {};
   if (!zone || ['circle', 'hand', 'gc', 'deck'].includes(zone)) return undefined;
-  return zone === 'under' ? `${side}:under:${board.unitOver(uid)}` : `${side}:${zone}`;
+  const above = zone === 'under' || zone === 'gauge' ? board.above(uid) : undefined;
+  return above === undefined ? `${side}:${zone}` : `${side}:under:${above}`;
 }
 
 function labelFor(board: Board, uid: number, prompt: Prompt | null): string {
@@ -217,17 +219,17 @@ function plateFor(
 ): PlateProps | null {
   const card = board.card(uid);
   const def = board.def(uid);
-  // A few orders fight as units once they lie on a circle.
-  if (!card || !def || (def.kind !== 'unit' && card.zone !== 'circle')) return null;
+  if (!card || !def) return null;
   const { battle } = board.view;
   const q = prompt?.q;
-  if (role === 'guard') return { value: board.shield(uid), kind: 'shield' };
   const guards = q && isAbout(q, 'guard') ? q : undefined;
   const attacks = q && isAbout(q, 'battle') ? q : undefined;
-  if (role === 'hand')
-    return guards
-      ? { value: board.shield(uid), kind: 'shield', squeezed }
-      : { value: def.power, kind: 'power', squeezed };
+  if (role === 'guard') return canGuard(def) ? { value: board.shield(uid), kind: 'shield' } : null;
+  if (role === 'hand' && guards)
+    return canGuard(def) ? { value: board.shield(uid), kind: 'shield', squeezed } : null;
+  // A few orders fight as units once they lie on a circle. Music does not.
+  if (def.kind !== 'unit' && (card.zone !== 'circle' || board.isMusic(uid))) return null;
+  if (role === 'hand') return { value: def.power, kind: 'power', squeezed };
   if (role !== 'unit') return null;
   const value = board.power(uid);
   const critical = board.critical(uid);

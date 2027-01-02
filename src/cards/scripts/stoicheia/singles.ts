@@ -4,7 +4,6 @@ import {
   custom,
   discard,
   energyBlast,
-  moveSelf,
   retire,
   soulBlast,
   soulBlastSome,
@@ -14,7 +13,6 @@ import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
 import type { GameEvent } from '#engine/state.ts';
 import { hasAbility } from '#engine/text.ts';
-import { eyesBeside } from '../infinityEyes.ts';
 import {
   byVanguard,
   counterCharged,
@@ -24,7 +22,6 @@ import {
   milling,
   moveFrom,
   otherName,
-  perform,
   sameName,
   thisBattle,
   timesPlayed,
@@ -115,25 +112,6 @@ export default defineCards({
       },
     ),
   ],
-  // Hallucinatory Morpho
-  'D-BT11/FFR15': {
-    partly: true,
-    abilities: [
-      auto(
-        when.attackEnds('RC', (e, c) => e.targets.includes(c.oppVg)),
-        { text: 2, cost: [counterBlast(1), moveSelf('bind')] },
-        function* (c) {
-          const kinds = c.drop({ order: 'blitz' }).length ? ['blitz', 'normal'] : ['blitz'];
-          const fits: Filter = {
-            order: true,
-            minGrade: 2,
-            where: (uid) => kinds.includes(c.def(uid).order ?? '') && !c.is(uid, { tag: 'regalis piece' }),
-          };
-          yield* c.search({ filter: fits, into: 'hand' });
-        },
-      ),
-    ],
-  },
   // Yearnful Flower Maiden, Florence
   'D-SS05/009': {
     partly: true,
@@ -475,22 +453,4 @@ export default defineCards({
       (c) => c.give(c.self, { power: 5000 * Math.floor(c.drop().length / 5) }, 'battle'),
     ),
   ],
-  // Wind Streaks Huntsman, Gartise
-  'DZ-BT13/015': {
-    partly: true,
-    abilities: [
-      auto(
-        when.placed('RC'),
-        { text: 1, if: (c) => eyesBeside(c, c.self).length > 0, cost: [counterBlast(1)] },
-        function* (c) {
-          yield* perform(c, {
-            'Draw a card': () => void c.draw(),
-            'Call a grade 3 or less card from drop': () =>
-              c.callFrom(c.drop({ maxGrade: 3 }), { upTo: true }),
-          });
-          c.give(c.self, { power: 5000 }, 'turn');
-        },
-      ),
-    ],
-  },
 });

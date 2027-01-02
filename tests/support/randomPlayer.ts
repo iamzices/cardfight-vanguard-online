@@ -74,6 +74,8 @@ function draw(d: Decision, rng: RngState, attempt: number): Answer {
         ...some(d.hand, nextInt(rng, 3) + (d.atLeast > 1 ? d.atLeast : 0)),
         ...(chance(0.3) ? some(d.intercept, 1) : []),
       ];
+      const company = cards.flatMap((uid) => d.company[uid] ?? []);
+      if (company.length && chance(0.5)) cards.push(...some(company, 1));
       return cards.length && chance(0.45)
         ? { kind: 'guard', do: 'guard', cards, target: one(d.targets).uid }
         : { kind: 'guard', do: 'done' };

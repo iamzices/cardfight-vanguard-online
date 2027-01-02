@@ -2,7 +2,7 @@
 import type { Answer, DecisionOf, Side } from '#engine';
 import type { Game } from '#engine/game.ts';
 import { readingOf } from '../reading.ts';
-import { canLead, isPersonaCopy, lossOf, upgradeWorth } from '../worth.ts';
+import { canLead, isPersonaCopy, isPiece, isRising, lossOf, upgradeWorth } from '../worth.ts';
 
 /** Keeps a persona ride copy, a perfect guard and something to call each turn; sends the rest back. */
 export function mulligan(g: Game, d: DecisionOf<'mulligan'>): Answer {
@@ -12,7 +12,7 @@ export function mulligan(g: Game, d: DecisionOf<'mulligan'>): Answer {
     if (def.trigger) return true;
     if (isPersonaCopy(g, d.side, u)) return kept.persona++ >= 1;
     if (def.sentinel) return kept.sentinel++ >= 1;
-    if (readingOf(def).material) return kept.piece++ >= 1;
+    if (isPiece(g, u)) return kept.piece++ >= 1;
     if (def.kind !== 'unit') return kept.order++ >= 1;
     if (def.grade >= 3) return kept.heavy++ >= 1;
     return false;
@@ -34,8 +34,9 @@ export const stride = (g: Game, { side, units }: DecisionOf<'stride'>): Answer =
   uid: units.reduce((a, b) => (upgradeWorth(g, side, b) > upgradeWorth(g, side, a) ? b : a)),
 });
 
-/** Climbs the ride deck, then looks for persona rides. */
+/** Climbs the ride deck, unless the vanguard does that by itself, then looks for persona rides. */
 export function ride(g: Game, d: DecisionOf<'ride'>): Answer {
+  if (isRising(g, d.side)) return { kind: 'ride', uid: null };
   if (d.deck.length) {
     if (!d.discard.length) return { kind: 'ride', uid: d.deck[0]! };
     const discard = d.discard.reduce((a, b) => (lossOf(g, b) < lossOf(g, a) ? b : a));

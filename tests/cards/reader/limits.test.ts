@@ -49,6 +49,14 @@ describe('calling', () => {
       'ride',
     );
   });
+
+  test('Stolas brings a card from the drop zone once a turn, however many of her there are', () => {
+    const [STOLAS, FRIEND] = ['DZ-SS01/FFR12', 'D-LBT02/007'];
+    const me = { V: 'D-LBT02/004', hand: [STOLAS, STOLAS], soul: [G0, G1], drop: [FRIEND, FRIEND] };
+    const t = scenario({ me }).call(STOLAS, 'FL').pick(G0).pick(FRIEND).to('BL');
+    t.call(STOLAS, 'FR').pick(FRIEND).expect('main');
+    expect([t.me.at('BL'), t.me.zone('drop')]).toEqual([FRIEND, [FRIEND, G0, G1]]);
+  });
 });
 
 test('cards that you cannot bind from drop stay there, whoever would bind them: Mutawalli', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { completeDeck } from '#app/builder/complete.ts';
-import { statsOf } from '#app/decks/stats.ts';
+import { isUsable } from '#app/builder/rules.ts';
+import { rideCard, statsOf } from '#app/decks/stats.ts';
 import { listOf, problemsOf, vanguardOf } from '#app/state/decks.ts';
 import { cardNamed, findCard, LINES } from '#app/state/pool.ts';
 import { STARTER_DECKS } from '#cards/decks/index.ts';
@@ -41,6 +42,16 @@ describe('auto-fill', () => {
     expect(deck.main[vanguard.id]).toBeGreaterThanOrEqual(2);
   });
 
+  test('takes only cards that the Flag of the deck lets its player use', () => {
+    for (const first of ['DZ-TB01/001', 'DZ-TB01/084', 'DZ-TB01/088']) {
+      const deck = completeDeck(empty({ nation: 'buddyfight', ride: [first] }));
+      const ids = [...deck.ride, ...Object.keys(deck.main)];
+      expect(problemsOf(deck), first).toEqual([]);
+      expect(ids.filter((id) => !isUsable(deck, findCard(id)!))).toEqual([]);
+      expect(rideCard(deck, 0)?.name, first).toBe('Dragon World');
+    }
+  });
+
   test('knows what a seed grows on, and into', () => {
     for (const [first, others, grown] of [
       ['Griphosid', ['over', 'crest'], 'Dragontree of Ecliptic Decimation, Griphogila'],
@@ -79,6 +90,47 @@ describe('auto-fill', () => {
     expect(repaired.ride).toHaveLength(6);
   });
 
+  test('knows who trains for what, and adds what the unit becomes', () => {
+    const [equipment, mikazuki, hotarumaru] = ['Training Equipment', 'Mikazuki Munechika', 'Hotarumaru'].map(
+      (name) => cardNamed(name)!.id,
+    );
+    for (const partner of [undefined, mikazuki!, hotarumaru!]) {
+      const deck = completeDeck(empty({ nation: 'touken-ranbu', ride: [equipment!], partner }));
+      expect(problemsOf(deck), partner).toEqual([]);
+      if (partner) expect(deck.partner).toBe(partner);
+      const vanguard = vanguardOf(deck)!;
+      expect(vanguard.name).toBe(`${findCard(deck.partner!)!.name} Kiwame`);
+      expect(deck.main[vanguard.id], partner).toBe(4);
+    }
+  });
+
+  test('lets the unit train whose Kiwame form is already in the deck', () => {
+    const [equipment, ...units] = ['Training Equipment', 'Horikawa Kunihiro', 'Ichigo Hitofuri'].map(
+      (name) => cardNamed(name)!,
+    );
+    for (const { id, name } of units) {
+      const main = { [cardNamed(`${name} Kiwame`)!.id]: 2 };
+      const deck = completeDeck(empty({ nation: 'touken-ranbu', ride: [equipment!.id], main }));
+      expect([deck.partner, problemsOf(deck)]).toEqual([id, []]);
+    }
+  });
+
+  test('chooses a Buddy Monster, or keeps the one there is', () => {
+    const nation = 'buddyfight';
+    expect(completeDeck(empty({ nation })).partner).toBeDefined();
+    const partner = cardNamed('Yearner of Extinction, Azi Dahaka')!.id;
+    const deck = completeDeck(empty({ nation, partner }));
+    expect(problemsOf(deck)).toEqual([]);
+    expect(deck.partner).toBe(partner);
+  });
+
+  test('puts only Yakuza above the grade 0 Kazuma Kiryu', () => {
+    const kazuma = cardNamed('The Dragon of Dojima, Kazuma Kiryu')!.id;
+    const deck = completeDeck(empty({ ride: [kazuma] }));
+    expect(problemsOf(deck)).toEqual([]);
+    expect(deck.ride[0]).toBe(kazuma);
+  });
+
   test('gives only the ride decks that go with one a G deck', () => {
     const luard = STARTER_DECKS.find(({ id }) => id === 'luard')!;
     const { nation, ride, stride } = luard;
@@ -113,8 +165,10 @@ describe('auto-fill', () => {
   });
 
   test('makes the ready-made deck out of its ride deck', () => {
-    for (const { id, nation, ride, main, stride } of STARTER_DECKS)
-      expect(completeDeck(empty({ nation, ride })), id).toEqual(empty({ nation, ride, main, stride }));
+    for (const { id, nation, ride, partner, main, stride } of STARTER_DECKS)
+      expect(completeDeck(empty({ nation, ride, partner })), id).toEqual(
+        empty({ nation, ride, partner, main, stride }),
+      );
   });
 
   test('keeps the cards that the ban list is against, or replaces them if that counts', () => {

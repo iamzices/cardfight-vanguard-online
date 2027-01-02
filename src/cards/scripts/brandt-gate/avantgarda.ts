@@ -1,19 +1,9 @@
-import { act, auto, cont, defineCards, later, type Run, when } from '#engine/abilities.ts';
-import { counterBlast, custom, discard, energyBlast, move, soulBlast } from '#engine/costs.ts';
+import { act, auto, cont, defineCards, type Run, when } from '#engine/abilities.ts';
+import { counterBlast, custom, discard, move, soulBlast } from '#engine/costs.ts';
 import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
 import type { CardDef } from '#engine/types.ts';
-import {
-  boosting,
-  byVanguard,
-  duringMyTurn,
-  gladlyGiven,
-  onlyRiddenFrom,
-  otherName,
-  removeKin,
-  searchDeckOr,
-  takeFromDrop,
-} from '../phrases.ts';
+import { gladlyGiven, onlyRiddenFrom, otherName, removeKin, searchDeckOr, takeFromDrop } from '../phrases.ts';
 
 const DEATHSTER: Filter = { has: 'Blue Deathster' };
 const AVANTGARDA: Filter = { has: 'Avantgarda' };
@@ -167,45 +157,6 @@ export default defineCards({
       searchDeckOr(c, ['drop'], another(c), 'hand'),
     ),
   ],
-  // Blue Deathster, Sabine Merkmal
-  'DZ-BT04/030': [
-    ...[when.placed('RC', duringMyTurn), when.discarded((e, c) => c.myTurn && byVanguard(e, c))].map(
-      (timing) =>
-        auto(
-          timing,
-          {
-            if: (c) => c.vgIs(DEATHSTER),
-            idle: (c) => !c.drop(STRATEGY).length,
-            cost: [energyBlast(3)],
-            text: 1,
-          },
-          (c) => takeFromDrop(c, STRATEGY),
-        ),
-    ),
-    auto(
-      when.vanguardAttacks('RC', (_, c) => c.vgIs(AVANTGARDA_3)),
-      (c) => c.give(c.self, { power: 5000 }, 'turn'),
-    ),
-  ],
-  // Blue Deathster, Stabil Helfen
-  'DZ-BT04/091': {
-    abilities: [
-      auto(
-        when.boosts((e, c) => c.is(e.attacker, DEATHSTER)),
-        { may: true },
-        (c) => {
-          c.grant(c.self, 'pressure', 'battle');
-          c.later('battleEnd', 'retire', c.self);
-        },
-      ),
-    ],
-    grants: {
-      pressure: cont('RC', (c) => {
-        if (boosting(c)) c.rule('opp', { guardAtLeast: 2 });
-      }),
-      retire: later((c) => void c.retire(c.targets)),
-    },
-  },
   // Blue Deathster, "Skyrenspecter" Avantgarda Masques
   'DZ-BT12/009': [
     onlyRiddenFrom({ ...AVANTGARDA, grade: 3 }),

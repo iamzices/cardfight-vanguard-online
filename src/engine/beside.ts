@@ -2,17 +2,41 @@
  * Cards that lie on the vanguard circle together with the vanguard: Arms it holds (17.7), units attached to it (6.9),
  * and the mate of a legion (6.4). They keep to a zone of their own here, which is on that circle by the rules.
  */
+import type { Filter } from './filter.ts';
 import type { Game } from './game.ts';
 import { ask, type Flow } from './questions.ts';
-import type { Beside, Cause } from './state.ts';
+import { type Beside, BUDDYFIGHTER, type Cause } from './state.ts';
 import { type CardDef, REAR_CIRCLES, type RearCircle, type Side } from './types.ts';
 
-/** `Right Deity Arms - "…"`: the hand that an Arms order is for, and the vanguard that can hold it. */
-const ARMS = /^((?:Right|Left) Deity Arms) ?[-–—] ?"(.+?)"\s*(?:\(|$)/;
-export function armsOf(def: CardDef): { hand: string; vanguard: string } | null {
-  const [, hand, vanguard] = def.text[0]?.match(ARMS) ?? [];
-  return hand && vanguard ? { hand, vanguard } : null;
+/** What Arms say first: their name, and the vanguard that can hold them. */
+interface Arms {
+  name: string;
+  holder: Filter;
+  /** Only a Buddyfighter can play them (17.16.10.3). */
+  forBuddyfighter?: true;
 }
+/** `Right Deity Arms - "…"` or `[Völundr] - "…"`. */
+const NAMED_ARMS = /^\[?((?:Right|Left) Deity Arms|Völundr)\]? ?[-–—] ?"(.+?)"\s*(?:\(|$)/;
+/** `Arms - Vanguard` or `Arms - Grade 3 or greater unit with "…" in its card name` (17.16.10.1). */
+const ARMS =
+  /^Arms ?[-–—] ?(?:Vanguard|Grade (\d+) or greater (?:card|unit) with "(.+?)" in its card name)\s*(?:\(|$)/;
+export function armsOf(def: CardDef): Arms | null {
+  const text = def.text[0] ?? '';
+  const [, name, vanguard] = text.match(NAMED_ARMS) ?? [];
+  if (name && vanguard) return { name, holder: { name: vanguard } };
+  const arms = text.match(ARMS);
+  if (!arms) return null;
+  const [, grade, has] = arms;
+  return { name: 'Arms', holder: grade && has ? { minGrade: +grade, has } : {}, forBuddyfighter: true };
+}
+/** Whether an order is an Arms order that this player can play. */
+export function canPlayArms(g: Game, side: Side, uid: number): boolean {
+  const arms = armsOf(g.def(uid));
+  return !!arms && (!arms.forBuddyfighter || g.isInState(side, BUDDYFIGHTER));
+}
+/** Whether a unit with [Völundr] is an Arms order now: while it is played as one, and once it is armed (17.9.5). */
+export const servesAsArms = (g: Game, uid: number): boolean =>
+  g.card(uid).beside === 'arms' && g.def(uid).kind === 'unit';
 
 export const besideVanguard = (g: Game, side: Side, what?: Beside): number[] =>
   g.s.players[side].beside.filter((uid) => !what || g.card(uid).beside === what);
@@ -30,16 +54,28 @@ export const unitsBeside = (g: Game, side: Side): number[] =>
 
 const canHold = (g: Game, side: Side, uid: number): boolean => {
   const arms = armsOf(g.def(uid));
-  return !!arms && g.names(g.vanguard(side)).includes(arms.vanguard);
+  return !!arms && g.matches(g.vanguard(side), arms.holder);
 };
 
-/**
- * Gives an Arms order to the vanguard, if it is one that can hold it. What it held in that hand goes to the drop zone.
- */
+/** Whether the vanguard can be armed with it now, by this ability or by playing it. */
+export function canArm(g: Game, side: Side, uid: number, by: Cause | null = null): boolean {
+  const { armedOnlyBy } = g.values(uid);
+  return (
+    canHold(g, side, uid) &&
+    !g.s.players[side].turn.cannotArm &&
+    (!armedOnlyBy || (by !== null && g.matches(by.uid, armedOnlyBy)))
+  );
+}
+
+/** Arms of the same name, which make room for this one (17.7.8.2). */
+export function armsBefore(g: Game, side: Side, uid: number): number[] {
+  const arms = armsOf(g.def(uid));
+  return besideVanguard(g, side, 'arms').filter((held) => armsOf(g.def(held))?.name === arms?.name);
+}
+/** Gives an Arms order to the vanguard, if it is one that can hold it. What it replaces goes to the drop zone. */
 export function arm(g: Game, side: Side, uid: number, by: Cause | null): boolean {
-  if (!canHold(g, side, uid) || g.s.players[side].turn.cannotArm) return false;
-  const { hand } = armsOf(g.def(uid))!;
-  const before = besideVanguard(g, side, 'arms').filter((held) => armsOf(g.def(held))?.hand === hand);
+  if (!canArm(g, side, uid, by)) return false;
+  const before = armsBefore(g, side, uid);
   if (before.length) g.move(before, 'drop', { by });
   g.move([uid], 'beside', { side, by, beside: 'arms' });
   g.emit({ type: 'custom', name: 'armed', uid, side });
@@ -65,7 +101,6 @@ export function dLegion(g: Game, side: Side, uid: number, by: Cause | null): voi
   g.move([uid], 'beside', { side, by, beside: 'mate' });
   g.card(uid).rest = g.card(g.vanguard(side)).rest;
   g.count(side, 'legion');
-  g.count(side, 'legion', 1, 'fight');
   g.emit({ type: 'placed', uid, side, circle: 'V', from, how: 'effect', by });
 }
 /** Attaches rear-guards to the vanguard. */

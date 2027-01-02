@@ -4,13 +4,13 @@
  */
 import { readAnswer } from './answers.ts';
 import type { Beat } from './beats.ts';
-import { besideRide, type DeckList, isStarter } from './deck.ts';
+import { besideRide, type DeckList, inRideDeck, isStarter } from './deck.ts';
 import { type CardDb, Game } from './game.ts';
 import type { Answer, Decision, Flow, Question } from './questions.ts';
 import { nextInt, seedRng } from './rng.ts';
 import { addCard, cloneState, emptyState, type GameState } from './state.ts';
 import { playMatch } from './turn.ts';
-import { other, type Side } from './types.ts';
+import { type CardDef, other, type Side } from './types.ts';
 import { type PlayerView, viewFor } from './view.ts';
 
 export interface MatchSetup {
@@ -184,6 +184,10 @@ const frame = (g: Game, beat: Beat, watching: Watching): Frame => ({
   views: [watching[0] ? viewFor(g, 0) : null, watching[1] ? viewFor(g, 1) : null],
 });
 
+/** Whether a card of the ride deck lies face up there from the beginning, as its note says: "… and this card is put face up". */
+const liesOpen = ({ text }: CardDef): boolean =>
+  text.some((entry) => /^\(.* ride deck .*, and this card is put face up\)$/.test(entry));
+
 function initialState(setup: MatchSetup, db: CardDb): GameState {
   const rng = seedRng(setup.seed);
   const first = setup.first ?? (nextInt(rng, 2) as Side);
@@ -193,10 +197,11 @@ function initialState(setup: MatchSetup, db: CardDb): GameState {
     const deck = setup.decks[side];
     const player = state.players[side];
     const add = (def: string, zone: 'deck' | 'ride' | 'gzone'): void => {
-      const more = { up: zone === 'deck', ...(zone === 'ride' && { home: zone }) };
+      const up = zone === 'deck' || (zone === 'ride' && liesOpen(db.def(def)));
+      const more = { up, ...(zone === 'ride' && { home: zone }) };
       player[zone].push(addCard(state, def, side, zone, more));
     };
-    for (const id of deck.ride) add(id, 'ride');
+    for (const id of inRideDeck(deck)) add(id, 'ride');
     const ride = deck.ride.map((id) => db.def(id));
     for (const [id, n] of Object.entries(deck.main))
       for (let i = 0; i < n; i++) add(besideRide(db.def(id), ride).id, 'deck');

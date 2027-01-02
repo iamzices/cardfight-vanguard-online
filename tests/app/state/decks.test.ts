@@ -35,6 +35,15 @@ describe('keeping a deck from somebody else', () => {
     expect(useOwnDecks.getState().decks).toHaveLength(2);
   });
 
+  test('tells decks apart by their Buddy Monster', () => {
+    const buddies = { ...shared, nation: 'buddyfight', partner: 'DZ-TB01/016' } as const;
+    const { id } = keepDeck(buddies);
+    expect(findDeck(id)).toMatchObject({ partner: buddies.partner });
+    expect(keepDeck(buddies).id).toBe(id);
+    for (const partner of ['DZ-TB01/017', undefined])
+      expect(keepDeck({ ...buddies, partner }).id, partner).not.toBe(id);
+  });
+
   test('needs no copy of a ready-made deck, unless it was given a name', () => {
     expect(keepDeck(listOf(model)).id).toBe(model.id);
     expect(useOwnDecks.getState().decks).toHaveLength(0);

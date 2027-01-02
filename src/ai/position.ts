@@ -2,14 +2,17 @@
  * Judging a whole position between two turns: how likely is each player to win from here? The weights are
  * a logistic regression over 100,000 positions from 11,000 matches of the habits against themselves, with
  * the ready-made decks of that time. It made allowance for the strength of the decks, and is right about the
- * winner of two matches in three. Set by hand: `upgrade`, and that face-up damage and energy are never a
- * burden, or the computer would pay for abilities that do nothing just to be rid of them.
+ * winner of two matches in three. Set by hand: `upgrade`, `arms`, `gauge`, `keepers`, and that face-up damage and
+ * energy are never a burden, or the computer would pay for abilities that do nothing just to be rid of them.
  */
-import { isFront, other, type Side } from '#engine';
+import { other, type Side } from '#engine';
+import { besideVanguard } from '#engine/beside.ts';
 import type { Game } from '#engine/game.ts';
+import { BUDDY_SOUL } from '#engine/state.ts';
+import { keepersOf } from '#engine/staying.ts';
 import { isWall } from '#engine/worth.ts';
 import { readingOf } from './reading.ts';
-import { isPersonaCopy, lastingWorth, upgradeWorth } from './worth.ts';
+import { attacksFrom, gaugesOf, isPersonaCopy, lastingWorth, upgradeWorth } from './worth.ts';
 
 /**
  * What counts, in log-odds for its owner. The first number applies to the player whose turn is about to
@@ -41,14 +44,19 @@ const FEATURES = {
   lasting: [0.12, 0.05],
   soul: [0.02, 0.02],
   energy: [0.03, 0.01],
+  gauge: [0.05, 0.04],
   /** In the order zone: set orders, own cards waiting there, and prisoners. */
   setOrders: [0.11, 0.07],
   waiting: [0.23, 0.25],
   prisoners: [0.21, 0.02],
+  /** What the vanguard is armed with, which is worth a little more than the same card in hand. */
+  arms: [0.35, 0.35],
   bound: [0.04, 0.03],
   /** Markers it has put on circles, and cards stacked beneath its units. */
   markers: [0.03, 0.09],
   stacked: [0.04, 0.05],
+  /** Cards that can keep a rear-guard from leaving. */
+  keepers: [0.3, 0.3],
   /** A Divine Skill that has not been used yet. */
   divine: [0.33, 0.29],
   /** Persona rides still in the deck. */
@@ -89,7 +97,7 @@ function measure(g: Game, side: Side): Float64Array {
   for (const u of p.hand) {
     const def = g.def(u);
     if (isWall(def)) add('sentinel');
-    else if (def.trigger) add(def.shield! >= 10_000 ? 'bigShield' : 'smallShield');
+    else if (def.trigger) add((def.shield ?? 0) >= 10_000 ? 'bigShield' : 'smallShield');
     else if (def.kind !== 'unit') add('order');
     else if (isPersonaCopy(g, side, u)) add(copies++ ? 'secondPersona' : 'persona');
     else if (upgradeWorth(g, side, u) > 0) add('upgrade');
@@ -98,7 +106,7 @@ function measure(g: Game, side: Side): Float64Array {
   add('fullHand', Math.max(0, p.hand.length - 6));
   for (const u of g.rearsOf(side)) {
     const power = g.power(u) / 5000;
-    if (isFront(g.card(u).circle!)) {
+    if (attacksFrom(g, side, u, g.card(u).circle!)) {
       add('front');
       add('frontPower', power);
     } else if (g.has(u, 'boost')) {
@@ -108,11 +116,22 @@ function measure(g: Game, side: Side): Float64Array {
     add('lasting', lastingWorth(g, u));
     add('stacked', g.card(u).under.length);
   }
+  add('keepers', keepersOf(g, side).length);
   add('soul', Math.min(10, p.soul.length));
   add('energy', Math.min(10, p.energy));
-  for (const u of p.order)
+  add('gauge', Math.min(10, gaugesOf(g, side).length));
+  for (const u of p.gauge) if (g.card(u).gauge?.name === BUDDY_SOUL) add('stacked');
+  // Most vanguards only count the different names in memory.
+  const again = !g.rules(side).memory ? 1 : readingOf(g.def(g.vanguard(side))).hoards ? 0.5 : 0;
+  const names = new Set<string>();
+  for (const u of p.order) {
+    const { name, order } = g.def(u);
     if (g.card(u).owner !== side) add('prisoners');
-    else add(g.def(u).order === 'set' ? 'setOrders' : 'waiting');
+    else if (order === 'set') add('setOrders');
+    else add('waiting', names.has(name) ? again : 1);
+    names.add(name);
+  }
+  add('arms', besideVanguard(g, side, 'arms').length);
   add('bound', Math.min(10, p.bind.length));
   for (const where of [0, 1] as const)
     for (const name of Object.values(g.s.players[where].markers).flat())

@@ -1,36 +1,19 @@
 /** Cards that no booster has: tokens, crests and markers. */
 import type { CardDef } from '#engine';
-
-const token = (id: string, name: string, stats: Partial<CardDef>): CardDef => ({
-  id,
-  name,
-  nation: null,
-  kind: 'unit',
-  token: true,
-  grade: 0,
-  power: 5000,
-  shield: 0,
-  critical: 1,
-  drive: 1,
-  text: [],
-  rarity: '',
-  lines: [],
-  ...stats,
-});
+import { racesOf } from '#engine/types.ts';
+import { ARCANA_MARKERS, PERSONA_TOKENS } from './personas.ts';
+import { crest, marker, setOrder, token } from './token.ts';
 
 /** The crests of vanguards that can stride. Apart from their last ability they all say the same. */
 const strideCrest = (id: string, name: string, has: string, ...own: string[]): CardDef =>
-  token(id, name, {
-    kind: 'crest',
-    power: 0,
-    critical: 0,
-    text: [
-      `[CONT]:You can perform [Stride], and cannot ride grade 3 or greater cards without "${has}" in their card names.`,
-      `[CONT]:The original [Power] of your grade 3 cards with "${has}" in their card names become 13000. (Including Heart cards)`,
-      `[CONT]:During your turn, if you have a grade 3 or greater vanguard with "${has}" in its card name, all of your front row units get [Power] +5000 for each face up card in your G zone.`,
-      ...own,
-    ],
-  });
+  crest(
+    id,
+    name,
+    `[CONT]:You can perform [Stride], and cannot ride grade 3 or greater cards without "${has}" in their card names.`,
+    `[CONT]:The original [Power] of your grade 3 cards with "${has}" in their card names become 13000. (Including Heart cards)`,
+    `[CONT]:During your turn, if you have a grade 3 or greater vanguard with "${has}" in its card name, all of your front row units get [Power] +5000 for each face up card in your G zone.`,
+    ...own,
+  );
 const STRIDE_CRESTS = [
   strideCrest(
     'D-SS03/T03',
@@ -70,9 +53,63 @@ const STRIDE_CRESTS = [
   ),
 ];
 
-/** A set order that another card puts into the order zone. */
-const setOrder = (id: string, name: string, ...text: string[]): CardDef =>
-  token(id, name, { kind: 'order', order: 'set', grade: 1, power: 0, shield: null, critical: 0, text });
+/** The crests that Touken Danshi get when they set out on their journey: one for each kind of sword. */
+const kiwameCrest = (id: string, sword: string, ...abilities: string[]): CardDef =>
+  crest(
+    id,
+    `${sword}'s Ability Kiwame`,
+    '[CONT]:You cannot ride a unit with a different card name from your vanguard.',
+    `[CONT]:All of your cards with the same card name as your vanguard become Grade 3/[Power] 13000/[Critical] 1 units with "Twin Drive", "Persona Ride", and all of the following. (They lose all of their original [Power], [Shield], and abilities)\n${abilities.map((ability) => `•${ability}`).join('\n')}`,
+  );
+const KIWAME_CRESTS = [
+  kiwameCrest(
+    'D-TB04/092',
+    'Uchigatana',
+    '[AUTO](VC):When this unit attacks, [COST][Counter-Blast 1], choose one of your rear-guards, [Stand] it, and this unit gets [Power] +10000 until end of that battle.',
+    '[AUTO](VC)[1/turn]:When your rear-guard is attacked, [COST][Soul-Blast 1], and until end of that battle, if any of your rear-guards is hit, it does not retire.',
+  ),
+  kiwameCrest(
+    'D-TB04/093',
+    'Tantou',
+    '[AUTO](VC):When this unit attacks, [COST][Counter-Blast 1], and until end of that battle, your opponent cannot call grade 1 or greater cards from hand to (GC).',
+    "[CONT](VC):During your opponent's main phase, all of your rear-guards cannot be chosen by your opponent's card effects.",
+  ),
+  kiwameCrest(
+    'D-TB04/094',
+    'Wakizashi',
+    '[AUTO](VC):At the beginning of your battle phase, all of your rear-guards get [Power] +5000 until end of turn.',
+    "[AUTO](VC)[1/turn]:When this unit is attacked, [COST][Counter-Blast 1], reveal the top card of your deck, put it into hand, and until end of that battle, increase this unit's [Power] by the original [Shield] of the revealed card.",
+  ),
+  kiwameCrest(
+    'D-TB04/095',
+    'Tachi',
+    "[AUTO](VC):At the beginning of your battle phase, reveal the top card of your deck, choose one of your opponent's rear-guards and retire it if the revealed card is a trigger unit, and discard the revealed card if it is not.",
+    '[AUTO](VC)[1/turn]:At the end of the battle this unit attacked, [COST][Counter-Blast 2], [Stand] this unit, and it gets drive -1 until end of turn.',
+  ),
+  kiwameCrest(
+    'D-TB04/096',
+    'Ootachi',
+    '[AUTO](VC):When this unit attacks, this unit gets [Power] +10000 until end of that battle. Then, [COST][Counter-Blast 1], choose one of your grade 3 rear-guards, and [Stand] it.',
+    "[AUTO](VC):When this unit's attack hits a vanguard, discard the top card of your deck, if a trigger unit was discarded, choose one of your opponent's vanguards, and deal one damage.",
+  ),
+  kiwameCrest(
+    'D-TB04/097',
+    'Yari',
+    "[CONT](VC):When this unit would attack, it battles all of your opponent's units in a column.",
+    '[AUTO](VC):When this unit attacks, reveal the top card of your deck, this unit gets [Power] +26000 until end of that battle if the revealed card is a trigger unit, and discard the revealed card if it is not.',
+  ),
+  kiwameCrest(
+    'D-TB04/098',
+    'Naginata',
+    "[AUTO](VC):At the beginning of your battle phase, reveal the top card of your deck, choose one of your opponent's rear-guards with grade less than or equal to the revealed card, and until end of your opponent's next turn, that unit cannot move to (GC) or other (RC), and cannot [Stand] during the stand phase. If the revealed card is a normal unit, discard it.",
+    "[CONT](VC):When this unit would attack, it battles all of your opponent's front row units.",
+  ),
+];
+/** The crest "corresponding to the race" of a card (17.13.5). */
+export const crestOf = (card: CardDef): CardDef | undefined =>
+  KIWAME_CRESTS.find(({ name }) =>
+    racesOf(card).some((race) => name === `${race.replace('Touken Danshi - ', '')}'s Ability Kiwame`),
+  );
 
 const noblesserose = (id: string, name: string, ...more: string[]): CardDef =>
   token(id, name, {
@@ -87,6 +124,22 @@ const noblesserose = (id: string, name: string, ...more: string[]): CardDef =>
 /** Cards that other cards create. They cannot be in a deck, so they are not in the card data. */
 export const TOKENS: CardDef[] = [
   ...STRIDE_CRESTS,
+  ...KIWAME_CRESTS,
+  crest(
+    'D-BT13/EX20',
+    'Mushiking: King of the Beetles Machine',
+    "[CONT]:You cannot ride cards other than <Mushi>, cannot play set orders, and can only put set orders into the order zone with this crest's ability.",
+    '[AUTO]:When you get this crest, search your deck or hand for up to one Hitting Attack, Pinching Attack, and Throwing Attack each with different grades, put them into the order zone, and if you searched the deck, shuffle the deck.',
+    '[ACT][1/turn]:[COST][Soul-Blast 1], look at the top five cards of your deck, choose up to one <Mushi> or Attack card from among them, reveal and put it into hand, and shuffle the deck.',
+    "[AUTO]:When your <Mushi> attacks, [COST][[Rest] an Attack card with grade less than or equal to your vanguard in the order zone], and use that card's Attack.",
+  ),
+  crest(
+    'DZ-BT02/EX31',
+    "The Quintuplets' Memories",
+    '[CONT]:You cannot ride cards other than <Quintuplet>, and your order zone is also regarded as memory.',
+    '[CONT]:When a card other than <Quintuplet> would be put into your memory, put it into drop instead.',
+    "[ACT][1/turn]:[COST][Soul-Blast 1], look at the same number of cards from the top of your deck as your vanguard's grade, choose up to one <Quintuplet> from among them, put it into memory, and put the rest on the bottom of the deck in any order. If you chose a unit card with the same card name as a card in your memory, you may call it to (RC) instead of putting it into memory.",
+  ),
   token('DZ-BT06/T01', 'Plant', {
     boost: true,
     race: 'Plant',
@@ -172,6 +225,56 @@ export const TOKENS: CardDef[] = [
     'Toy Hangar',
     '[AUTO]Order Zone:At the beginning of your main phase, if you have a vanguard with "Tokkoumaru" in its card name, perform one of the following.\n[COST][Dock a card with "Battle Beast Machine" or "Overdrive" in its card name from hand in your Toy Hangar], and draw a card.\nLook at the top seven cards of your deck, choose up to one card with "Battle Beast Machine" or "Overdrive" in its card name from among them, dock it in your Toy Hangar, and shuffle the deck.',
   ),
+  {
+    ...setOrder(
+      'DZ-BT11/EX32',
+      'Brave Knights Assemble!',
+      '(This represents a Brave Knights Assemble! token, and cannot be put in a deck)',
+      '[CONT]Order Zone:If you have a vanguard with "Bravern" in its card name, all of your units with ""TS"" in their card names get [Shield] +5000.',
+      '[ACT]Order Zone[1/turn]:If your opponent\'s vanguard is grade 2 or greater, [COST][Energy-Blast 3], choose a card with ""TS"" in its card name from your drop, and call it to (RC).',
+    ),
+    grade: 2,
+  },
+  {
+    ...setOrder(
+      'DZ-BT11/EX33',
+      'Soul-Stirring Clash',
+      '(This represents a Soul-Stirring Clash token, and cannot be put in a deck)',
+      '[ACT]Order Zone[1/turn]:[COST][Energy-Blast 3], choose a "Hero of the Future, Lulu" from your drop, and call it to (RC).',
+      '[AUTO]Order Zone:At the beginning of your battle phase, if you have a grade 3 or greater vanguard with "Superbia" in its card name, [COST][Soul-Blast 1], choose one of your opponent\'s front row rear-guards, until end of turn, that unit cannot intercept, and when your vanguard with "Superbia" in its card name would attack, it also battles that chosen unit as well.',
+    ),
+    grade: 2,
+  },
+  {
+    ...setOrder(
+      'DZ-BT13/EX35',
+      'A Silly But Fun Journey',
+      '[CONT]Order Zone:You cannot put set orders in your order zone other than this card and Grimoire cards.',
+      '[AUTO]Order Zone[1/turn]:When this card is put in the order zone, or your vanguard with "Frieren" in its card name is placed, search your deck or drop for up to one Grimoire card, and put it in the order zone. If you searched the deck, shuffle the deck.',
+      "[AUTO]Order Zone[1/turn]:When your <Frieren: Beyond Journey's End> normal unit is placed on (RC) during your turn, if it was placed other than during the battle phase, search your deck or drop for up to one Grimoire card, and put it in the order zone. If you searched the deck, shuffle the deck.",
+    ),
+    race: "Frieren: Beyond Journey's End",
+  },
+  setOrder(
+    'DZ-TB02/T01',
+    'Forge',
+    '(This represents a Forge token, and cannot be put in a deck)',
+    '[CONT]Order Zone:The [ACT] ability of "Forge" may only be used a total of one time a turn.',
+    '[ACT]Order Zone[1/turn]:[COST][Put a card other than [Heal] and [Over] from drop on the bottom of the deck], reveal cards from the top of your deck until the same number of normal units as the number of "Forge" in your order zone is revealed, choose one of the revealed normal units, and call it to (RC) as [Rest]. If that called unit\'s grade is less than or equal to your vanguard, [Stand] that unit, and it gets [Power] +5000 until end of turn for every other normal unit revealed by this effect. Shuffle the deck.',
+  ),
+  {
+    ...setOrder(
+      'DZ-TB01/T01',
+      'Shinobi Scrolls',
+      '(This represents a Shinobi Scrolls token, and cannot be put in a deck)',
+      "[ACT]Order Zone[1/turn]:[COST][Pay a gauge & put a card from hand into this card's Buddy Soul face down], and draw a card.",
+      "[ACT]Order Zone[1/turn]:Choose a <Ninja Arts> order other than blitz order from this card's Buddy Soul, and play it. (Playing that order counts towards the order limit)",
+      '[AUTO]Order Zone:At the end of your turn, if you have a grade 3 or greater vanguard with "Zanya" in its card name, and your order zone does not have a "Secret Sword, Lethal Formation", [COST][pay three gauges & declare final phase], choose a "Secret Sword, Lethal Formation" from this card\'s Buddy Soul, and put it into the order zone.',
+      "[AUTO]Order Zone[1/turn]:When your vanguard is attacked, choose a <Ninja Arts> blitz order from this card's Buddy Soul, and play it. (Playing that order counts towards the order limit)",
+    ),
+    race: 'Ninja Arts',
+    world: 'Katana World',
+  },
   token('D-BT05/T01', 'Momokke', {
     boost: true,
     race: 'Flame Dragon',
@@ -195,6 +298,25 @@ export const TOKENS: CardDef[] = [
       '[CONT](RC):This unit gets [Power] +5000 for each grade of your vanguard.',
       '[AUTO](RC)[1/turn]:When this unit is Alchemix, [Stand] this unit. If this unit is in the back row, you may move it to an open front row (RC) in the same column as this unit.',
       '[AUTO](RC):At the end of your turn, retire this unit. (This effect is mandatory)',
+    ],
+  }),
+  token('D-TB03/168', 'Skeleton Army', {
+    boost: true,
+    race: 'Bone',
+    text: ['(This represents a Skeleton Army token, and cannot be put in a deck)'],
+  }),
+  token('DZ-TB03/T01', 'Demon Wolf, Fenrir', {
+    grade: 3,
+    power: 23_000,
+    critical: 2,
+    drive: 2,
+    race: 'Asgard',
+    world: 'Legend World',
+    text: [
+      '(This represents a Demon Wolf, Fenrir token, and cannot be put in a deck)',
+      '[Call Cost][Pay five gauges]',
+      '[CONT]:This card can be placed into the Buddy Soul of "Gleipnir".',
+      '[CONT](RC):If you have a vanguard with "Kiri" in its card name, this unit cannot be affected by "Gleipnir".',
     ],
   }),
   // The card itself serves as the token.
@@ -240,44 +362,39 @@ export const TOKENS: CardDef[] = [
     race: 'Shadow Army',
     text: ['(This represents a Shadow Army token, and cannot be put in a deck)'],
   }),
+  ...PERSONA_TOKENS,
 ];
 
-/** Markers lie on circles, under the units there. Their printed cards are only ever looked at. */
+/**
+ * Markers lie on circles, under the units there, or in the order zone. Those of circles have a printed card only to be
+ * looked at.
+ */
 export const MARKER_CARDS: CardDef[] = [
-  token('MARKER/dragontree', 'Dragontree', {
-    power: 0,
-    critical: 0,
-    text: [
-      '(This represents a Dragontree marker, and cannot be put in a deck)',
-      'During your turn, if you have a vanguard with "Dragontree" or "Masques" in its card name, all of the units on this circle get [Power] +5000.',
-    ],
-  }),
-  token('MARKER/x-ceed-net', 'X-ceed NET', {
-    power: 0,
-    critical: 0,
-    text: [
-      '(This represents an X-ceed NET marker, and cannot be put in a deck)',
-      'If you have a vanguard with "Impauldio" in its card name, the unit on the (RC) with this marker gets all of the following.',
-      '[CONT](RC):During your turn, this unit gets [Power] +5000 for every two of your AutoMOD gauges.',
-      '[AUTO](RC):At the end of your turn, if this unit has "X-CeeDaNCe" in its card name, [COST][Energy-Blast 2], and return this unit to hand.',
-    ],
-  }),
-  token('MARKER/infinity-lens', 'Infinity Lens', {
-    power: 0,
-    critical: 0,
-    text: [
-      '(This represents an Infinity Lens marker, and cannot be put in a deck)',
-      'When this marker is put on (RC), draw a card.',
-    ],
-  }),
-  token('MARKER/crimson-moon', 'Crimson Moon', {
-    power: 0,
-    critical: 0,
-    text: ['(A Crimson Moon card that lies on this circle as a marker)'],
-  }),
-  token('MARKER/infinity-eyes', 'Infinity Eyes', {
-    power: 0,
-    critical: 0,
-    text: ['(This represents an Infinity Eyes marker, and cannot be put into a deck)'],
-  }),
+  marker(
+    'MARKER/dragontree',
+    'Dragontree',
+    '(This represents a Dragontree marker, and cannot be put in a deck)',
+    'During your turn, if you have a vanguard with "Dragontree" or "Masques" in its card name, all of the units on this circle get [Power] +5000.',
+  ),
+  marker(
+    'MARKER/x-ceed-net',
+    'X-ceed NET',
+    '(This represents an X-ceed NET marker, and cannot be put in a deck)',
+    'If you have a vanguard with "Impauldio" in its card name, the unit on the (RC) with this marker gets all of the following.',
+    '[CONT](RC):During your turn, this unit gets [Power] +5000 for every two of your AutoMOD gauges.',
+    '[AUTO](RC):At the end of your turn, if this unit has "X-CeeDaNCe" in its card name, [COST][Energy-Blast 2], and return this unit to hand.',
+  ),
+  marker(
+    'MARKER/infinity-lens',
+    'Infinity Lens',
+    '(This represents an Infinity Lens marker, and cannot be put in a deck)',
+    'When this marker is put on (RC), draw a card.',
+  ),
+  marker('MARKER/crimson-moon', 'Crimson Moon', '(A Crimson Moon card that lies on this circle as a marker)'),
+  marker(
+    'MARKER/infinity-eyes',
+    'Infinity Eyes',
+    '(This represents an Infinity Eyes marker, and cannot be put into a deck)',
+  ),
+  ...ARCANA_MARKERS,
 ];

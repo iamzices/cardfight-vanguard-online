@@ -52,6 +52,19 @@ export function isPerfect(board: Board, uid: number, chosen: number[]): boolean 
 const plain = (d: GuardDecision, board: Board, cards: number[]): number[] =>
   cards.filter((uid) => d.hand.includes(uid) && !board.def(uid)?.sentinel);
 
+/** Everything that can be chosen now. Some units only come along with one that intercepts. */
+export const guardChoices = (d: GuardDecision, chosen: number[]): number[] => [
+  ...d.hand,
+  ...d.intercept,
+  ...new Set(chosen.flatMap((uid) => d.company[uid] ?? [])),
+];
+/** Chooses a card, or puts it back along with whoever only came because of it. */
+export function toggledGuard(d: GuardDecision, chosen: number[], uid: number): number[] {
+  if (!chosen.includes(uid)) return [...chosen, uid];
+  const left = chosen.filter((card) => card !== uid);
+  return left.filter((card) => guardChoices(d, left).includes(card));
+}
+
 /** Of the same grade as a card already chosen, where only different ones may guard together. */
 export const clashes = (d: GuardDecision, board: Board, chosen: number[], uid: number): boolean =>
   d.grades !== undefined &&
@@ -220,12 +233,18 @@ function cheapest(d: GuardDecision, board: Board, target: number, need: number):
   const least = Math.max(d.atLeast, d.grades ?? 1);
   const hand = plain(d, board, d.hand);
   const grades = [...new Set(hand.map((uid) => board.grade(uid)))];
-  // At most one card is taken from each group, which is how grades are kept different.
-  const groups = [
+  /** A unit that intercepts, on its own and with everybody who may come along. */
+  const withCompany = (uid: number): number[][] => {
+    const ways = [[uid]];
+    for (const other of d.company[uid] ?? []) ways.push(...ways.map((cards) => [...cards, other]));
+    return ways;
+  };
+  // At most one entry is taken from each group, which is how grades are kept different.
+  const groups: number[][][] = [
     ...(d.grades
-      ? grades.map((grade) => hand.filter((uid) => board.grade(uid) === grade))
-      : hand.map((uid) => [uid])),
-    ...d.intercept.map((uid) => [uid]),
+      ? grades.map((grade) => hand.filter((uid) => board.grade(uid) === grade).map((uid) => [uid]))
+      : hand.map((uid) => [[uid]])),
+    ...d.intercept.map(withCompany),
   ];
   // The cheapest way to each shield and each number of cards from hand. More of either than it takes counts as enough.
   let best: (Way | undefined)[] = [{ shield: 0, fromHand: 0, cost: 0, cards: [] }];
@@ -234,15 +253,18 @@ function cheapest(d: GuardDecision, board: Board, target: number, need: number):
     const next = [...best];
     for (const way of best) {
       if (!way) continue;
-      for (const uid of group) {
-        const sum = way.shield + Math.floor(board.shieldFor(target, [uid]) / 1000);
+      for (const cards of group) {
+        if (cards.some((uid) => way.cards.includes(uid))) continue;
+        const sum = way.shield + Math.floor(board.shieldFor(target, cards) / 1000);
         const shield = Math.min(goal, sum);
-        const fromHand = d.hand.includes(uid) ? Math.min(least, way.fromHand + 1) : way.fromHand;
+        const calls = cards.filter((uid) => d.hand.includes(uid)).length;
+        const fromHand = Math.min(least, way.fromHand + calls);
+        const price = cards.reduce((total, uid) => total + PER_CARD + worth(board, uid), way.cost);
         // Of two ways that cost the same, the one with less shield to spare.
-        const cost = way.cost + PER_CARD + worth(board, uid) + (sum - shield) * 0.005;
+        const cost = price + (sum - shield) * 0.005;
         const place = at(shield, fromHand);
         if (cost < (next[place]?.cost ?? Number.POSITIVE_INFINITY))
-          next[place] = { shield, fromHand, cost, cards: [...way.cards, uid] };
+          next[place] = { shield, fromHand, cost, cards: [...way.cards, ...cards] };
       }
     }
     best = next;

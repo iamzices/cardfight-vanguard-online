@@ -179,3 +179,43 @@ test('Grhyaundra pays with the unit that attacked and another one, never with on
   const t = attacked(GRHY).yes();
   expect([t.me.at('FL'), t.me.at('FR'), t.me.rested('V')]).toEqual([null, null, false]);
 });
+
+describe('User of Triumph Dragon, Grandpa', () => {
+  const [GRANDPA, TRIUMPH] = ['DZ-SS08/Re01', 'DZ-TD01/001'];
+  test('lets your other grade 3 units intercept, and gives them a shield', () => {
+    const me = { V: GRANDPA, FL: G3, FR: G2, hand: [G3, G2] };
+    const shields = ['FL', 'FR', G3, G2].map((guardian) => {
+      const t = scenario({ active: 'opp', phase: 'battle', me }).attack('V', 'V');
+      return t.guard(guardian).me.shield;
+    });
+    expect(shields).toEqual([5000, 5000, 5000, 5000]);
+  });
+  test('gets Triple Drive for calling Triumph Dragon, who then stands for a few loud words', () => {
+    const me = { V: GRANDPA, hand: [G1], drop: [TRIUMPH, G3, G2], damage: 1 };
+    const called = (id: string) => {
+      const t = scenario({ me, opp: { V: G3, hand: 0 } }).act('V');
+      expect(t.ids(t.expect('cards').from)).toEqual([TRIUMPH, G3]);
+      t.pick(id).to('FL');
+      expect(t.me.drive()).toBe(id === TRIUMPH ? 3 : 2);
+      t.battle().attack('FL', 'V').until('battle');
+      return t.attack('V', 'V').until('battle', 'option', 'main');
+    };
+    const t = called(TRIUMPH).yes();
+    expect(t.expect('option').cost).toBe('Say "I Said Stand Up!!!"');
+    t.yes();
+    expect([t.me.rested('FL'), t.me.power('FL')]).toEqual([false, 23_000]);
+    // Nobody else is asked to stand up.
+    expect(called(G3).active).toBe('opp');
+  });
+});
+
+test('Flarestrike Dragon and Return Stroke Dragon pay for what they do when they arrive', () => {
+  const [FLARESTRIKE, RETURN_STROKE] = ['BSF2022/VGD02', 'BSF2023/VGD01'];
+  const me = { V: G3, hand: [FLARESTRIKE, RETURN_STROKE], damage: 2 };
+  const t = scenario({ me, opp: { FL: G2, FR: G1, BL: G1 } });
+  expect(t.call(FLARESTRIKE, 'FL').yes().me.power('V')).toBe(23_000);
+  t.call(RETURN_STROKE, 'FR').yes();
+  expect(t.expect('cards').from).toEqual([t.opp.uid('FL'), t.opp.uid('FR')]);
+  t.pick('FL');
+  expect([t.opp.at('FL'), t.me.power('FR'), t.me.faceUpDamage]).toEqual([null, 11_000, 0]);
+});

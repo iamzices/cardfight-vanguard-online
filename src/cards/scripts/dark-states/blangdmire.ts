@@ -4,7 +4,7 @@ import type { Ctx } from '#engine/ctx.ts';
 import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
 import type { Flow } from '#engine/questions.ts';
-import { isNewName, moveFrom, otherName, ownColumn, rearStood, rodeUponBy, tookPart } from '../phrases.ts';
+import { isNewName, moveFrom, ownColumn, rearStood, rodeUponBy, tookPart } from '../phrases.ts';
 
 const BLANGDMIRE: Filter = { has: 'Blangdmire' };
 const BLANGDMIRE_3: Filter = { has: 'Blangdmire', minGrade: 3 };
@@ -106,22 +106,6 @@ export default defineCards({
       if (kept.length >= 2) c.draw();
     }),
   ],
-  // Veidrock Dragon
-  'DZ-BT04/005': {
-    abilities: [
-      auto(when.placedOutsideBattle(), function* (c) {
-        c.soulCharge(1);
-        const callable = c.soul({ maxGrade: 2, where: otherName(c) });
-        if (!(yield* c.mayPay([counterBlast(1)], !callable.length))) return;
-        const called = yield* c.callFrom(callable);
-        if (!c.vgIs(BLANGDMIRE)) c.later('turnEnd', 'toSoul', called);
-      }),
-      cont('RC', (c) => {
-        if (c.myTurn) c.give(c.self, { power: 10_000 * Math.floor(voidSize(c) / 4) });
-      }),
-    ],
-    grants: { toSoul: later((c) => c.toSoul(c.targets)) },
-  },
   // Steam Fighter, Urnanshe
   'DZ-BT04/048': {
     abilities: [

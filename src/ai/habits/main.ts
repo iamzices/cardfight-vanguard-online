@@ -1,10 +1,10 @@
 /** The main phase: using abilities and building a formation. */
 import { type Answer, type DecisionOf, isFront, type RearCircle } from '#engine';
 import type { Game } from '#engine/game.ts';
+import { ordersLeft } from '#engine/orders.ts';
 import { columnOf } from '#engine/types.ts';
-import { orderEffects, readingOf } from '../reading.ts';
-import { TUNING as T } from '../tuning.ts';
-import { abilityWorth, cheapest, priceWorth, unitWorth } from '../worth.ts';
+import { readingOf } from '../reading.ts';
+import { abilityWorth, cheapest, orderWorth, priceWorth, unitWorth } from '../worth.ts';
 import { type Calling, Formation } from './formation.ts';
 
 type Main = DecisionOf<'main'>;
@@ -26,12 +26,6 @@ function actWorth(g: Game, d: Main, act: Main['act'][number]): number {
   const others = price.rested ? abilities.filter((x) => x.price.rested && x.timing !== 'act') : [];
   const instead = Math.max(0, ...others.map((x) => abilityWorth(g, d.side, x, { ...x.price, rested: 0 })));
   return abilityWorth(g, d.side, ability, { ...price, itself: 0, rested }) - self - instead;
-}
-
-/** An order does something at once, or keeps working in the order zone. */
-function orderWorth(g: Game, uid: number): number {
-  const def = g.def(uid);
-  return orderEffects(def).reduce((n, x) => n + x.gain, def.order === 'set' ? T.setOrder : 0);
 }
 
 /** Where to put the stack: on a circle its material leaves free, in the front row if possible. */
@@ -56,11 +50,12 @@ const best = <X extends { value: number }>(options: X[]): X | null =>
 
 /** `done` holds what not to do (again) this turn, as named by `deedOf`. */
 export function main(g: Game, d: Main, done: ReadonlySet<string>, calling?: Calling): Answer {
+  const orders = d.order.filter((uid) => !done.has(`${uid}`) && orderWorth(g, d.side, uid) > 0.05);
   const order = best(
-    d.order
-      .filter((uid) => !done.has(`${uid}`))
-      .map((uid) => ({ uid, value: orderWorth(g, uid) }))
-      .filter((o) => o.value > 0.05),
+    orders.map((uid) => {
+      const last = orders.length < 2 || ordersLeft(g, d.side, uid) < 2;
+      return { uid, value: orderWorth(g, d.side, uid, last) };
+    }),
   );
   if (order) return { kind: 'main', do: 'order', uid: order.uid };
   const dress = dressing(g, d);

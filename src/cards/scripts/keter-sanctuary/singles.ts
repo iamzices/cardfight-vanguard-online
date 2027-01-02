@@ -1,5 +1,14 @@
 import { act, auto, cont, defineCards, later, note, play, when } from '#engine/abilities.ts';
-import { counterBlast, custom, discard, energyBlast, move, moveSelf, soulBlast } from '#engine/costs.ts';
+import {
+  counterBlast,
+  custom,
+  discard,
+  energyBlast,
+  move,
+  moveSelf,
+  rest,
+  soulBlast,
+} from '#engine/costs.ts';
 import type { Ctx } from '#engine/ctx.ts';
 import type { Filter } from '#engine/filter.ts';
 import { isDeity, REAR_CIRCLES, type TriggerKind } from '#engine/types.ts';
@@ -19,8 +28,7 @@ const restAny = custom(
       intent: 'lose',
       verb: 'Rest',
     });
-    c.paid.rest.push(...units);
-    c.rest(units);
+    rest(c, units);
   },
 );
 /** Cards in soul or drop that were in the ride deck. */
@@ -383,6 +391,16 @@ export default defineCards({
         c.shuffle();
         if (card !== undefined && c.def(card).nation === 'keter-sanctuary')
           c.set(c.self, { drive: c.grade(card) }, 'turn');
+      }),
+    ],
+  },
+  // Magic That Controls Rocks Like Puppets
+  'DZ-BT13/EX26': {
+    partly: true,
+    abilities: [
+      auto(when.movedTo('order'), { text: 2 }, function* (c) {
+        const healed = yield* c.heal();
+        if (healed) c.g.move(c.top(1), 'damage', { by: c.cause, up: healed.up });
       }),
     ],
   },

@@ -1,5 +1,6 @@
 /** Before and at the start of a turn: who goes first, the opening hand, and riding. */
 import { FRONT_ROW, PERSONA_POWER } from '#engine';
+import { risesByItself } from '#engine/text.ts';
 import { amount, count } from '../../ui/numbers.ts';
 import { type Draft, type Mark, type Mode, type Move, type Q, toggled } from './types.ts';
 
@@ -54,11 +55,17 @@ export const mulligan: Mode<'mulligan'> = {
 
 type Ride = Q<'ride'>;
 const isPersonaRide = ({ d }: Ride, uid: number): boolean => d.persona.includes(uid);
-/** Any unit of the vanguard's own grade can be ridden as well (9.7.2), but that hardly ever brings anything. */
-const bringsNothing = (q: Ride, uid: number): boolean => {
-  const vanguard = q.board.vanguard(q.board.you);
-  return vanguard !== null && q.board.grade(uid) <= q.board.grade(vanguard) && !isPersonaRide(q, uid);
-};
+/**
+ * Any unit of the vanguard's own grade can be ridden as well (9.7.2), and so can those that the vanguard is going to take
+ * from the ride deck by itself. That hardly ever brings anything.
+ */
+function bringsNothing(q: Ride, uid: number): boolean {
+  const { board } = q;
+  const vanguard = board.vanguard(board.you);
+  if (vanguard === null || isPersonaRide(q, uid)) return false;
+  const rideDeck = board.mine.ride.flatMap((card) => board.def(card) ?? []);
+  return board.grade(uid) <= board.grade(vanguard) || risesByItself(board.def(vanguard)!, rideDeck);
+}
 /** Only rides from the ride deck cost a card. */
 const costsCard = ({ d }: Ride, uid: number | null): boolean =>
   uid !== null && d.deck.includes(uid) && d.discard.length > 0;
@@ -80,14 +87,18 @@ function rideMove(q: Ride, uid: number): Move {
 }
 
 export const ride: Mode<'ride'> = {
-  say: ({ d }) =>
-    d.deck.length && d.discard.length ? 'Ride phase. Choose a card to discard for the ride.' : 'Ride phase.',
-  begin: (q) => chooseRide(q, q.d.deck[0] ?? q.d.persona[0] ?? null),
+  say: (q) =>
+    costsCard(q, q.draft.held) ? 'Ride phase. Choose a card to discard for the ride.' : 'Ride phase.',
+  begin: (q) => chooseRide(q, q.d.deck.find((uid) => !bringsNothing(q, uid)) ?? q.d.persona[0] ?? null),
   marks: (q) => {
     const { d, draft, board } = q;
     const { held } = draft;
     const marks = new Map<number, Mark>();
-    for (const uid of d.deck) marks.set(uid, { look: uid === held ? 'chosen' : 'ready' });
+    for (const uid of d.deck)
+      marks.set(uid, {
+        look: uid === held ? 'chosen' : 'ready',
+        ...(bringsNothing(q, uid) && { weak: true }),
+      });
     if (costsCard(q, held))
       for (const uid of d.discard)
         marks.set(

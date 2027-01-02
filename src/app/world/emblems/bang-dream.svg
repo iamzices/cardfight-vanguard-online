@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+<title>BanG Dream!</title>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#ffd3dc"/><stop offset=".5" stop-color="#ff8ea6"/><stop offset="1" stop-color="#d94a6e"/></linearGradient>
+<linearGradient id="b" x1="1" x2="0" y2="1"><stop stop-color="#ff9fb4"/><stop offset="1" stop-color="#ffdbe2"/></linearGradient>
+<path fill="#0d0608" stroke="#0d0608" stroke-width="2.6" stroke-linejoin="round" d="M39.6 21.4L15.2 62.5L52.4 32.6zM47.9 46.3L17.4 69.8L54.1 57.7zM56.4 5.2L57.2 16.5L67 22.2L56.5 26.5L54.1 37.5L46.8 28.9L35.6 30L41.5 20.4L37 10.1L47.9 12.8zM61.8 36.8L61.2 45.8L68.2 51.3L59.5 53.5L56.4 61.9L51.6 54.3L42.7 54L48.4 47.1L46 38.5L54.3 41.8zM15.2 3.3L20.2 9.2L27.8 8.4L23.7 14.9L26.8 21.9L19.4 20.1L13.7 25.2L13.1 17.5L6.5 13.7L13.6 10.8zM13.5 27.1L15.1 32.5L20.4 34.3L15.8 37.5L15.7 43.1L11.3 39.7L5.9 41.4L7.8 36.1L4.5 31.5L10.1 31.7z"/>
+<path fill="url(#b)" stroke="#fff" stroke-width="1" stroke-linejoin="round" d="M39.6 21.4L15.2 62.5L52.4 32.6zM47.9 46.3L17.4 69.8L54.1 57.7z"/>
+<path fill="url(#a)" stroke="#fff" stroke-width="1.3" stroke-linejoin="round" d="M56.4 5.2L57.2 16.5L67 22.2L56.5 26.5L54.1 37.5L46.8 28.9L35.6 30L41.5 20.4L37 10.1L47.9 12.8zM61.8 36.8L61.2 45.8L68.2 51.3L59.5 53.5L56.4 61.9L51.6 54.3L42.7 54L48.4 47.1L46 38.5L54.3 41.8zM15.2 3.3L20.2 9.2L27.8 8.4L23.7 14.9L26.8 21.9L19.4 20.1L13.7 25.2L13.1 17.5L6.5 13.7L13.6 10.8zM13.5 27.1L15.1 32.5L20.4 34.3L15.8 37.5L15.7 43.1L11.3 39.7L5.9 41.4L7.8 36.1L4.5 31.5L10.1 31.7z"/>
+</svg>

@@ -5,11 +5,20 @@
 import { mostPerTrigger } from './checks.ts';
 import type { Game } from './game.ts';
 import type { Decision } from './questions.ts';
-import { type Flag, type Gauge, isBlank, type LossReason } from './state.ts';
+import {
+  type Beside,
+  BUDDY_SOUL,
+  type Flag,
+  type Gauge,
+  GROWTH_FACTOR,
+  isBlank,
+  type LossReason,
+} from './state.ts';
 import { usedUp } from './timing.ts';
 import {
   type BattleStep,
   type Circle,
+  canGuard,
   forLists,
   LIST_ZONES,
   type ListZone,
@@ -30,8 +39,13 @@ export interface CardView {
   up: boolean;
   /** A locked card, which is no unit. */
   locked?: true;
+  /** What lies beneath it: its originalDress or its growth factor. */
   under?: number[];
+  /** The cards of its Buddy Soul, which lie beneath it as well. */
+  buddySoul?: number[];
   gauge?: Gauge;
+  /** What it lies beside the vanguard as, or is being played as. */
+  beside?: Beside;
   /**
    * Current values, for units on the field and guardians. They can be below zero. Your own hand has `grade` and
    * `shield`; during an opposing attack that is what the card would be worth as a guardian.
@@ -42,9 +56,13 @@ export interface CardView {
   shield?: number;
   grade?: number;
   flags?: Flag[];
+  /** The unit that goes to the guardian circle whenever this one does. */
+  companion?: number;
   marks?: Record<string, number>;
   /** Named states it is in, such as "Malwyrm". */
   states?: string[];
+  /** Its Arcana, which its player can have markers of. */
+  arcana?: string[];
   /** Abilities for once a turn that it has used, by the number of their paragraph. */
   used?: number[];
 }
@@ -75,6 +93,8 @@ export interface SideView extends Record<Exclude<ListZone, 'deck'>, number[]> {
   unseen: Unseen;
   personaRode: boolean;
   divineUsed: boolean;
+  /** The order zone is also regarded as memory (17.14.1). */
+  memory: boolean;
   /** Named states this player is in, such as "Final Rush". */
   states: string[];
   /** Everything else that currently applies to this player as a whole: the card and the paragraph that say so. */
@@ -101,13 +121,16 @@ export interface PlayerView {
   reason: LossReason | null;
 }
 
+/** A growth factor lies beneath its unit and not with the gauges (17.15.6.2). */
+const isGrowthFactor = (g: Game, uid: number): boolean => g.card(uid).gauge?.name === GROWTH_FACTOR;
+
 function cardView(g: Game, uid: number, known: boolean): CardView {
   const c = g.card(uid);
   const view: CardView = {
     uid,
     owner: c.owner,
     side: c.side,
-    zone: c.zone,
+    zone: isGrowthFactor(g, uid) ? 'under' : c.zone,
     circle: c.circle,
     rest: c.rest,
     up: c.up,
@@ -115,19 +138,24 @@ function cardView(g: Game, uid: number, known: boolean): CardView {
   if (c.locked) view.locked = true;
   if (!known) return view;
   view.def = c.def;
-  if (c.under.length) view.under = c.under.slice();
+  const under = c.under.concat(g.growthFactorOf(uid) ?? []);
+  if (under.length) view.under = under;
   if (c.gauge) view.gauge = { ...c.gauge };
-  if ((c.zone === 'circle' && !c.locked) || c.zone === 'gc') {
+  if (c.beside) view.beside = c.beside;
+  if ((c.zone === 'circle' && g.isUnit(uid)) || c.zone === 'gc') {
     view.power = g.power(uid);
     view.critical = g.critical(uid);
     view.shield = g.shield(uid);
     view.grade = g.grade(uid);
     if (c.circle === 'V' || g.has(uid, 'drives')) view.drive = g.drive(uid);
     view.flags = [...g.values(uid).flags];
+    const companion = g.companionOf(uid);
+    if (companion !== undefined) view.companion = companion;
   }
   if (Object.keys(c.marks).length) view.marks = { ...c.marks };
-  const { states } = g.values(uid);
+  const { states, arcana } = g.values(uid);
   if (states.length) view.states = [...new Set(states)];
+  if (arcana.length) view.arcana = [...new Set(arcana)];
   if (c.zone === 'circle') {
     const used = usedUp(g, uid);
     if (used.length) view.used = used;
@@ -138,7 +166,9 @@ function cardView(g: Game, uid: number, known: boolean): CardView {
 /** The named states a player is in. */
 const statesOf = (g: Game, side: Side): string[] => [
   ...new Set(g.s.mods.filter((m) => m.side === side).flatMap((m) => m.state ?? [])),
+  ...g.rules(side).buddies.map((name) => `Buddy Monster: ${name}`),
 ];
+const isBuddySoul = (g: Game, uid: number): boolean => g.card(uid).gauge?.name === BUDDY_SOUL;
 
 /** What applies to a player as a whole, each source once. */
 function effectsOn(g: Game, side: Side): SideView['effects'] {
@@ -209,8 +239,9 @@ export function viewFor(g: Game, you: Side, decision: Decision | null = null): P
     if (mine)
       for (const u of p.hand) {
         cards[u]!.grade = g.grade(u);
-        if (g.def(u).kind === 'unit')
-          cards[u]!.shield = s.battle?.side !== side && s.battle ? g.shieldIfGuarding(u) : g.shield(u);
+        if (canGuard(g.def(u)))
+          cards[u]!.shield =
+            s.battle?.side !== side && s.battle ? g.asIfGuarding(u, () => g.shield(u)) : g.shield(u);
       }
     for (const u of p.gc) for (const below of g.card(u).under) add(below, true);
     for (const u of Object.values(p.circles)) {
@@ -218,8 +249,13 @@ export function viewFor(g: Game, you: Side, decision: Decision | null = null): P
       add(u, sees(g, you, u));
       for (const below of g.card(u).under) add(below, true);
     }
+    for (const u of p.gauge) {
+      const host = isBuddySoul(g, u) ? cards[g.card(u).gauge?.of ?? -1] : undefined;
+      if (host) host.buddySoul = [...(host.buddySoul ?? []), u];
+    }
     return {
       ...forLists((zone) => p[zone].slice()),
+      gauge: p.gauge.filter((u) => !isBuddySoul(g, u) && !isGrowthFactor(g, u)),
       deck: p.deck.length,
       top: p.openTop !== null && p.deck[0] === p.openTop ? g.card(p.openTop).def : null,
       circles: { ...p.circles },
@@ -230,6 +266,7 @@ export function viewFor(g: Game, you: Side, decision: Decision | null = null): P
       unseen: unseenOf(g, you, side),
       personaRode: g.personaRides(side) > 0,
       divineUsed: !!p.fight.divine,
+      memory: g.rules(side).memory,
       states: statesOf(g, side),
       effects: effectsOn(g, side),
     } satisfies SideView;

@@ -64,6 +64,14 @@ const overrides: Overrides = {
       '[AUTO](RC):When you play a Persona Shield ticket, [COST][Soul-Blast 1], and move this unit to (GC).',
     ],
   },
+  // The list has the values of another card.
+  'Five Horned Beetle': {
+    text: ['Power120', 'Skill90', 'Finishing Attack:Hitting', 'Super Finishing Attack:"Dangun"'],
+  },
+  // The list has the values of another card.
+  'Flat Stag-beetle': {
+    text: ['Power120', 'Skill90', 'Finishing Attack:Pinching', 'Super Finishing Attack:"Kingfisher Hug"'],
+  },
   'Follower Rabbits': {
     text: [
       '[CONT](RC):During your turn, this unit gets [Power] +1000 for each of your rear-guards with the same card name as this unit. (Including this unit)',
@@ -81,6 +89,10 @@ const overrides: Overrides = {
       '[AUTO]:When this unit is placed on (RC) other than during the battle phase, if you have a vanguard with "Sylvan Horned Beast" in its card name, [COST][Energy-Blast 3], and perform one of the following.\n• Choose a card with "Sylvan Horned Beast" in its card name and grade less than or equal to your vanguard from your drop, and call it to (RC).\n• If your vanguard is "Sylvan Horned Beast King of Calamity, Magnolia Masques", choose a grade 3 or less card with "Dragontree" in its card name from your drop, and call it to (RC).',
       '[AUTO](RC):When your unit with "Sylvan Horned Beast" in its card name is attacked, [COST][retire this unit], choose one of the units being attacked, and it gets [Power] +10000 until end of that battle.',
     ],
+  },
+  // The list has the values of another card.
+  'Japanese Beetle': {
+    text: ['Power120', 'Skill90', 'Finishing Attack:Throwing', 'Super Finishing Attack:"Tornado Throw"'],
   },
   'Judgment Maelstrom': {
     text: [

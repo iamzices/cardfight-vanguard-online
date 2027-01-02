@@ -71,7 +71,7 @@ export const Piles = memo(function Piles({ layout, board, prompt }: PilesProps) 
         // They share a place, one after the other.
         const strides = !s.ride.length && s.gzone.length > 0;
         if ((zone === 'ride' && strides) || (zone === 'gzone' && !strides)) return null;
-        const n = zone === 'crest' ? s.energy : zone === 'deck' ? s.deck : s[zone as 'drop'].length;
+        const n = zone === 'crest' ? s.energy : zone === 'deck' ? s.deck : board.pile(side, zone).length;
         const key = `${side}:${zone}`;
         const props = { board, side, zone, n, rect, wide, ready: usable.has(key) };
         if (!wide && COUNTERS.includes(zone)) {
@@ -104,8 +104,13 @@ interface PileProps {
   ready: boolean;
 }
 
-const nameOf = ({ board, side, zone, n }: PileProps): string =>
-  `${side === board.you ? 'Your' : `${board.players[side].name}’s`} ${LABELS[zone]?.toLowerCase()}, ${n}`;
+/** What stands on the mat there. The order zone is memory for some. */
+const labelOf = ({ board, side, zone }: PileProps): string =>
+  zone === 'order' && board.view.sides[side].memory ? 'Memory' : LABELS[zone]!;
+const nameOf = (props: PileProps): string => {
+  const { board, side, n } = props;
+  return `${side === board.you ? 'Your' : `${board.players[side].name}’s`} ${labelOf(props).toLowerCase()}, ${n}`;
+};
 
 function Pile(props: PileProps) {
   const { board, side, zone, n, rect, ready, wide } = props;
@@ -121,7 +126,7 @@ function Pile(props: PileProps) {
         disabled={!opens}
         data-pile={opens ? `${side}:${zone}` : undefined}
       >
-        {(wide || n === 0) && <Engraved word={LABELS[zone]!} />}
+        {(wide || n === 0) && <Engraved word={labelOf(props)} />}
         {zone === 'deck' && n > 0 && (
           <span className={styles.deck} style={{ '--deep': `${Math.ceil(n / 9)}px` } as CSSProperties}>
             {top ? <CardFace card={top} variant="unit" /> : <CardBack />}

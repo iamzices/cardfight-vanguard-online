@@ -64,9 +64,8 @@ export default defineCards({
           const units = yield* c.choose(c.oppRears(), { intent: 'harm' });
           if (!units.length) return;
           c.dominate(units, 'others');
-          // The duration is that of the battle, the only one that follows before anything else can happen.
-          c.set(units, { drive: 1 }, 'turn');
-          c.flag(units, 'drives', 'turn');
+          c.set(units, { drive: 1 }, 'battle');
+          c.flag(units, 'drives', 'battle');
           c.later('battleEnd', 'retires', units);
         },
       ),

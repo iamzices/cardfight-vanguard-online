@@ -2,6 +2,9 @@
 import { describe, expect, test } from 'vitest';
 import { act, auto, cont, later, overDress, play, when, xoverDress } from '#engine/abilities.ts';
 import { moveSelf, soulBlast } from '#engine/costs.ts';
+import type { Ctx } from '#engine/ctx.ts';
+import { GROWTH_FACTOR } from '#engine/state.ts';
+import type { ListZone } from '#engine/types.ts';
 import { card } from '../support/card.ts';
 import { G0, G1, G2, G3, scenario } from '../support/scenario.ts';
 
@@ -56,6 +59,23 @@ describe('arriving on the field', () => {
     t.match.game.lock([t.me.uid('BC')], null);
     t.act('V').pick(KOOCY, G1).to('FL');
     expect([t.me.at('FL'), t.me.zone('drop')]).toEqual([G1, [KOOCY, G3, G3]]);
+  });
+  test('a card that would be called goes elsewhere if something says so, and nobody makes room for it', () => {
+    const shy = card([
+      cont('anywhere', (c) =>
+        c.reroute(c.self, (to, by) => (to === 'circle' && !by ? { to: 'drop' } : null)),
+      ),
+    ]);
+    const host = card([
+      act('RC', {}, function* (c) {
+        yield* c.callFrom(c.hand(), { to: ['FL'] });
+      }),
+    ]);
+    const t = scenario({ me: { FL: G2, BL: host, hand: [shy, shy] } });
+    t.call(shy, 'FL');
+    expect([t.me.at('FL'), t.me.zone('drop')]).toEqual([G2, [shy]]);
+    t.act('BL').until('main');
+    expect([t.me.at('FL'), t.me.zone('drop')]).toEqual([shy, [shy, G2]]);
   });
   test('an order chosen for a call goes to the drop zone instead (4.4.3)', () => {
     const TWINCAST = 'DZ-BT03/043';
@@ -340,6 +360,11 @@ describe('leaving the field', () => {
     const { cards, sides } = t.match.view(1);
     expect(sides[0].ride.map((u) => cards[u]!.def)).toEqual([G2]);
   });
+  test('a token that is locked is gone at once (15.4.3.3)', () => {
+    const t = scenario({ me: { FL: 'TOKEN/shadow-army', FR: G1 } });
+    t.match.game.lock([t.me.uid('FL'), t.me.uid('FR')], null);
+    expect([t.me.at('FL'), t.match.game.isLocked(0, 'FR')]).toEqual([null, true]);
+  });
   test('a unit that has already moved cannot be put into soul as a payment', () => {
     const swift = card([auto(when.attackEnds('RC'), { cost: [moveSelf('soul')] }, (c) => void c.draw(1))]);
     const bouncer = card([auto(when.event('battleEnded', 'RC'), (c) => c.toHand(c.rears({ other: true })))]);
@@ -347,6 +372,66 @@ describe('leaving the field', () => {
     t.battle().attack('FL', 'V').first(bouncer);
     expect(t.me.zone('hand')).toEqual([swift]);
     expect(t.asking.kind).toBe('battle');
+  });
+});
+
+describe('a growth factor', () => {
+  /** A card that grows from any unit of grade 0, and may leave it behind again. */
+  const grown = card([
+    cont('hand/drop', (c) => c.growsFrom(c.self, { grade: 0 })),
+    act('RC', {}, (c) => c.leaveGrowthFactor({ rest: true })),
+  ]);
+  /** Does something with the first rear-guard of the front row. */
+  const acting = (run: (c: Ctx, unit: number) => void): string =>
+    card([act('RC', {}, (c) => run(c, c.rears({ row: 'front' })[0]!))]);
+
+  test('is the unit that such a card is called onto, by whatever it is called (17.15.6.2)', () => {
+    const t = scenario({ me: { FL: G0, FR: G1, hand: [grown, grown] } })
+      .call(grown, 'FL')
+      .call(grown, 'FR');
+    expect([t.me.zone('gauge'), t.me.zone('drop')]).toEqual([[G0], [G1]]);
+    const caller = card([act('RC', {}, (c) => c.call(c.drop(), { to: ['FL'] }))]);
+    const other = scenario({ me: { FL: G0, BC: caller, drop: [grown] } }).act('BC');
+    expect([other.me.zone('gauge'), other.me.zone('drop')]).toEqual([[G0], []]);
+  });
+  test('stays the same unit, and is what it was before when it is left behind (17.15.6.2.1, 17.15.6.7)', () => {
+    const seed = card([act('RC', { limit: 'turn' }, (c) => c.give(c.self, { power: 5000 }, 'turn'))], {
+      grade: 0,
+    });
+    const t = scenario({ me: { FL: seed, hand: [grown] } })
+      .act('FL')
+      .call(grown, 'FL');
+    expect([t.me.power('FL'), t.canAct(seed)]).toEqual([10_000, false]);
+    t.act('FL');
+    expect([t.me.at('FL'), t.me.rested('FL'), t.me.power('FL')]).toEqual([seed, true, 15_000]);
+    expect([t.canAct('FL'), t.me.zone('hand'), t.me.zone('gauge')]).toEqual([false, [grown], []]);
+  });
+  test('goes wherever its unit goes (17.15.6.4)', () => {
+    for (const [zone, run] of [
+      ['hand', (c, unit) => c.toHand(unit)],
+      ['soul', (c, unit) => c.toSoul(unit)],
+      ['bind', (c, unit) => c.toBind(unit)],
+      ['drop', (c, unit) => void c.retire(unit)],
+    ] as [ListZone, (c: Ctx, unit: number) => void][]) {
+      const t = scenario({ me: { FL: G0, BC: acting(run), hand: [grown] } })
+        .call(grown, 'FL')
+        .act('BC');
+      expect([t.me.zone(zone).toSorted(), t.me.count('gauge')]).toEqual([[G0, grown].toSorted(), 0]);
+    }
+  });
+  test('stays beneath a unit that changes its circle, is locked, or guards (7.30.7)', () => {
+    const locker = acting((c, unit) => void c.unlock(c.lock(unit)));
+    const t = scenario({ me: { BL: G0, BC: locker, hand: [grown] } }).call(grown, 'BL');
+    t.answer({ kind: 'main', do: 'move', from: 'BL', to: 'FL' }).act('BC');
+    expect(t.match.game.growthFactorOf(t.me.uid('FL'))).toBeDefined();
+    const other = scenario({
+      active: 'opp',
+      phase: 'battle',
+      me: { FL: grown, gauges: { [GROWTH_FACTOR]: [G0] }, gaugesOn: 'FL', hand: 1 },
+    });
+    other.attack('V', 'V').guard('FL');
+    expect(other.me.zone('gauge')).toEqual([G0]);
+    expect(other.noGuard().me.zone('drop').toSorted()).toEqual([G0, grown].toSorted());
   });
 });
 

@@ -2,7 +2,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { fallback } from '#ai/fallback.ts';
 import { simpleAnswer } from '#ai/simple.ts';
-import { STARTER_DECKS } from '#cards/decks/index.ts';
+import { STARTER_DECKS, starterDeck } from '#cards/decks/index.ts';
 import { type Answer, type DeckList, Match, type Side } from '#engine';
 import { COMPUTER, type Director, HUMAN } from '#match/director.ts';
 import { lesson } from '#match/lesson/lesson.ts';
@@ -23,9 +23,12 @@ function open(director: Director, saved?: Saved) {
     stored: (): Saved => JSON.parse(JSON.stringify(session.save())),
   };
 }
-const against = (seed: string): Director => {
+const against = (seed: string, decks?: [DeckList, DeckList]): Director => {
   const pick = (n: number): DeckList => STARTER_DECKS[(seed.length * n) % STARTER_DECKS.length]!;
-  return { setup: { seed, decks: [pick(3), pick(5)] }, opponent: (match) => simpleAnswer(match, COMPUTER) };
+  return {
+    setup: { seed, decks: decks ?? [pick(3), pick(5)] },
+    opponent: (match) => simpleAnswer(match, COMPUTER),
+  };
 };
 /** Decisions are numbered afresh after an interruption; nothing else may differ. */
 const asked = ({ decision }: Update): object | null => decision && { ...decision, id: 0 };
@@ -180,7 +183,9 @@ test.each([
     if (isBroken) mistakes++;
     return isBroken;
   });
-  const play = open(against('a broken card'));
+  // With this deck on both sides, either player has to choose cards often enough.
+  const deck = starterDeck('seza')!;
+  const play = open(against('a broken card', [deck, deck]));
   for (let i = 0; i < 1000 && play.latest.decision; i++) {
     const { match } = play.session;
     // Whoever is told that it did not work does something else.

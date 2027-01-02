@@ -1,17 +1,20 @@
 /** The turn: phases, riding, and everything a player can do in the main phase. */
 import type { AbilityOptions, ActAbility, DressAbility } from './abilities.ts';
 import { isActiveIn } from './abilities.ts';
-import { battleLoop, orderedAttacks } from './battle.ts';
+import { battleLoop, mayAttackNow, orderedAttacks } from './battle.ts';
 import { detachAll } from './beside.ts';
+import { callNormally, normalCalls } from './callCost.ts';
+import { either } from './costs.ts';
 import { Ctx } from './ctx.ts';
 import type { Game } from './game.ts';
+import { clearMusic } from './music.ts';
 import { canPlayOrder, playOrder } from './orders.ts';
 import { costLabel, pricesOf } from './paying.ts';
 import { Query } from './query.ts';
 import { ask, askBoth, chooseLoss, type Flow, type MainOptions, type Question } from './questions.ts';
 import { isPersonaRide, mayRide, rideCard } from './rides.ts';
 import { announce, checkTiming, conclude, perform, usable } from './timing.ts';
-import { isDeity, other, type Phase, REAR_CIRCLES, type RearCircle, type Side } from './types.ts';
+import { isDeity, isMusic, other, type Phase, REAR_CIRCLES, type RearCircle, type Side } from './types.ts';
 import { leastValuable } from './worth.ts';
 
 const OPENING_HAND = 5;
@@ -67,14 +70,29 @@ function* setup(g: Game): Flow {
     g.draw(side, cards.length);
     g.shuffle(side);
   }
+  for (const side of [0, 1] as const) g.emit({ type: 'stoodUp', uid: g.vanguard(side), side });
   g.startTurn(g.s.first, 1);
 }
 
+/** "You may choose to not [Stand] this unit in your stand phase." */
+function* staysRested(g: Game, side: Side, uid: number): Flow<boolean> {
+  if (!g.card(uid).rest || !g.has(uid, 'mayStayRested')) return false;
+  const c = new Ctx(g, { def: g.card(uid).def, key: '', uid, side });
+  return yield* c.confirm('Leave it rested?');
+}
+
 function* standPhase(g: Game, side: Side): Flow {
+  // What the vanguards have triggered by standing up waits for the first of these phases (9.2.1).
+  yield* checkTiming(g);
+  if (g.over) return;
   yield* begin(g, 'stand', side);
   if (g.over) return;
-  const units = g.unitsOf(side).filter((u) => !g.has(u, 'doesNotStand'));
+  const units: number[] = [];
+  for (const u of g.unitsOf(side))
+    if (!g.has(u, 'doesNotStand') && !(yield* staysRested(g, side, u))) units.push(u);
   g.setRest([...units, ...g.s.players[side].order], false);
+  // Whose next stand phase it is depends on who has the unit by then (7.39.1.3).
+  g.expire((m) => m.until === 'standPhase' && m.on.some((u) => g.card(u).side === side));
   yield* checkTiming(g);
   g.enter('draw');
 }
@@ -148,7 +166,9 @@ function* rideStep(g: Game, side: Side): Flow {
     discardable.length || free || other
       ? ride.filter((u) => ridable(u) && !g.card(u).up && g.grade(u) === grade + 1)
       : [];
-  const fromHand = hand.filter((u) => ridable(u) && (g.grade(u) === grade || g.grade(u) === grade + 1));
+  const fromHand = g.rules(side).noRideFromHand
+    ? []
+    : hand.filter((u) => ridable(u) && (g.grade(u) === grade || g.grade(u) === grade + 1));
   if (fromDeck.length || fromHand.length) {
     const answer = yield* ask<'ride'>({
       side,
@@ -237,13 +257,18 @@ function* activatable(g: Game, side: Side): Generator<Activatable> {
   for (const card of g.s.cards) {
     if (card.zone === 'deck' || card.zone === 'removed' || card.owner !== card.side) continue;
     if (card.zone === 'circle' && g.has(card.uid, 'noAct')) continue;
-    if (g.rules(side).noAct.some((name) => g.names(card.uid).includes(name))) continue;
+    const { noAct, noActInHand } = g.rules(side);
+    const banned = card.zone === 'hand' ? [...noAct, ...noActInHand] : noAct;
+    if (banned.some((cards) => g.matches(card.uid, cards))) continue;
     for (const { ref, ability } of g.abilitiesOf(card.uid)) {
       if (ability.kind !== 'act' || !isActiveIn(card, ability.where)) continue;
       // Prisons offer their release to the other player.
       if ((ability.options.foreign ? other(card.side) : card.side) !== side) continue;
       const c = new Ctx(g, { ...ref, uid: card.uid, side }, null, [], card.side);
-      if (usable(g, c, ability.options)) yield { c, ability };
+      const { cost } = ability.options;
+      const ways = cost?.length ? g.values(card.uid).actsPaidWith : [];
+      const options = { ...ability.options, ...(cost && ways.length && { cost: [either(cost, ...ways)] }) };
+      if (usable(g, c, options)) yield { c, ability: { ...ability, options } };
     }
   }
 }
@@ -264,18 +289,23 @@ function mainOptions(g: Game, side: Side): MainOptions & { abilities: Activatabl
   const { hand, circles } = g.s.players[side];
   const limit = g.grade(g.vanguard(side));
   const { noCall } = g.rules(side);
-  const callable = hand.filter(
-    (u) =>
+  const calls = hand.flatMap((u) => {
+    const mayBeCalled =
       g.def(u).kind === 'unit' &&
-      (g.grade(u) <= limit || (isDeity(g.def(u)) && g.rules(side).astralPlanes.length > 0)) &&
-      !g.has(u, 'cannotBeCalled') &&
-      !g.names(u).some((name) => noCall.includes(name)) &&
-      g.callableTo(u).length > 0,
-  );
+      (g.grade(u) <= limit ||
+        g.has(u, 'ignoresGrade') ||
+        (isDeity(g.def(u)) && g.rules(side).astralPlanes.length > 0)) &&
+      !g.names(u).some((name) => noCall.includes(name));
+    const circles = mayBeCalled ? normalCalls(g, side, u) : [];
+    return circles.length ? [[u, circles] as const] : [];
+  });
   /** Cards that cannot go to every circle that is not locked. */
   const free = REAR_CIRCLES.filter((circle) => !g.isLocked(side, circle)).length;
-  const only = Object.fromEntries(
-    callable.map((u) => [u, g.callableTo(u)] as const).filter(([, circles]) => circles.length < free),
+  const only = Object.fromEntries(calls.filter(([, circles]) => circles.length < free));
+  const growsFrom = Object.fromEntries(
+    calls
+      .map(([u]) => [u, g.rearsOf(side).filter((unit) => g.growsFrom(u, unit))] as const)
+      .filter(([, units]) => units.length > 0),
   );
   const abilities = [...activatable(g, side)];
   const dress: MainOptions['dress'] = [];
@@ -286,14 +316,15 @@ function mainOptions(g: Game, side: Side): MainOptions & { abilities: Activatabl
     if (ability && onto.length) dress.push({ uid, onto, anywhere: ability.anywhere });
   }
   return {
-    call: callable,
+    call: calls.map(([u]) => u),
     ...(Object.keys(only).length > 0 && { only }),
+    ...(Object.keys(growsFrom).length > 0 && { growsFrom }),
     move: [...COLUMNS, ...(g.rules(side).movesSideways ? ROWS : [])].filter(([a, b]) => {
       const ways = [
         [circles[a], b],
         [circles[b], a],
       ] as const;
-      const units = ways.flatMap(([uid, to]) => (uid === null ? [] : [{ uid, to }]));
+      const units = ways.flatMap(([uid, to]) => (uid === null || isMusic(g.def(uid)) ? [] : [{ uid, to }]));
       return (
         units.length > 0 &&
         units.every(
@@ -315,7 +346,9 @@ function mainOptions(g: Game, side: Side): MainOptions & { abilities: Activatabl
         prices: pricesOf(c, options.cost),
         ...(options.idle?.(c) && { idle: true as const }),
       })),
-    order: [...hand, ...g.fromPiles(side)].filter((u) => canPlayOrder(g, side, u, ['normal', 'set'])),
+    order: [...hand, ...g.fromPiles(side)].filter((u) =>
+      canPlayOrder(g, side, u, ['normal', 'set', 'trigger']),
+    ),
     dress,
     abilities,
   };
@@ -337,7 +370,7 @@ function* mainPhase(g: Game, side: Side): Flow {
           x.length === y.length && x.every((u) => y.includes(u));
         switch (a.do) {
           case 'call':
-            return options.call.includes(a.uid) && g.callableTo(a.uid).includes(a.circle)
+            return options.call.includes(a.uid) && normalCalls(g, side, a.uid).includes(a.circle)
               ? null
               : 'You cannot call that card.';
           case 'move':
@@ -355,7 +388,9 @@ function* mainPhase(g: Game, side: Side): Flow {
               (d) =>
                 d.uid === a.uid &&
                 d.onto.some((o) => sameSet(o, a.onto)) &&
-                (d.anywhere || a.onto.some((u) => g.card(u).circle === a.circle)),
+                (d.anywhere
+                  ? g.mayStandOn(a.uid, side, a.circle)
+                  : a.onto.some((u) => g.card(u).circle === a.circle)),
             )
               ? null
               : 'It cannot be placed there.';
@@ -365,7 +400,10 @@ function* mainPhase(g: Game, side: Side): Flow {
       },
     });
     if (answer.do === 'end') break;
-    if (answer.do === 'call') g.place(answer.uid, side, answer.circle, 'normal');
+    if (answer.do === 'call') yield* callNormally(g, side, answer.uid, answer.circle);
+    // Music makes way for units (17.4.4).
+    if (answer.do === 'dress') yield* clearMusic(g, side, [answer.circle]);
+    if (answer.do === 'move') yield* clearMusic(g, side, [answer.from, answer.to]);
     if (answer.do === 'move') {
       const [one, two] = options.move.find((m) => m.includes(answer.from) && m.includes(answer.to))!;
       g.swap(side, one, two);
@@ -380,8 +418,7 @@ function* mainPhase(g: Game, side: Side): Flow {
     }
     yield* checkTiming(g);
   }
-  // The player who goes first does not battle on their first turn.
-  g.enter(g.s.turn === 1 ? 'end' : 'battle');
+  g.enter(g.unitsOf(side).some((uid) => mayAttackNow(g, uid)) ? 'battle' : 'end');
 }
 
 function* battlePhase(g: Game): Flow {
@@ -395,13 +432,15 @@ function* battlePhase(g: Game): Flow {
 
 function* endPhase(g: Game, side: Side): Flow {
   if (!g.s.begun) {
-    // G units go back first, and the turn player's locked cards are turned face up (9.11.1, 9.11.3).
+    // G units go back first, then the turn player's locked cards are turned face up, and Music leaves (9.11.1, 9.11.3,
+    // 9.11.4).
     g.move(
       ([0, 1] as const).map((s) => g.vanguard(s)).filter((u) => g.def(u).stride),
       'gzone',
       { why: 'strideEnd' },
     );
     g.unlock(g.lockedOf(side), null);
+    for (const s of [side, other(side)]) yield* clearMusic(g, s);
   }
   yield* begin(g, 'end', side);
   for (const s of [0, 1] as const)
@@ -411,6 +450,9 @@ function* endPhase(g: Game, side: Side): Flow {
       { at: 'bottom', why: null },
     );
   yield* conclude(g, { type: 'turnEnding', uid: 0, side }, 'turnEnd', function* () {
+    // An attack that an ability has ordered is over before anything is that lasts until end of turn.
+    yield* orderedAttacks(g);
+    if (g.over) return;
     // The next turn of somebody's opponent is a later one than that in which the effect began (it can be further off
     // than the next turn of all, if that is an additional one).
     g.expire(

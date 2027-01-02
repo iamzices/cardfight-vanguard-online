@@ -1,5 +1,5 @@
 /** The main phase: calling, stacking, moving, playing orders and using abilities, in any order. */
-import { REAR_CIRCLES, type RearCircle } from '#engine';
+import { type Circle, REAR_CIRCLES, type RearCircle } from '#engine';
 import type { Board } from '../core/board.ts';
 import { CIRCLE_NAMES } from '../core/words.ts';
 import {
@@ -18,7 +18,7 @@ import {
 type Main = Q<'main'>;
 
 const PUT_BACK: Move = { draft: { held: null, cards: [], fork: null, aim: null } };
-const mine = (board: Board, circle: RearCircle): Target => ({ on: 'circle', side: board.you, circle });
+const mine = (board: Board, circle: Circle): Target => ({ on: 'circle', side: board.you, circle });
 
 /** The circles a unit could move to, trading places with a unit that is there. */
 function waysOf({ d, board }: Main, uid: number): RearCircle[] {
@@ -29,6 +29,12 @@ function waysOf({ d, board }: Main, uid: number): RearCircle[] {
     .flatMap((pair) => pair.filter((c) => c !== card.circle));
 }
 
+/** Whether there is a unit to trade places with. Music only makes way. */
+function isSwap(board: Board, circle: RearCircle): boolean {
+  const resident = board.unitAt(board.you, circle);
+  return resident !== null && !board.isMusic(resident);
+}
+
 const moveTo = ({ board }: Main, uid: number, to: RearCircle): Move => ({
   answer: { kind: 'main', do: 'move', from: board.card(uid)!.circle as RearCircle, to },
 });
@@ -37,6 +43,11 @@ export const abilitiesOf = ({ d }: Pick<Main, 'd'>, uid: number) => d.act.filter
 const use = ({ uid, key }: Main['d']['act'][number]): Move => ({
   answer: { kind: 'main', do: 'act', uid, key },
 });
+
+/** Whether all that can be done with a card is to play it. A unit with [Völundr] can be called as well (17.9.3). */
+export const isOrder = ({ d }: Pick<Main, 'd'>, uid: number): boolean =>
+  d.order.includes(uid) && !d.call.includes(uid);
+const play = (uid: number): Move => ({ answer: { kind: 'main', do: 'order', uid } });
 
 // ── Stacking ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -88,11 +99,22 @@ function callAction({ board }: Main, uid: number, circle: RearCircle): Action {
     label: 'Call',
     ...(resident !== null && {
       note: { sign: 'drop', text: board.name(resident) },
-      say: `Call, retiring ${board.name(resident)}`,
+      say: `Call, ${board.isMusic(resident) ? 'replacing' : 'retiring'} ${board.name(resident)}`,
     }),
     move: { answer: { kind: 'main', do: 'call', uid, circle } },
   };
 }
+/** The unit on a circle that stays beneath a card with [Explosive Growth]. */
+function factorFor({ d, board }: Main, uid: number, circle: RearCircle): number[] {
+  const resident = board.unitAt(board.you, circle);
+  return d.growsFrom?.[uid]?.filter((unit) => unit === resident) ?? [];
+}
+
+const armAction = (uid: number): Action => ({
+  label: 'Arm',
+  say: 'Arm your vanguard with it',
+  move: play(uid),
+});
 
 const isUsable = (q: Main, uid: number): boolean =>
   q.d.call.includes(uid) ||
@@ -103,28 +125,38 @@ const isUsable = (q: Main, uid: number): boolean =>
 
 function goalsFor(q: Main, uid: number): Goal[] {
   const { d, board, draft } = q;
-  if (d.order.includes(uid)) return [{ at: { on: 'table' }, sign: 'order', say: 'Play this order' }];
+  if (isOrder(q, uid)) return [{ at: { on: 'table' }, sign: 'order', say: 'Play this order' }];
   const ways = waysOf(q, uid);
   if (ways.length)
     return ways.map((circle) => ({
       at: mine(board, circle),
       sign: 'move',
-      say: board.unitAt(board.you, circle) === null ? 'Move here' : 'Swap',
+      say: isSwap(board, circle) ? 'Swap' : 'Move here',
     }));
   const stacking = stackingOf(q);
-  return (stacking ? [stacking.circle] : REAR_CIRCLES).flatMap((circle): Goal[] => {
+  const calls = (stacking ? [stacking.circle] : REAR_CIRCLES).flatMap((circle): Goal[] => {
     if (board.isLocked(board.you, circle) || !(d.only?.[uid]?.includes(circle) ?? true)) return [];
-    const beneath = stacking ? draft.cards : (materials(q, uid, circle)[0] ?? []);
+    const beneath = stacking ? draft.cards : (materials(q, uid, circle)[0] ?? factorFor(q, uid, circle));
     if (!beneath.length && !d.call.includes(uid)) return [];
     const at = mine(board, circle);
     const resident = board.unitAt(board.you, circle);
     const say = beneath.length ? `Place over ${namesOf(board, beneath)}` : 'Call here';
     if (resident !== null && !beneath.includes(resident))
-      return [{ at, sign: 'drop', tone: 'bad', say: `${say} and retire` }];
+      return [
+        {
+          at,
+          sign: 'drop',
+          tone: 'bad',
+          say: `${say} and ${board.isMusic(resident) ? 'replace' : 'retire'}`,
+        },
+      ];
     // Chosen units carry the sign themselves.
     const isMarked = stacking !== null && resident !== null;
     return [{ at, ...(beneath.length > 0 && !isMarked && { sign: 'stack' }), say }];
   });
+  return d.order.includes(uid)
+    ? [...calls, { at: mine(board, 'V'), sign: 'order', say: armAction(uid).say! }]
+    : calls;
 }
 
 export const main: Mode<'main'> = {
@@ -132,7 +164,7 @@ export const main: Mode<'main'> = {
     const { held } = q.draft;
     if (held === null) return 'Main phase';
     const name = q.board.name(held);
-    if (q.d.order.includes(held)) return `Play ${name}?`;
+    if (isOrder(q, held)) return `Play ${name}?`;
     if (stackingOf(q)) return `${name}. Choose what it is placed over.`;
     return `${name}. Choose ${abilitiesOf(q, held).length ? 'what to do with it' : 'a circle for it'}.`;
   },
@@ -170,11 +202,17 @@ export const main: Mode<'main'> = {
   drop: (q, uid, target, tapped) => {
     const { d, board, draft } = q;
     if (uid === null) return null;
-    if (d.order.includes(uid)) return { answer: { kind: 'main', do: 'order', uid } };
-    if (target.on !== 'circle' || target.circle === 'V') return null;
+    if (isOrder(q, uid)) return play(uid);
+    if (target.on !== 'circle') return null;
     const { circle } = target;
-    if (waysOf(q, uid).includes(circle)) return moveTo(q, uid, circle);
     const resident = board.unitAt(board.you, circle);
+    if (circle === 'V') {
+      if (!d.order.includes(uid)) return null;
+      // A tap may have meant the vanguard itself, if it has an ability to use.
+      const isUnsure = tapped && resident !== null && isUsable(q, resident);
+      return isUnsure ? twice(draft, target, [{ ...armAction(uid), look: 'main' }]) : play(uid);
+    }
+    if (waysOf(q, uid).includes(circle)) return moveTo(q, uid, circle);
     const stacking = stackingOf(q);
     if (stacking && tapped) {
       const other = resident === null ? null : exchange(stacking.sets, draft.cards, resident);
@@ -188,7 +226,7 @@ export const main: Mode<'main'> = {
     if (onto && (sets.length > 1 || canCall))
       return { draft: { held: uid, cards: onto, fork: null, aim: targetKey(target) } };
     const only = onto ? stackAction(q, uid, circle, onto) : callAction(q, uid, circle);
-    const isLost = resident !== null && !onto?.includes(resident);
+    const isLost = resident !== null && !(onto ?? factorFor(q, uid, circle)).includes(resident);
     // A tap may have meant the unit that stands there; losing it takes a second one.
     return tapped && isLost ? twice(draft, target, [{ ...only, look: 'main' }]) : only.move;
   },
@@ -214,8 +252,7 @@ export const main: Mode<'main'> = {
     if (held === null)
       return [
         {
-          // Whoever goes first has no battle phase on their first turn.
-          label: board.view.turn === 1 ? 'End turn' : 'Battle',
+          label: board.hasBattle ? 'Battle' : 'End turn',
           look: 'main',
           move: { answer: { kind: 'main', do: 'end' } },
         },
@@ -230,10 +267,10 @@ export const main: Mode<'main'> = {
         move: use(ability),
       });
     if (d.order.includes(held))
-      actions.push({ label: 'Play', move: { answer: { kind: 'main', do: 'order', uid: held } } });
+      actions.push(isOrder(q, held) ? { label: 'Play', move: play(held) } : armAction(held));
     for (const circle of waysOf(q, held))
       actions.push({
-        label: board.unitAt(board.you, circle) === null ? 'Move' : 'Swap',
+        label: isSwap(board, circle) ? 'Swap' : 'Move',
         note: { sign: 'move', text: CIRCLE_NAMES[circle] },
         move: moveTo(q, held, circle),
       });

@@ -4,22 +4,24 @@
  * well, together with what it reads on the cards (`src/ai/worth.ts`).
  */
 import { whereOf } from './abilities.ts';
+import { besideVanguard } from './beside.ts';
 import type { Game } from './game.ts';
 import { couldPersonaRide } from './rides.ts';
 import { isNamedIn } from './text.ts';
-import type { CardDef } from './types.ts';
+import type { CardDef, Side } from './types.ts';
 
 /** What makes a card worth more in hand than what is printed on it. */
 export const IN_HAND = {
   persona: 1.74,
   /** Another copy for a persona ride, which can only happen a turn later. */
   secondPersona: 1.05,
-  /** A card that the vanguard's abilities ask for by name. */
+  /** A card that the abilities of the vanguard, its Arms, or orders in play ask for by name. */
   asked: 0.08,
 };
 
-/** A single card that stops nearly any attack: a perfect guard, or an over trigger with its shield of 50,000. */
-export const isWall = (def: CardDef): boolean => !!def.sentinel || def.trigger === 'over';
+/** A single card that stops nearly any attack: a perfect guard, or an over trigger with a shield of 50,000. */
+export const isWall = ({ sentinel, trigger, shield }: CardDef): boolean =>
+  !!sentinel || (trigger === 'over' && shield !== null);
 
 /** A card in hand, as far as its worth is printed on it. */
 export function printedWorth(def: CardDef): number {
@@ -30,10 +32,16 @@ export function printedWorth(def: CardDef): number {
   return def.shield === null ? 0.069 : 0.31;
 }
 
-/** One of these vanguards has abilities that ask for this very card. */
-export function isAskedFor(g: Game, uid: number, vanguards: number[]): boolean {
+/** What may ask for other cards by name all match long: the vanguard, its Arms, and orders in play. */
+export const askersOf = (g: Game, side: Side): number[] => [
+  g.vanguard(side),
+  ...besideVanguard(g, side, 'arms'),
+  ...g.s.players[side].order,
+];
+/** One of these has abilities that ask for this very card. */
+export function isAskedFor(g: Game, uid: number, askers: number[]): boolean {
   const { name } = g.def(uid);
-  return vanguards.some((u) => isNamedIn(g.def(u), name));
+  return askers.some((u) => isNamedIn(g.def(u), name));
 }
 
 /** Can do something as the vanguard only, so it is in the deck to be ridden. */
@@ -51,7 +59,7 @@ function inHand(g: Game, uid: number, reach: number, gone: number[]): number {
   // The next two persona rides, or another vanguard that the deck means to go on to.
   if (copies < 2 && (couldPersonaRide(g, side, uid) || isLeader(g, uid)))
     return copies ? IN_HAND.secondPersona : IN_HAND.persona;
-  const worth = printedWorth(def) + (isAskedFor(g, uid, [g.vanguard(side), ...ride]) ? IN_HAND.asked : 0);
+  const worth = printedWorth(def) + (isAskedFor(g, uid, [...askersOf(g, side), ...ride]) ? IN_HAND.asked : 0);
   // One shield is as good as another, but of everything else a second one can wait.
   const isSpare = copies > 0 && !def.trigger && !isWall(def);
   return worth * (isSpare ? 0.3 : 1) * (g.grade(uid) > reach ? 0.9 : 1);
@@ -68,8 +76,8 @@ function elsewhere(g: Game, uid: number): number {
   if (def.text.length > 0) value += 1;
   if (card.zone === 'circle') value += g.power(uid) / 5000 + (card.rest ? 0 : 3);
   if (card.zone === 'soul') value -= def.trigger ? 1 : 0;
-  // Which damage is turned is for everybody to see, so this only goes by the vanguard and not by the ride deck.
-  if (isAskedFor(g, uid, [g.vanguard(card.side)])) value += 10;
+  // Which damage is turned is for everybody to see, so this only goes by what is in play and not by the ride deck.
+  if (isAskedFor(g, uid, askersOf(g, card.side))) value += 10;
   // Among cards in hand, a unit on the field would be the greater loss, and any other card the smaller one.
   return card.zone === 'circle' ? 1 + value / 100 : value / 1000;
 }

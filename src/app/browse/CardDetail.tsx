@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { STARTER_DECKS } from '#cards/decks/index.ts';
 import type { CardDef } from '#engine';
+import { inRideDeck } from '#engine/deck.ts';
 import { printOf } from '../cards/art.ts';
 import { CardText } from '../cards/CardText.tsx';
 import { DeckCover } from '../cards/DeckCover.tsx';
@@ -77,7 +78,7 @@ function Facts({ card, children }: { card: CardDef; children: ReactNode }) {
   const own = useOwnDecks((s) => s.decks);
   const id = printOf(card);
   const users: Deck[] = [...own, ...STARTER_DECKS].filter(
-    (d) => d.main[id] || d.stride?.[id] || d.ride.includes(id),
+    (d) => d.main[id] || d.stride?.[id] || inRideDeck(d).includes(id),
   );
   return (
     <div className={styles.facts}>

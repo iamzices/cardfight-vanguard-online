@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+<title>Touken Ranbu</title>
+<linearGradient id="a" x2="0" y2="1"><stop stop-color="#e8b9ae"/><stop offset=".5" stop-color="#a86a63"/><stop offset="1" stop-color="#5d2f31"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop stop-color="#8a4f4c"/><stop offset=".5" stop-color="#d9a398"/><stop offset="1" stop-color="#7a4443"/></linearGradient>
+<radialGradient id="c" cy=".45" r=".6"><stop stop-color="#6b3a3d"/><stop offset="1" stop-color="#241012"/></radialGradient>
+<path fill="#0d0608" stroke="#0d0608" stroke-width="2.6" stroke-linejoin="round" d="M24.9 3.9A34 34 0 0 1 47.1 3.9L47.8 7.5L50.9 5.4A34 34 0 0 1 66.6 21.1L64.5 24.2L68.1 24.9A34 34 0 0 1 68.1 47.1L64.5 47.8L66.6 50.9A34 34 0 0 1 50.9 66.6L47.8 64.5L47.1 68.1A34 34 0 0 1 24.9 68.1L24.2 64.5L21.1 66.6A34 34 0 0 1 5.4 50.9L7.5 47.8L3.9 47.1A34 34 0 0 1 3.9 24.9L7.5 24.2L5.4 21.1A34 34 0 0 1 21.1 5.4L24.2 7.5L24.9 3.9z"/>
+<path fill="url(#a)" stroke="#ffe3da" stroke-width="1.1" stroke-linejoin="round" fill-rule="evenodd" d="M24.9 3.9A34 34 0 0 1 47.1 3.9L47.8 7.5L50.9 5.4A34 34 0 0 1 66.6 21.1L64.5 24.2L68.1 24.9A34 34 0 0 1 68.1 47.1L64.5 47.8L66.6 50.9A34 34 0 0 1 50.9 66.6L47.8 64.5L47.1 68.1A34 34 0 0 1 24.9 68.1L24.2 64.5L21.1 66.6A34 34 0 0 1 5.4 50.9L7.5 47.8L3.9 47.1A34 34 0 0 1 3.9 24.9L7.5 24.2L5.4 21.1A34 34 0 0 1 21.1 5.4L24.2 7.5L24.9 3.9zM50.8 10.5A29.5 29.5 0 0 1 61.5 21.3L57 22.4A25 25 0 0 0 49.6 15zM61.5 50.8A29.5 29.5 0 0 1 50.8 61.5L49.6 57A25 25 0 0 0 57 49.6zM21.3 61.5A29.5 29.5 0 0 1 10.5 50.8L15 49.6A25 25 0 0 0 22.4 57zM10.5 21.2A29.5 29.5 0 0 1 21.2 10.5L22.4 15A25 25 0 0 0 15 22.4z"/>
+<path fill="#ffe3da" d="M34 8.7a2 2 0 1 0 4 0 2 2 0 1 0-4 0zM61.3 36a2 2 0 1 0 4 0 2 2 0 1 0-4 0zM34 63.3a2 2 0 1 0 4 0 2 2 0 1 0-4 0zM6.7 36a2 2 0 1 0 4 0 2 2 0 1 0-4 0z"/>
+<path fill="url(#b)" stroke="#ffe3da" stroke-width=".7" d="M36 14.5a21.5 21.5 0 1 1 0 43 21.5 21.5 0 0 1 0-43z"/>
+<path fill="url(#c)" stroke="#0d0608" stroke-width="1.1" d="M36 18a18 18 0 1 1 0 36 18 18 0 0 1 0-36z"/>
+<path fill="#f7cabd" d="M36 21.5l3.4 7.5v14L36 50.5l-3.4-7.5v-14z"/>
+<path fill="none" stroke="#f7cabd" stroke-width="2" d="M26.5 29.5c-3 4-3 9 0 13M45.5 29.5c3 4 3 9 0 13"/>
+</svg>

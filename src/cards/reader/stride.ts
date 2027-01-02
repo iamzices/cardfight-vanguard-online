@@ -101,7 +101,7 @@ define('cost', [
 // ── The G zone ───────────────────────────────────────────────────────────────────────────────────
 
 /** Cards that say how many G units have to be face up, and how many grade 1 cards have to be in the drop zone. */
-const also = (head: Head, test: Test): Head => ({
+export const also = (head: Head, test: Test): Head => ({
   ...head,
   if: (c, s) => (!head.if || head.if(c, s)) && test(c, s),
 });
@@ -243,6 +243,12 @@ define('test', [
     ({ name }) =>
       (c) =>
         c.g.s.players[c.me].crest.some((uid) => c.def(uid).name === name),
+  ),
+  say(
+    'you have a crest with {names} in its card name',
+    ({ names }) =>
+      (c) =>
+        c.g.s.players[c.me].crest.some((uid) => c.is(uid, { has: names })),
   ),
 ]);
 

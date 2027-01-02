@@ -1,5 +1,5 @@
 import { act, auto, cont, defineCards, later, play, when } from '#engine/abilities.ts';
-import { counterBlast, discard, moveSelf, restUnits, soulBlast } from '#engine/costs.ts';
+import { counterBlast, moveSelf, restUnits, soulBlast } from '#engine/costs.ts';
 import type { Filter } from '#engine/filter.ts';
 import { chooseColumn } from '../phrases.ts';
 
@@ -23,17 +23,6 @@ export default defineCards({
       }),
     },
   },
-  // Assault Bullet of Dust Storm, Oswald
-  'D-BT07/017': [
-    auto(
-      when.boostEnds((e, c) => e.uid === c.vg && c.vgIs(EUGENE)),
-      { if: (c) => c.oppVgGrade >= 3 && !c.oppRears().length, cost: [counterBlast(1), discard(1)] },
-      (c) => {
-        c.stand(c.vg);
-        c.give(c.vg, { critical: 1 - c.critical(c.vg), drive: 1 - c.drive(c.vg) }, 'turn');
-      },
-    ),
-  ],
   // Beautiful Bullet of Dust Storm, Jodi
   'D-BT07/055': [
     act('RC', { if: (c) => c.vgIs(EUGENE), cost: [soulBlast(1)], limit: 'turn' }, function* (c) {

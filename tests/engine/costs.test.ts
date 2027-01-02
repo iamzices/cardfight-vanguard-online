@@ -1,7 +1,16 @@
 /** What abilities cost and how that is paid. The numbers are sections of the comprehensive rules. */
 import { describe, expect, test } from 'vitest';
 import { act, auto, cont, when } from '#engine/abilities.ts';
-import { counterBlast, custom, energyBlast, move, retire, retireSelf, soulBlast } from '#engine/costs.ts';
+import {
+  anyNumber,
+  counterBlast,
+  custom,
+  energyBlast,
+  move,
+  retire,
+  retireSelf,
+  soulBlast,
+} from '#engine/costs.ts';
 import { card } from '../support/card.ts';
 import { G1, G3, scenario } from '../support/scenario.ts';
 
@@ -106,6 +115,16 @@ describe('costs', () => {
     t.act('FL', '2');
     expect(t.me.faceUpDamage).toBe(1);
     expect(price()).toBe('Counter-Blast 1');
+  });
+  test('any number of a cost is up to the player, from one to all that can be paid', () => {
+    const generous = card([
+      act('RC', { cost: [anyNumber('Energy-Blast any number', energyBlast)] }, () => {}),
+    ]);
+    const t = scenario({ me: { FL: generous, energy: 3 } }).act('FL');
+    expect(t.expect('option').options).toEqual(['Energy-Blast 1', 'Energy-Blast 2', 'Energy-Blast 3']);
+    t.choose('Energy-Blast 2');
+    expect([t.me.energy, t.act('FL').me.energy]).toEqual([1, 0]);
+    expect(t.canAct('FL')).toBe(false);
   });
   test('energy that was charged while there was room for more is kept', () => {
     const WIRBEL_KENIG = 'DZ-BT15/001'; // may have five more

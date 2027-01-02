@@ -409,6 +409,7 @@ function attackOn(
     targets: targets.map((target) => ({ ...target, attack, cannotBeHit: false })),
     hand: view.sides[0].hand,
     intercept: circles.length > 1 ? [] : [view.sides[0].circles.FR!],
+    company: {},
     blitz: [],
     atLeast,
   });

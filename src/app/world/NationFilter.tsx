@@ -9,7 +9,7 @@ interface NationFilterProps {
   onChange: (nation: Nation | null) => void;
 }
 
-/** The six emblems, to see only what is of one nation. Pressing it again shows everything. */
+/** The emblems of all nations, to see only what is of one. Pressing it again shows everything. */
 export function NationFilter({ value, onChange }: NationFilterProps) {
   return (
     <Toggles label="Nation">

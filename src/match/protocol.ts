@@ -14,6 +14,7 @@ import type {
   Side,
   Zone,
 } from '#engine';
+import { inRideDeck } from '#engine/deck.ts';
 
 /** One visible happening and how things look right after it. */
 export interface Step {
@@ -147,5 +148,5 @@ export interface Contestant {
 
 /** The printed cards of a deck, each once. */
 export const cardsOf = (deck: DeckList): string[] => [
-  ...new Set([...deck.ride, ...Object.keys({ ...deck.main, ...deck.stride })]),
+  ...new Set([...inRideDeck(deck), ...Object.keys({ ...deck.main, ...deck.stride })]),
 ];

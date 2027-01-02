@@ -68,6 +68,16 @@ describe('the most that a trigger gives', () => {
   });
 });
 
+test('a growth factor lies beneath its unit for both players, and not with the gauges', () => {
+  const [seed, baby] = ['DZ-SS05/089', 'DZ-SS05/019'];
+  const t = scenario({ me: { FL: seed, hand: [baby] } }).call(baby, 'FL');
+  for (const side of [0, 1] as const) {
+    const { cards, sides } = t.match.view(side);
+    const [factor, ...others] = cards[sides[0].circles.FL!]!.under!;
+    expect([cards[factor!], others, sides[0].gauge]).toMatchObject([{ def: seed, zone: 'under' }, [], []]);
+  }
+});
+
 test('a check says what the trigger gives, which depends on the card', () => {
   const [FOLIA, DRAGOROID] = ['DZ-LBT02/006', 'D-LBT01/106'];
   const t = scenario({

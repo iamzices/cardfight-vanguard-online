@@ -1,5 +1,5 @@
 import { type Ability, act, auto, cont, defineCards, later, play, when } from '#engine/abilities.ts';
-import { counterBlast, discard, energyBlast, move, moveSelf, soulBlast } from '#engine/costs.ts';
+import { counterBlast, move, moveSelf, soulBlast } from '#engine/costs.ts';
 import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
 import type { Counter } from '#engine/state.ts';
@@ -61,32 +61,8 @@ const fired = (c: Query): boolean =>
 export default defineCards({
   // First to Head Towards a Dream! Michu
   'D-LBT03/007': { partly: true, abilities: cannonball(2, 5000) },
-  // Shy Vocal, Noqno
-  'D-LBT03/015': {
-    abilities: [
-      auto(
-        when.event('moved', 'drop', (e, c) => e.to === 'order' && e.side === c.me),
-        { if: (c) => c.unmoved && !c.units(NOQNO).length, cost: [soulBlast(1)] },
-        (c) => c.call(c.self, { to: ['BC'] }),
-      ),
-      auto(
-        when.vanguardAttackEnds('RC', (_, c) => glitter(c) && c.is(c.self, { at: 'BC' })),
-        { if: (c) => c.unmoved && c.oppVgGrade >= 3, cost: [counterBlast(1), discard(1)] },
-        (c) => {
-          const michu = c.vg;
-          c.stand(c.self);
-          c.swap(c.self, michu);
-          c.later('turnEnd', 'swapBack', [michu, c.self]);
-        },
-      ),
-    ],
-    grants: {
-      swapBack: later((c) => {
-        const [michu, noqno] = c.targets;
-        if (michu !== undefined && noqno !== undefined) c.swap(michu, noqno);
-      }),
-    },
-  },
+  // Where Sakura Dance, Sakura Miko
+  'D-BT10/EX01': { partly: true, abilities: cannonball(3, 5000) },
   // Flower Cannonball
   'D-LBT03/050': [
     play({ cost: [counterBlast(1)] }, () => {}),
@@ -100,12 +76,6 @@ export default defineCards({
       if (yield* c.mayPay([move(1, 'drop', 'bottom', { order: 'set' })]))
         c.give(c.self, { power: 5000 }, 'battle');
     }),
-  ],
-  // Sparkling Summer! Michu
-  'D-LBT03/062': [
-    auto(rodeOn({ ...MICHU, grade: 1 }), (c) =>
-      c.dig({ look: 5, filter: anyOf(c, NOQNO, CANNONBALL), into: 'hand', others: 'shuffle' }),
-    ),
   ],
   // I'monStage! Ronovea
   'D-LBT03/073': [
@@ -121,30 +91,6 @@ export default defineCards({
     }),
     cont('RC', (c) => {
       if (fired(c)) c.give(c.self, { power: 10_000 });
-    }),
-  ],
-  // Light My Fire! Enthouz
-  'D-PR/1277': [
-    cont('deck', (c) => {
-      if (c.vgIs(MICHU)) c.alsoNamed(c.self, "Michu and Noqno's Supporter");
-    }),
-    auto(when.placed('RC'), { if: (c) => c.vgIs(MICHU), cost: [energyBlast(3)] }, function* (c) {
-      yield* perform(c, {
-        'Search your deck or drop for a Cannonball card': () => searchDeckOr(c, ['drop'], CANNONBALL, 'hand'),
-        'Take a card with "Michu" in its name from your soul':
-          c.soul(MICHU).length > 0 &&
-          function* () {
-            c.toHand(yield* c.choose(c.soul(MICHU), { intent: 'gain' }));
-          },
-      });
-      if (c.vgGrade >= 3) c.give(c.self, { power: 5000 }, 'turn');
-    }),
-    // "If you have a … Michu" covers its own sentence only (11.2.2).
-    auto(when.placed('RC'), { text: 2, if: (c) => !c.vgIs(MICHU) && c.vgGrade >= 3 }, (c) =>
-      c.give(c.self, { power: 5000 }, 'turn'),
-    ),
-    cont('GC', (c) => {
-      if (allSet(c)) c.give(c.self, { shield: 5000 });
     }),
   ],
   // Light that Shines on Solitude

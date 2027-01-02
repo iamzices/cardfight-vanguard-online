@@ -56,6 +56,19 @@ describe('what is offered for a cost', () => {
     expect(t.ids(t.expect('cards').suggest)).toEqual([G3]);
   });
 
+  test('is not the card that one in Training makes way for', () => {
+    const [EQUIPMENT, ICHIGO, ICHIGO_KIWAME] = ['D-TB04/035', 'D-TB01/012', 'D-TB04/008'];
+    const HIRANO = 'D-TB04/073'; // draws a card, and then a card is discarded
+    const me = { V: G2, hand: [HIRANO, ICHIGO_KIWAME, CRITICAL], deck: [OVER] };
+    const offered = (training: string[]): string[] => {
+      const t = scenario({ me: { ...me, order: [EQUIPMENT], training } })
+        .call(HIRANO, 'BL')
+        .yes();
+      return t.ids(t.expect('cards').suggest);
+    };
+    expect([offered([ICHIGO]), offered([BERSERK])]).toEqual([[CRITICAL], [ICHIGO_KIWAME]]);
+  });
+
   test('of two cards leaves one of a pair', () => {
     const THE_END = 'D-BT05/001'; // [Counter-Blast 1, discard two cards]
     const me = { V: THE_END, damage: 1, hand: [RINO, RINO, DRAW, CRITICAL], deck: [BERSERK, PERFECT] };

@@ -11,7 +11,7 @@ import { PORTABLE } from './portable.ts';
  */
 export type Route =
   | { screen: 'home' }
-  /** Choosing a deck, with one nation entered or all six in view. */
+  /** Choosing a deck, with one nation entered or all of them in view. */
   | { screen: 'play'; nation?: Nation }
   /** Choosing the computer opponent for a deck. */
   | { screen: 'versus'; id: string }
@@ -22,7 +22,7 @@ export type Route =
   | { screen: 'lesson' }
   | { screen: 'decks' }
   | { screen: 'deck'; id: string }
-  /** Choosing the vanguard of a new deck, from one nation or from all six. */
+  /** Choosing the vanguard of a new deck, from one nation or from all of them. */
   | { screen: 'new'; nation?: Nation }
   | { screen: 'build'; id: string }
   /** A deck somebody shared as a link. */

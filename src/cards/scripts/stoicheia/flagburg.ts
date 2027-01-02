@@ -1,5 +1,5 @@
-import { act, auto, cont, defineCards, play, type Run, when } from '#engine/abilities.ts';
-import { counterBlast, either, energyBlast, moveSelf, reveal, soulBlast } from '#engine/costs.ts';
+import { act, auto, cont, defineCards, type Run, when } from '#engine/abilities.ts';
+import { counterBlast, either, energyBlast, reveal, soulBlast } from '#engine/costs.ts';
 import type { Ctx } from '#engine/ctx.ts';
 import type { Filter } from '#engine/filter.ts';
 import type { Query } from '#engine/query.ts';
@@ -81,28 +81,6 @@ export default defineCards({
       ),
     },
   },
-  // Blue Artillery Dragon, Inlet Pulse Dragon
-  'D-BT04/014': [
-    auto(
-      when.attackEnds('RC', atVanguard),
-      {
-        if: (c) => c.oppVgGrade >= 3 && c.battleNumber === 1 && c.vgIs(FLAGBURG),
-        cost: [soulBlast(1)],
-      },
-      standUp,
-    ),
-    auto(
-      when.turnEnds('RC'),
-      { if: (c) => c.battleNumber >= 4, cost: [moveSelf('soul')] },
-      (c) => void c.draw(),
-    ),
-  ],
-  // Advance of Great Cause
-  'D-BT04/120': [
-    play(function* (c) {
-      c.give(yield* c.choose(c.units(FLAGBURG), { intent: 'help' }), { power: 20_000 }, 'battle');
-    }),
-  ],
   // Rousing Breath Dragon
   'D-BT07/049': [
     cont('RC', (c) => {
